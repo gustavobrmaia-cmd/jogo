@@ -193,6 +193,10 @@ sem framework. O jogo anterior (Crazy Balls Duel, duelo) está na branch `backup
   continua lenda ao juntar (mover/tocarRobo -> juntou(..., lenda)); vaga brilha rosa (.vaga.lenda).
 - Roleta medida como event/roleta-gratis|roleta-ad "interact". Teste: verif/v14.js.
 
+## WEB FIT da v14 (resultado 21/nov): conversão 82,9% (mín. ~71,8%), tempo **7:14** (mín. ~6:51), CTR 0,95%,
+   118 likes / 14 dislikes — mesmo assim REPROVADO com o e-mail padrão ("well below our minimum benchmarks").
+- Os dois números que o e-mail cita passaram. Motivo real desconhecido: perguntar ao Poki (CTR? revisão manual? outra métrica?).
+
 ## Economia (scratchpad/sim/eco.js e eco2.js simulam um jogador médio)
 - Robô nível n rende 2,3^(n-1) por apertada; criar custa 10·1,085^criados·0,88^linha.
 - 1ª partida: nível 6 ~40 s, 8 (libera renascer) ~5 min, 10 ~15 min, 12 ~28 min. Depois de renascer anda bem mais rápido.
