@@ -422,5 +422,7 @@ TEXTOS.nl = {
   comp_bonus: "Collectiebonus: +{0}% op alles",
   tr_lenda: "Legende",
   tr_lenda_d: "levert 4x op, drukt sneller en vecht 3x (blijft legende bij samenvoegen!)",
-  lenda_ganhou: "LEGENDE-robot niveau {0}!"
+  lenda_ganhou: "LEGENDE-robot niveau {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Spatie"
 };

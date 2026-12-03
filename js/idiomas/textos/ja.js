@@ -422,5 +422,7 @@ TEXTOS.ja = {
   comp_bonus: "コレクションボーナス：すべて+{0}%",
   tr_lenda: "レジェンド",
   tr_lenda_d: "収入4倍、押すのが速く、戦闘3倍（合体してもレジェンドのまま！）",
-  lenda_ganhou: "レジェンドロボットLv{0}！"
+  lenda_ganhou: "レジェンドロボットLv{0}！",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "スペース"
 };

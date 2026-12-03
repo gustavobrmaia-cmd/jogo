@@ -422,5 +422,7 @@ TEXTOS.ro = {
   comp_bonus: "Bonus de colecție: +{0}% la tot",
   tr_lenda: "Legendă",
   tr_lenda_d: "produce de 4x, apasă mai repede și luptă de 3x (rămâne legendă la fuziune!)",
-  lenda_ganhou: "Robot LEGENDĂ de nivelul {0}!"
+  lenda_ganhou: "Robot LEGENDĂ de nivelul {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Spațiu"
 };

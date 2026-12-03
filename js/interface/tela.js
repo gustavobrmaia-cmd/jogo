@@ -149,15 +149,15 @@ const Tela = (function() {
     }
   }
   function apertarVisual(ms) { apertadoAte = Math.max(apertadoAte, performance.now() + (ms || 90)); }
-  cvB.addEventListener("pointerdown", function(e) {
-    e.preventDefault();
+  function apertar(x, y) {   // um aperto no botão vermelho (toque, clique ou a tecla Espaço)
     Jogo.tocar();
     apertarVisual(90);
-    if (Math.random() < 0.6) Fx.moedas(e.clientX, e.clientY, 1);
+    if (Math.random() < 0.6) Fx.moedas(x, y, 1);
     Som.som("botao", 0.95 + Math.random() * 0.1);
     vibrar(8);
     Eventos.toque();
-  });
+  }
+  cvB.addEventListener("pointerdown", function(e) { e.preventDefault(); apertar(e.clientX, e.clientY); });
   Jogo.ao("toque", function(d) {
     const r = cvB.getBoundingClientRect();
     const x = (Tela.ultimoX !== undefined ? Tela.ultimoX : r.left + r.width / 2), y = r.top + r.height * 0.25;
@@ -284,6 +284,7 @@ const Tela = (function() {
 
   return {
     layout: layout, montarVagas: montarVagas, atualizarVagas: atualizarVagas, atualizarTopo: atualizarTopo,
-    desenharBotao: desenharBotao, dica: dica, centroVaga: centroVaga, ultimoX: undefined
+    desenharBotao: desenharBotao, dica: dica, centroVaga: centroVaga, ultimoX: undefined,
+    apertarTecla: function() { const r = cvB.getBoundingClientRect(); Tela.ultimoX = r.left + r.width * (0.4 + Math.random() * 0.2); apertar(Tela.ultimoX, r.top + r.height * 0.35); }
   };
 })();

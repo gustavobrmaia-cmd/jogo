@@ -422,5 +422,7 @@ TEXTOS.pl = {
   comp_bonus: "Bonus kolekcji: +{0}% do wszystkiego",
   tr_lenda: "Legenda",
   tr_lenda_d: "daje 4x, klika szybciej i walczy 3x (zostaje legendą po połączeniu!)",
-  lenda_ganhou: "Robot LEGENDA poziomu {0}!"
+  lenda_ganhou: "Robot LEGENDA poziomu {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Spacja"
 };

@@ -12,7 +12,9 @@ const Guia = (function() {
   mao.id = "mao"; mao.className = "px escondido"; mao.alt = ""; mao.draggable = false;
   document.body.appendChild(mao);
   let parado = 0, alvo = null, fase = 0, relogio = 0, abaChama = null;
-  ["pointerdown", "keydown"].forEach(function(ev) { window.addEventListener(ev, function() { parado = 0; esconder(); }, true); });
+  // tocar em qualquer lugar esconde a mão; no TUTORIAL (v15) ela fica até o passo ser feito (no Web Fit da v14, 11%
+  // apertavam o botão e nunca criavam um robô: quem não para de clicar nunca via a mão, que só vinha com 2,5 s parado)
+  ["pointerdown", "keydown"].forEach(function(ev) { window.addEventListener(ev, function() { if (alvo && alvo.tut) return; parado = 0; esconder(); }, true); });
 
   function centro(e) { if (!e || !e.isConnected) return null; const r = e.getBoundingClientRect(); if (!r.width) return null; return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
   function vaga(lista, i) { return document.querySelector('.vaga[data-lista="' + lista + '"][data-i="' + i + '"]'); }
@@ -47,9 +49,11 @@ const Guia = (function() {
   function escolher() {
     if (Paineis.janelaAberta() || CenaBatalha.aberta || Curto.ativo || Revela.aberta || Ataque.ativo) return null;
     const p = save.p;
-    if (save.tutorial === 1 && p.moedas >= Jogo.custoCriar()) return { tipo: "toca", e: el("btnCriar") };
-    if (save.tutorial === 2) return parJuntar();
-    if (save.tutorial === 3) return paraTime();
+    const podeCriar = p.moedas >= Jogo.custoCriar() && p.grade.indexOf(0) >= 0;
+    if (save.tutorial === 0) return save.stats.toques ? null : { tipo: "toca", e: el("cvBotao"), tut: true, espera: 1.5 };   // ninguém apertou ainda
+    if (save.tutorial === 1) return podeCriar ? { tipo: "toca", e: el("btnCriar"), tut: true } : null;
+    if (save.tutorial === 2) { const a = parJuntar() || (podeCriar ? { tipo: "toca", e: el("btnCriar") } : null); if (a) a.tut = true; return a; }
+    if (save.tutorial === 3) { const a = paraTime(); if (a) a.tut = true; return a; }
     if (save.tutorial < 4) return null;
     const m = Missoes.atual(); if (Missoes.completa()) return null;
     switch (m.tipo) {
@@ -74,7 +78,7 @@ const Guia = (function() {
       // aba que a missão pede brilha (mesmo antes da mão aparecer)
       const chama = a && a.aba && Paineis.aba !== a.aba ? a.aba : null;
       if (chama !== abaChama) { document.querySelectorAll(".aba.chama").forEach(function(b) { b.classList.remove("chama"); }); if (chama) aba(chama).classList.add("chama"); abaChama = chama; }
-      if (!a || (!a.ja && parado < (save.tutorial < 4 ? 2.5 : 3.5))) { esconder(); return; }
+      if (!a || (!a.ja && parado < (a.tut ? a.espera || 0 : 3.5))) { esconder(); return; }
       if (!alvo || alvo.e !== a.e || alvo.de !== a.de || alvo.para !== a.para) { alvo = a; fase = 0; }
       if (!mao.src) mao.src = Pixel.url(Pixel.icone("mao"));
     }

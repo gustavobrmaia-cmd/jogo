@@ -422,5 +422,7 @@ TEXTOS.en = {
   comp_bonus: "Collection bonus: +{0}% to everything",
   tr_lenda: "Legend",
   tr_lenda_d: "earns 4x, presses faster and fights 3x (stays legend when merged!)",
-  lenda_ganhou: "LEGEND robot level {0}!"
+  lenda_ganhou: "LEGEND robot level {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Space"
 };

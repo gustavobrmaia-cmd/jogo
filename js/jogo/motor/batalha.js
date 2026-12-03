@@ -72,7 +72,9 @@ const Batalha = (function() {
   function furia() { return save.p.desafio === "furioso"; }
   function composicao(z, o) {
     // v10: as 3 primeiras hordas ficaram bem mais fáceis (no PFT a Fácil perdia 57% das vezes e desanimava)
-    const facil = z === "torre" ? (save.torre.andar <= 3 ? 0.5 : 1) : [0.3, 0.25, 0.09, 0.05, 0.03, 0.015][z] || 1;   // torre: 3 primeiros andares mais leves; v13/v14: hordas 1-5 bem mais leves (PFT v13: horda 2 perdia 41%, horda 5 69%); 6+ é para quem já renasceu
+    const facil = z === "torre" ? (save.torre.andar <= 3 ? 0.5 : 1) : [0.3, 0.25, 0.09, 0.05, 0.03, 0.015, 0.022, 0.03, 0.07][z] || 1;   // torre: 3 primeiros andares mais leves
+    // v13-v15: sem paredão. O melhor robô que cada horda pede (ferramentas/sim/batalha.js): 3, 5, 6, 7, 9, 11, 14, 17, 21
+    // (na v14 a horda 6 pedia nível 20 logo depois da 5 pedir 11: só 42 de 99 passaram no Web Fit).
     const h = hordaDe(z), l = [], ultima = o === h.ondas - 1, fv = (furia() ? 2 : 1) * facil, fa = (furia() ? 1.5 : 1) * facil;
     if (z === "raid") {   // só chefões, todos de uma vez, cada um de um tipo
       for (let k = 0; k < h.n; k++) {

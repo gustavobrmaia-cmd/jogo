@@ -36,5 +36,5 @@ const Revela = (function() {
     if (aberta) { if (performance.now() > ate || !pode()) fechar(); return; }
     if (fila.length && pode()) mostrar(fila.shift());
   }
-  return { passo: passo, get aberta() { return aberta; } };
+  return { passo: passo, fechar: fechar, get aberta() { return aberta; } };
 })();

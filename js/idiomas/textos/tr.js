@@ -422,5 +422,7 @@ TEXTOS.tr = {
   comp_bonus: "Koleksiyon bonusu: her şeye +%{0}",
   tr_lenda: "Efsane",
   tr_lenda_d: "4x kazandırır, daha hızlı basar ve 3x savaşır (birleşince efsane kalır!)",
-  lenda_ganhou: "EFSANE robot, {0}. seviye!"
+  lenda_ganhou: "EFSANE robot, {0}. seviye!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Boşluk"
 };

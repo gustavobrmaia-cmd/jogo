@@ -422,5 +422,7 @@ TEXTOS.es = {
   comp_bonus: "Bono de colección: +{0}% en todo",
   tr_lenda: "Leyenda",
   tr_lenda_d: "rinde 4x, pulsa más rápido y lucha 3x (¡sigue siendo leyenda al fusionar!)",
-  lenda_ganhou: "¡Robot LEYENDA nivel {0}!"
+  lenda_ganhou: "¡Robot LEYENDA nivel {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Espacio"
 };

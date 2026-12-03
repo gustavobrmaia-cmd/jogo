@@ -422,5 +422,7 @@ TEXTOS.id = {
   comp_bonus: "Bonus koleksi: +{0}% untuk semua",
   tr_lenda: "Legenda",
   tr_lenda_d: "hasil 4x, menekan lebih cepat dan bertarung 3x (tetap legenda saat digabung!)",
-  lenda_ganhou: "Robot LEGENDA level {0}!"
+  lenda_ganhou: "Robot LEGENDA level {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Spasi"
 };

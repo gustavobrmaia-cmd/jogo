@@ -492,3 +492,12 @@ body.baixo .rlItem .ico { width: 22px; height: 22px; } body.baixo .rlItem b { mi
 #modal .rnIco { width: 72px; height: 72px; image-rendering: pixelated; animation: rlGira 6s linear infinite; }
 body.baixo .medalha { width: 40px; height: 40px; } body.baixo .medalha .ico { width: 24px; height: 24px; }
 .abinhas { flex-wrap: wrap; } .abinhas .btn { flex: 1 1 auto; }
+
+/* ---------- v15: teclado (selinhos só no PC) e missão que troca ---------- */
+kbd { display: none; font: inherit; font-size: 12px; line-height: 1; padding: 3px 6px 4px; color: #1a1030; background: #e8ecf8; box-shadow: 0 0 0 2px var(--borda), inset 0 -3px 0 #9aa3c0; }
+body.temTeclado kbd { display: inline-block; }
+#btnCriar kbd { margin-left: 8px; }
+#teclaBotao { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); z-index: 3; pointer-events: none; opacity: .85; }
+body.empe #teclaBotao, body.baixo #teclaBotao { display: none; }
+#missao.trocou { animation: missaoTroca .45s ease-out; }
+@keyframes missaoTroca { 0% { transform: translateX(0); opacity: 1; } 45% { transform: translateX(24px); opacity: 0; } 55% { transform: translateX(-24px); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }

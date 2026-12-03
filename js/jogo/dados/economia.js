@@ -1,9 +1,9 @@
 "use strict";
 
 // =========================
-// ECONOMIA (números ajustados com a simulação scratchpad/sim/eco2.js: jogador médio, 3 toques/s)
-// 1ª partida: robô 6 em ~40 s, 8 (libera renascer) em ~5 min, 10 em ~15 min, 12 em ~26 min; tier 4 de upgrades
-// em ~30 min. Depois de renascer (árvore), cada partida anda bem mais rápido: é isso que puxa o renascimento.
+// ECONOMIA. Números ajustados com o simulador ferramentas/sim/eco.js (jogador típico do Web Fit: ~0,75 toque/s).
+// 1ª partida (v15): robô 5 em ~2 min, 6 em ~3 min, 8 (libera renascer) em ~6:40, 10 em ~11 min, 12 em ~17 min.
+// Depois de renascer (árvore), cada partida anda bem mais rápido: é isso que puxa o renascimento.
 // =========================
 const ECO = {
   razao: 2.05,         // cada nível vale 2,05x o anterior (v9: era 2,3; jogo ~2x mais lento depois do começo, sim/eco7.js)
@@ -19,7 +19,7 @@ const UPGRADES = [
   { id: "dedo",      tier: 1, principal: true, base: 30,  cresce: 2.4, icone: "dedo" },      // toque +3 por nível
   { id: "motor",     tier: 1, base: 150, cresce: 2.4, icone: "motor" },                      // time +15% de velocidade
   { id: "esteira",   tier: 1, base: 250, cresce: 2.4, icone: "esteira" },                    // robô grátis 15% mais cedo
-  { id: "fabrica",   tier: 2, principal: true, base: 4000, cresce: 4.5, icone: "fabrica" },  // robôs nascem 1 nível acima
+  { id: "fabrica",   tier: 2, principal: true, base: 1000, cresce: 4.5, icone: "fabrica" },  // robôs nascem 1 nível acima (v15: base 1000, era 4000)
   { id: "linha",     tier: 2, base: 2500, cresce: 2.6, icone: "linha" },                     // criar 15% mais barato
   { id: "blindagem", tier: 2, base: 1500, cresce: 2.4, icone: "escudo" },                    // batalha +25%
   { id: "cofre",     tier: 3, principal: true, base: 9e4, cresce: 3.2, icone: "cofre" },     // tudo rende x1,5
@@ -68,8 +68,12 @@ const UPGRADE = {};
 UPGRADES.forEach(function(u) { UPGRADE[u.id] = u; });
 const N_TIERS = Math.max.apply(null, UPGRADES.map(function(u) { return u.tier; }));
 function principalDoTier(t) { return UPGRADES.filter(function(u) { return u.tier === t && u.principal; })[0]; }
-// v8 (mais difícil): do tier 2 em diante tudo custa o dobro e cada nível sobe +0,3 a mais; Negociador desconta 6%/nível
+// Dificuldade por tier (Negociador desconta 6%/nível). v9: do tier 2 em diante 4x e +0,6 no crescimento.
+// v15 (Web Fit da v14: entre 5 e 15 min quase não aparecia robô novo e saía gente o tempo todo): os tiers 2 e 3,
+// que são os do MEIO do jogo, voltam para 2x e +0,3; do tier 4 em diante continua 4x e +0,6 (fim do jogo igual).
+// Com a Fábrica barata (base 1000) e a missão dela logo depois do robô 5, o simulador (ferramentas/sim/eco.js)
+// dá: robô 6 em ~3:10, 7 em ~4:50, 8 (renascer) em ~6:40, 10 em ~11:15 (antes 5:20, 9:00, 11:30, 17:50).
 function custoUpgrade(id, nivel) {
-  const u = UPGRADE[id], dif = u.tier >= 2 ? 4 : 1, cresce = u.cresce + (u.tier >= 2 ? 0.6 : 0);   // v9: 4x e +0,6
+  const u = UPGRADE[id], dif = u.tier >= 4 ? 4 : u.tier >= 2 ? 2 : 1, cresce = u.cresce + (u.tier >= 4 ? 0.6 : u.tier >= 2 ? 0.3 : 0);
   return Math.ceil(u.base * dif * Math.pow(cresce, nivel) * Math.pow(0.94, nivelUp("negociador")));
 }

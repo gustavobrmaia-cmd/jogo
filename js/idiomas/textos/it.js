@@ -422,5 +422,7 @@ TEXTOS.it = {
   comp_bonus: "Bonus collezione: +{0}% su tutto",
   tr_lenda: "Leggenda",
   tr_lenda_d: "rende 4x, preme più veloce e combatte 3x (resta leggenda quando fondi!)",
-  lenda_ganhou: "Robot LEGGENDA livello {0}!"
+  lenda_ganhou: "Robot LEGGENDA livello {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Spazio"
 };

@@ -175,7 +175,8 @@ const Roleta = (function() {
     area.classList.toggle("tres", n === 3);
     bts.querySelectorAll("button").forEach(function(b) { b.classList.add("sem"); });
     dados().giros++;
-    Poki.medir("event", n === 3 ? "roleta-ad" : "roleta-gratis", "interact");   // v14: o Poki só grava ações conhecidas
+    Poki.medir("event", "roleta", "interact");   // v15: mesmo nome do "visible" (aparece em Interaction Events como "interacted")
+    Poki.medir("roleta", n === 3 ? "anuncio" : "gratis", "complete");   // e em Progress Events: roleta-gratis / roleta-anuncio
     girar(rodas, function() {
       rodas.forEach(function(r) {
         const b = r.cv.getBoundingClientRect(), p = ROLETA_PREMIOS[r.k];

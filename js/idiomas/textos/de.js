@@ -422,5 +422,7 @@ TEXTOS.de = {
   comp_bonus: "Sammlungsbonus: +{0}% auf alles",
   tr_lenda: "Legende",
   tr_lenda_d: "bringt 4x, drückt schneller und kämpft 3x (bleibt Legende beim Verschmelzen!)",
-  lenda_ganhou: "LEGENDEN-Roboter Stufe {0}!"
+  lenda_ganhou: "LEGENDEN-Roboter Stufe {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Leertaste"
 };

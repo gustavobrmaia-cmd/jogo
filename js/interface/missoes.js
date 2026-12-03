@@ -16,11 +16,12 @@ const MISSOES = [
   { tipo: "up", id: "dedo", alvo: 1 },
   { tipo: "time", alvo: 3 },
   { tipo: "tier", alvo: 5 },
+  { tipo: "uptier", alvo: 2 },                 // v15: abre o tier 2 e compra a Fábrica ANTES do robô 6 (sem ela o jogo
+  { tipo: "up", id: "fabrica", alvo: 1 },      // emperra: criar fica caro demais). A mãozinha mostra o upgrade.
   { tipo: "ouro", alvo: 1 },
   { tipo: "horda", alvo: 1, ph: 2 },
   { tipo: "juntar", alvo: 15 },
   { tipo: "tier", alvo: 6 },
-  { tipo: "uptier", alvo: 2 },
   { tipo: "monstro", alvo: 1 },
   { tipo: "tier", alvo: 7 },
   { tipo: "horda", alvo: 2, ph: 2 },
@@ -63,11 +64,40 @@ const Missoes = (function() {
       }
     }
   }
-  function comecar(n) {
+  function comecar(n, vezes) {
     const m = gerar(n);
     m.n = n;
     if (CONTADOR[m.tipo]) m.base = CONTADOR[m.tipo]();
+    m.desde = save.stats.tempo || 0;   // segundos de jogo (não conta o tempo fora)
+    if (vezes) m.vezes = vezes;        // quantas vezes já foi adiada
     save.missao = m;
+  }
+  // v15: MISSÃO NÃO TRAVA. No Web Fit da v14, 29% paravam na missão da horda: quem não quer batalhar (ou não pega o
+  // robô dourado, não renasce...) ficava com a mesma missão para sempre. Agora, parada por ADIA[tipo] segundos de
+  // jogo, ela vai para a fila (save.missaoFila) e entra a seguinte; volta depois de 3 missões feitas (6, 12... se
+  // for adiada de novo). save.missaoSeq = próxima da lista; save.missaoCont = quantas já foram feitas.
+  const ADIA = { horda: 75, ouro: 60, monstro: 90, renascer: 60, up: 120, uptier: 120 };
+  function seguinte(m) {
+    if (!Array.isArray(save.missaoFila)) save.missaoFila = [];
+    if (!(save.missaoSeq >= 0)) save.missaoSeq = m.n + 1;   // save antigo (ou jogo novo): segue da missão atual
+    const cont = save.missaoCont || 0, i = save.missaoFila.findIndex(function(f) { return f.volta <= cont; });
+    if (i >= 0) { const f = save.missaoFila.splice(i, 1)[0]; comecar(f.n, f.vezes); }
+    else { comecar(save.missaoSeq); save.missaoSeq++; }
+  }
+  function adiarSeParada() {
+    const m = atual(), lim = ADIA[m.tipo];
+    if (!lim || save.tutorial < 4 || completa() || CenaBatalha.aberta || Paineis.janelaAberta()) return;
+    if (typeof m.desde !== "number") { m.desde = save.stats.tempo || 0; return; }
+    if (m.tipo === "horda" && Paineis.aba === "batalha") { m.desde = save.stats.tempo; return; }   // está indo lutar: espera
+    if ((save.stats.tempo || 0) - m.desde < lim) return;
+    const vezes = (m.vezes || 0) + 1;
+    if (!Array.isArray(save.missaoFila)) save.missaoFila = [];
+    save.missaoFila.push({ n: m.n, vezes: vezes, volta: (save.missaoCont || 0) + 3 * Math.pow(2, vezes - 1) });
+    Poki.medir("skip", "m-" + (m.n + 1), "reached");
+    seguinte(m);
+    card.classList.remove("trocou"); void card.offsetWidth; card.classList.add("trocou");
+    cache.ok = undefined;
+    salvar();
   }
   function atual() { if (!save.missao || typeof save.missao.n !== "number") comecar(0); return save.missao; }
   function progresso(m) {
@@ -101,6 +131,7 @@ const Missoes = (function() {
   const card = el("missao"), cache = {};
   function escrever(id, v, html) { if (cache[id] !== v) { cache[id] = v; if (html) el(id).innerHTML = v; else el(id).textContent = v; } }
   function atualizar() {
+    adiarSeParada();
     const m = atual(), p = progresso(m), ok = p >= m.alvo;
     const mostraNum = m.alvo > 1 && m.tipo !== "uptier" && m.tipo !== "horda" && m.tipo !== "renascer";
     escrever("mTitulo", ok ? t("m_feita") : t("missao") + " " + (m.n + 1));
@@ -128,7 +159,8 @@ const Missoes = (function() {
     Som.som("missao");
     vibrar(30);
     card.classList.remove("pegou"); void card.offsetWidth; card.classList.add("pegou");
-    comecar(m.n + 1);
+    save.missaoCont = (save.missaoCont || 0) + 1;
+    seguinte(m);
     cache.ok = undefined;
     atualizar();
     salvar();

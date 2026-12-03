@@ -422,5 +422,7 @@ TEXTOS.vi = {
   comp_bonus: "Thưởng bộ sưu tập: +{0}% mọi thứ",
   tr_lenda: "Huyền Thoại",
   tr_lenda_d: "kiếm x4, nhấn nhanh hơn và đánh x3 (vẫn là huyền thoại khi ghép!)",
-  lenda_ganhou: "Robot HUYỀN THOẠI cấp {0}!"
+  lenda_ganhou: "Robot HUYỀN THOẠI cấp {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Phím cách"
 };

@@ -205,6 +205,40 @@ sem framework. O jogo anterior (Crazy Balls Duel, duelo) está na branch `backup
   ~3 min; ~1 h de conteúdo; dificuldade sem paredões; não sobrecarregar no começo.
 - Para decidir a v15: pedir os Game Events do Web Fit da v14 (Progress, Interaction e Other: playtime/<marca>).
 
+## DADOS DO WEB FIT DA v14 (Game Events, 2.248 sessões; 1.875 apertaram o botão; 22% das sessões são de quem voltou)
+- Ainda jogando (dos 1.875): 30 s 83%, 1 min 67%, 2 min 51%, 3 min 42%, 5 min 33%, 10 min 20%, 15 min 14%,
+  20 min 10%, 30 min 5%, 60 min 1,6%. Sai ~33%/min no 1º minuto, 25% no 2º e 7-9%/min dos 5 aos 20 min.
+- Aparelho no Web Fit: PC 57%, celular deitado 25%, em pé 18% (no PFT era o contrário: maioria celular).
+- Jogador novo típico: robô 4 em ~1 min, 5 em ~2, 6 em ~3-5, 7 em ~7-9, 8 em ~10-13 min; ~0,75 toque/s.
+  28% dos novos nunca criam um robô. Aviso de renascer: 380 viram, 209 renasceram (55%); 2º renascimento: 84.
+- Hordas (jogadores que tentaram/venceram): h0 427/395, h1 260/244, h2 245/224, h3 165/145, h4 120/104, h5 107/99,
+  **h6 99/42** (paredão), h7 41/36, h8 41/40. Roleta aberta em 735 sessões; anúncio premiado visto em 72.
+- Missões feitas: m1 1487, m2 1160, m4 921, m6 659, m9 491, m10 (horda) 347, m16 238, m19 (renascer) 144.
+
+## v15 (ritmo do meio do jogo, depois dos Web Fits da v14: 7:14 e 6:10)
+- RITMO: upgrades dos tiers 2-3 custam 2x e crescem +0,3 (eram 4x e +0,6; tier 4+ igual); Fábrica base 1000;
+  missões 9-10 novas (abrir o tier 2 e comprar a Fábrica) logo depois do robô 5. Simulador: robô 8 de ~11:30
+  para ~6:40 (jogador lento: 14:40 -> 11:15; rápido: 11:15 -> 6:05); renascendo sempre, ~8 em 40 min (eram 4).
+  O dono tinha escolhido "bem mais lento" na v9; na v15 escolheu "acelerar o meio" (o crescimento 1,12 do preço
+  de criar NÃO mudou).
+- Hordas sem paredão: facil [0,3; 0,25; 0,09; 0,05; 0,03; 0,015; 0,022; 0,03; 0,07] -> melhor robô que cada uma
+  pede: 3, 5, 6, 7, 9, 11, 14, 17, 21 (antes 20, 23, 26 nas três últimas).
+- Missão não trava (missoes.js ADIA/seguinte/adiarSeParada; save.missaoFila/Seq/Cont): horda 75 s, dourado 60 s,
+  invasor 90 s, renascer 60 s, upgrade 120 s de jogo parada -> vai para a fila e volta depois de 3 missões (6, 12...).
+  Evento Poki skip/m-N.
+- Começo guiado (guia.js): mão no botão antes do 1º toque; no tutorial a mão aparece na hora e NÃO some ao clicar.
+- Teclado (interface/teclado.js): Espaço aperta, C cria, 1-4 habilidades, Espaço/Enter fecham "NOVO ROBÔ!";
+  selinhos <kbd> só com mouse (body.temTeclado). Texto novo: tecla_espaco.
+- Roleta no Poki: event/roleta "interact" (Interaction Events) + roleta/gratis|anuncio "complete" (Progress Events).
+
+## FERRAMENTAS (agora DENTRO do repositório; o scratchpad antigo com verif/ e sim/ se perdeu numa limpeza)
+- `node ferramentas/sim/eco.js [--toques 0.75 --acao 0.8 --olha 0.35 --min 30 --seeds 6 --renascer --v --set "código"]`:
+  jogador típico com as regras de verdade; mostra o minuto de cada nível. Rodar antes de mexer em preço/renda.
+- `node ferramentas/sim/batalha.js [--z 5,6 --facil "..."]`: melhor robô que cada horda pede (acha paredões).
+- `node ferramentas/testes/fumaca.js [dist] [pasta de prints]`: Playwright em PC, celular e deitado; passa por
+  tutorial, teclado, missões, abas, batalha, roleta, conquistas, renascer, árvore e raid. Rodar antes de cada zip.
+- Build: `npm install` (uma vez) e `node ferramentas/construir.js`; zip = conteúdo de dist/ (cópia em entregas/).
+
 ## Economia (scratchpad/sim/eco.js e eco2.js simulam um jogador médio)
 - Robô nível n rende 2,3^(n-1) por apertada; criar custa 10·1,085^criados·0,88^linha.
 - 1ª partida: nível 6 ~40 s, 8 (libera renascer) ~5 min, 10 ~15 min, 12 ~28 min. Depois de renascer anda bem mais rápido.

@@ -422,5 +422,7 @@ TEXTOS.pt = {
   comp_bonus: "Bônus da coleção: +{0}% em tudo",
   tr_lenda: "Lenda",
   tr_lenda_d: "rende 4x, aperta mais rápido e luta 3x (continua lenda ao juntar!)",
-  lenda_ganhou: "Robô LENDA nível {0}!"
+  lenda_ganhou: "Robô LENDA nível {0}!",
+  // v15: tecla do botão (PC)
+  tecla_espaco: "Espaço"
 };

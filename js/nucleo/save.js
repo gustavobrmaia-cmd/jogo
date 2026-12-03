@@ -33,6 +33,7 @@ function saveNovo() {
     stats: { toques: 0, batalhas: 0, vitorias: 0, juncoes: 0, tempo: 0, criados: 0, ouros: 0, invasores: 0 },
     missao: null,
     roleta: { gratis: 0, anuncio: 0, giros: 0 },
+    missaoFila: [], missaoSeq: -1, missaoCont: 0,   // v15: missões adiadas, próxima da lista e quantas já foram feitas (missoes.js)
     conquistas: {},   // v14: medalhas já pegas por conquista (dados/conquistas.js)   // roleta (v12): quando volta o giro grátis e o do anúncio (ms)
     skin: "classico", skinsVistas: ["classico"],   // visual do botão (v11, skins.js)
     torre: { andar: 1, recorde: 0 },   // Torre Infinita (v9): andar atual e maior andar vencido
