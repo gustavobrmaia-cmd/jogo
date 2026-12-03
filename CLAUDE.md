@@ -197,6 +197,14 @@ sem framework. O jogo anterior (Crazy Balls Duel, duelo) está na branch `backup
    118 likes / 14 dislikes — mesmo assim REPROVADO com o e-mail padrão ("well below our minimum benchmarks").
 - Os dois números que o e-mail cita passaram. Motivo real desconhecido: perguntar ao Poki (CTR? revisão manual? outra métrica?).
 
+## WEB FIT da v14, 2ª vez (resultado 3/dez): conversão 82,7%, tempo **6:10** — REPROVADO (e-mail sem citar mínimo nem CTR).
+- A MESMA v14 fez 7:14 e 6:10: no Web Fit a média de um idle balança ~1 min entre uma semana e outra (poucas
+  sessões muito longas pesam). O nível real da v14 fica na linha do mínimo (~6:51), sem folga. Mirar ~8 min.
+- O Poki não respondeu por que o 7:14 foi reprovado. O guia deles (resumo de busca, página não lida) fala em 5+ min
+  para jogos que dão certo e **10+ min para jogos de gestão/simulação**; ação constante ganha de espera; ciclos de
+  ~3 min; ~1 h de conteúdo; dificuldade sem paredões; não sobrecarregar no começo.
+- Para decidir a v15: pedir os Game Events do Web Fit da v14 (Progress, Interaction e Other: playtime/<marca>).
+
 ## Economia (scratchpad/sim/eco.js e eco2.js simulam um jogador médio)
 - Robô nível n rende 2,3^(n-1) por apertada; criar custa 10·1,085^criados·0,88^linha.
 - 1ª partida: nível 6 ~40 s, 8 (libera renascer) ~5 min, 10 ~15 min, 12 ~28 min. Depois de renascer anda bem mais rápido.
