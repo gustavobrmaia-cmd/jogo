@@ -239,6 +239,16 @@ sem framework. O jogo anterior (Crazy Balls Duel, duelo) está na branch `backup
   tutorial, teclado, missões, abas, batalha, roleta, conquistas, renascer, árvore e raid. Rodar antes de cada zip.
 - Build: `npm install` (uma vez) e `node ferramentas/construir.js`; zip = conteúdo de dist/ (cópia em entregas/).
 
+## PFTs da v14 e da v15 (todos passaram; horário do painel do Poki, Brasília)
+- v14: 19/nov 15:27 **4m05s**; 28/nov 21:53 **4m31s**. v15: 3/dez 22:09 **4m05s**.
+- Histograma v14 (28/nov) x v15: 1-2m 108/102, 2-3m 52/55, 3-4m 37/35, 4-5m 20/26, 5m+ 111/104 -> praticamente iguais.
+- Conclusão: as mudanças da v15 (meio mais rápido, tutorial guiado, missão que não trava) melhoraram o funil de
+  missões (tutorial completo 49-53% -> 67%; renascer 3,7% -> 8%) mas NÃO mudaram quanto tempo as pessoas ficam.
+  Ainda jogando com 1/3/5 min na v15: 58% / 32% / 21% (v13 manhã 57/29/18, v13 noite 67/35/24).
+- Para este jogo o Web Fit deu ~1,5x o PFT (v14: PFT 4:05-4:31 -> Web Fit 6:10-7:14). Os 5m21s da v13 parecem sorte.
+- Conta que estima a média pelos marcos playtime/<tempo> (área da curva de quem ainda joga): deu 4,2 min na v15
+  (real 4:05) e 6,05 no Web Fit da v14 (real 6:10 e 7:14). Boa para checar resultados.
+
 ## Economia (scratchpad/sim/eco.js e eco2.js simulam um jogador médio)
 - Robô nível n rende 2,3^(n-1) por apertada; criar custa 10·1,085^criados·0,88^linha.
 - 1ª partida: nível 6 ~40 s, 8 (libera renascer) ~5 min, 10 ~15 min, 12 ~28 min. Depois de renascer anda bem mais rápido.
