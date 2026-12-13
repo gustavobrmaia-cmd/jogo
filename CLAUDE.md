@@ -249,6 +249,14 @@ sem framework. O jogo anterior (Crazy Balls Duel, duelo) está na branch `backup
 - Conta que estima a média pelos marcos playtime/<tempo> (área da curva de quem ainda joga): deu 4,2 min na v15
   (real 4:05) e 6,05 no Web Fit da v14 (real 6:10 e 7:14). Boa para checar resultados.
 
+## DECISÕES DO DONO (13/dez, enquanto espera o 4º Web Fit, da v15, resultado em 15/dez)
+- Ele vai mandar o e-mail do resultado e os 3 CSVs (Progress, Interaction, Other). O Poki nunca respondeu a pergunta
+  sobre o 7:14 recusado. Não pesquisar o próximo jogo antes do resultado. Gênero do 4º jogo: ele ainda vai pensar.
+- "Projeto max" / "painel operação max": esquecer (cancelado).
+- SE O WEB FIT DA v15 RECUSAR (só depois do resultado, nunca antes): copiar o main inteiro para a branch
+  `robot-clicker-final` (com push e conferência), e só então limpar o main para o próximo jogo do mesmo jeito que foi
+  feito com o Crazy Balls (estrutura de pastas + 15 arquivos de idioma). Não publicar o Robot Clicker em outro lugar.
+
 ## Economia (scratchpad/sim/eco.js e eco2.js simulam um jogador médio)
 - Robô nível n rende 2,3^(n-1) por apertada; criar custa 10·1,085^criados·0,88^linha.
 - 1ª partida: nível 6 ~40 s, 8 (libera renascer) ~5 min, 10 ~15 min, 12 ~28 min. Depois de renascer anda bem mais rápido.
