@@ -2,11 +2,11 @@
 import sys, os
 from PIL import ImageFilter
 from base import *
-from maquinas import TIJ, ACO, MAD, AMA
+from maquinas import TIJ, ACO, MAD, AMA, minerio
 CH = 238            # linha onde começa a calçada
 VH = 360            # altura da vista
 RUA = 84            # calçada + asfalto (faixa de profundidade do 2.5D)
-SUBH = 128          # subsolo: terra + galeria das fábricas + lodo
+SUBH = 120          # subsolo: fora do bunker é a mina velha; o bunker (fortaleza.py) é desenhado por cima
 ESC = hexa('#150e2a')
 B4 = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + .5) / 16
 def veu(C, m, c, t):  # mistura cor: onde já tem tinta mistura; onde está vazio vira tinta meio transparente
@@ -189,36 +189,44 @@ def chao(W=640):
         m = C.elipse(x, y, rx, 2.8) | C.elipse(x + rx * .5, y + 1, rx * .5, 2); C.cor(m, hexa('#7a60b4')); C.cor(C.faixa(m, 0, 1, 1), hexa('#241a3c')); C.cor(C.faixa(m, 0, -1, 1) & (C.X % 3 == 0), hexa('#c8a0e0'))
     for _ in range(34):
         x, y = rnd.randint(0, W - 6), rnd.randint(11, S - 3); w = rnd.randint(2, 5); C.px(x, y, hexa('#1c1432'), w, 2); C.px(x, y, hexa('#6a4a7a'), w, 1)
-    # subsolo: terra e uma galeria grande de tijolo (onde ficam as fábricas), cano, lâmpadas e lodo
-    C.cor(C.Y >= S, hexa('#120b22')); C.cor(C.Y >= S + 3, hexa('#5a3a5a')); C.xad((C.Y >= S + 3) & (C.Y < S + 7), hexa('#74506a')); C.cor(C.Y >= S + 8 + np.round(1.6 * np.sin(C.X * T2 * 8)), hexa('#4e3252'))
-    for _ in range(26):
-        x, y = rnd.randint(6, W - 8), rnd.randint(S + 7, S + 12); r = rnd.randint(2, 3); P(C, C.elipse(x, y, r * 1.4, r), rampa(['#1a1228', '#2e2240', '#4a3a60', '#6f5c88', '#9a88b0']), esf=(x + r * .5, y - r * .7, r * 1.4))
-    G0 = S + 15; G1 = H - 11; gal = (C.Y >= G0) & (C.Y < G1); C.cor(gal, hexa('#3c2858')); C.cor(gal & ((C.Y - G0) % 6 == 0), hexa('#241640'))
-    for row in range((G1 - G0) // 6 + 1):
-        for bx_ in range(-12 + (6 if row % 2 else 0), W, 12):
-            C.cor(gal & C.ret(bx_, G0 + row * 6 + 1, 1, 5), hexa('#241640'))
-            if rnd.random() < .22 and 0 <= bx_ < W - 12: C.cor(gal & C.ret(bx_ + 1, G0 + row * 6 + 1, 11, 5), hexa(rnd.choice(('#46306a', '#342050', '#4c3470', '#30204a'))))
-    C.xad(gal & (C.Y < G0 + 26), hexa('#241640')); C.cor(gal & (C.Y < G0 + 10) & ((C.X + C.Y) % 2 == 0), hexa('#1c1230'))
-    for x in range(0, W, 160):   # pilares
-        pl = C.ret(x + 2, G0, 12, G1 - G0, 0); C.cor(pl, hexa('#4a3466')); C.cor(pl & (C.X == x + 2), hexa('#241640')); C.cor(pl & (C.X == x + 13), hexa('#7a5a9a')); C.cor(pl & (C.X == x + 12), hexa('#5c4480'))
-        for yy in range(G0 + 8, G1, 12): C.cor(pl & (C.Y == yy), hexa('#342050'))
-        C.px(x, G0 + 6, hexa('#5c4480'), 16, 3); C.px(x, G1 - 5, hexa('#5c4480'), 16, 5); C.px(x, G1 - 5, hexa('#7a5a9a'), 16, 1)
-    vg = C.ret(0, G0, W, 6, 0); P(C, vg, ACO, nl=1, ns=2)
-    for x in range(4, W, 16): C.px(x, G0 + 2, ACO[0], 1, 1); C.px(x + 1, G0 + 2, ACO[4], 1, 1)
-    CN = rampa(['#0f2230', '#1c4450', '#2f6e74', '#4fa39a', '#8fd8c0']); cn = C.ret(0, G0 + 9, W, 6); P(C, cn, CN, nl=1, ns=2); C.cor(cn & (C.Y == G0 + 10), CN[4])
-    for x in range(30, W, 80): P(C, C.ret(x, G0 + 7, 5, 10, 1), CN, nl=1, ns=2); C.px(x + 2, G0 + 9, CN[4], 1, 1)
-    for gx in (150, 470): P(C, C.ret(gx - 4, S + 1, 8, G0 - S + 9, 1), CN, nl=1, ns=2, luz=(1, 0)); C.px(gx - 5, G0 + 6, CN[1], 10, 3)
-    C.px(236, G0 + 15, CN[0], 6, 2); C.px(238, G0 + 17, GOSMA, 2, 5); C.px(239, G0 + 24, GOSMA, 1, 3)
-    C.cor((C.Y >= G1 - 3) & (C.Y < G1), hexa('#6a5a8a')); C.cor(C.Y == G1 - 3, hexa('#a898c8')); C.cor((C.Y >= G1) & (C.Y < G1 + 3), hexa('#2a1c44')); C.cor((C.Y == G1 - 1) & (C.X % 24 == 0), hexa('#3c2858'))
-    for x in range(8, W, 32): C.px(x, G1 + 1, hexa('#4a3466'), 14, 1)
-    lodo = C.Y >= H - 8; C.cor(lodo, hexa('#1f5a3a')); C.cor(C.Y == H - 8, GOSMA); C.cor((C.Y == H - 7) & ((C.X // 3 + C.X // 7) % 3 == 0), hexa('#d8ffe0')); C.xad((C.Y >= H - 6) & (C.Y < H - 3), hexa('#2f7a4a'))
-    for x in (80, 300, 420, 590): C.cor(C.elipse(x, H - 5, 4, 2), hexa('#3a9a5a')); C.px(x, H - 7, hexa('#d8ffe0'), 2, 1)
-    C.px(336, G0 + 6, hexa('#6a5a70'), 7, 3); C.px(342, G0 + 5, hexa('#6a5a70'), 3, 3); C.px(344, G0 + 6, LED, 1, 1); C.cor(C.linha(336, G0 + 8, 330, G0 + 7), hexa('#8a6a7a'))
+    # subsolo fora do bunker: terra em camadas, pedras, veios de minério e a galeria da mina velha (por onde vêm os escavadores)
+    ond = lambda a, f, d=0: np.round(a * np.sin(C.X * T2 * f + d))
+    C.cor(C.Y >= S, hexa('#120b22')); C.cor(C.Y >= S + 3, hexa('#5a3a5a')); C.xad((C.Y >= S + 3) & (C.Y < S + 7), hexa('#74506a'))
+    for y0, a_, f_, d_, c in ((15, 2, 5, 0, '#4a2f52'), (27, 2.5, 3, 1, '#3c2748')):
+        C.cor(C.Y >= S + y0 + ond(a_, f_, d_), hexa(c)); C.xad((C.Y >= S + y0 - 2 + ond(a_, f_, d_)) & (C.Y < S + y0 + ond(a_, f_, d_)), hexa(c))
+    PED = rampa(['#1a1228', '#2e2240', '#4a3a60', '#6f5c88', '#9a88b0'])
+    for _ in range(44):
+        x, y = rnd.randint(6, W - 8), rnd.randint(S + 16, S + 34); r = rnd.randint(2, 4); P(C, C.elipse(x, y, r * 1.4, r), PED, esf=(x + r * .5, y - r * .7, r * 1.4))
+    CN = rampa(['#0f2230', '#1c4450', '#2f6e74', '#4fa39a', '#8fd8c0']); cn = C.ret(0, S + 7, W, 5); P(C, cn, CN, nl=1, ns=2)
+    for x in range(30, W, 80): P(C, C.ret(x, S + 6, 4, 7, 1), CN, nl=1, ns=2)
+    for gx in (150, 470): P(C, C.ret(gx - 3, S + 1, 6, 8, 1), CN, nl=1, ns=2, luz=(1, 0))
+    def cristal(x, y, s_, c):
+        m = C.poli([(x, y - 3 * s_), (x + 2 * s_, y), (x, y + 2 * s_), (x - 2 * s_, y)]); C.cor(dil(m), hexa('#1a1228')); C.cor(m, c); C.px(x - 1, y - s_, hexa('#ffffff'), 1, 1)
+    for vx, vy in ((70, S + 24), (232, S + 29), (396, S + 22), (560, S + 30)):
+        for i in range(7): cristal(vx + rnd.randint(-16, 16), vy + rnd.randint(-5, 5), rnd.choice((1, 1, 1.5)), rnd.choice((NEON3, NEON3, AMA[3], hexa('#c88cff'))))
+    G1 = H - 12; teto = S + 38 + ond(2.5, 6) + ond(1.5, 13, 1); gal = (C.Y >= teto) & (C.Y < G1)
+    C.cor(gal, hexa('#221634'))
+    for _ in range(150):
+        x, y = rnd.randint(0, W - 10), rnd.randint(S + 42, G1 - 6); C.cor(gal & C.ret(x, y, rnd.randint(3, 9), rnd.randint(1, 2)), hexa(rnd.choice(('#2b1c40', '#1b112b', '#2b1c40', '#34224c'))))
+    C.xad(gal & (C.Y < teto + 8), hexa('#150e22')); C.cor(gal & (C.Y < teto + 2), hexa('#150e22'))
+    for _ in range(16): cristal(rnd.randint(8, W - 8), rnd.randint(S + 54, G1 - 22), 1, hexa(rnd.choice(('#3a8aa0', '#7a5ab0', '#3a8aa0'))))
+    for n_, x in enumerate(range(40, W, 128)):   # escoras de madeira e lampiões
+        for dx in (0, 44): P(C, C.ret(x + dx, S + 40, 5, G1 - S - 40) & (C.Y >= teto - 1), MAD, nl=1, ns=1, luz=(1, 0))
+        P(C, C.ret(x - 5, S + 43, 59, 5), MAD, nl=1, ns=1); C.cor(C.linha(x + 5, S + 62, x + 17, S + 48, 2), MAD[1]); C.cor(C.linha(x + 43, S + 62, x + 31, S + 48, 2), MAD[1])
+        if n_ % 2 == 0: C.px(x + 24, S + 48, ESC, 1, 6); C.px(x + 21, S + 54, ESC, 7, 2); C.px(x + 22, S + 56, LAMP, 5, 2)
+    # trilho, chão de terra, poças de gosma e um carrinho largado
+    C.cor(C.Y >= G1, hexa('#2a1c3c')); C.cor(C.Y == G1, hexa('#5a466e')); C.cor(C.Y >= G1 + 4, hexa('#1a1028')); C.xad((C.Y >= G1 + 4) & (C.Y < G1 + 7), hexa('#2a1c3c'))
+    for x in range(2, W, 8): C.px(x, G1 - 2, MAD[1], 4, 2)
+    C.cor(C.Y == G1 - 3, ACO[2]); C.cor((C.Y == G1 - 3) & (C.X % 16 == 0), ACO[4])
+    for x in (110, 330, 598): C.cor(C.elipse(x, G1 + 1, 11, 2), hexa('#3a9a5a')); C.cor(C.elipse(x - 1, G1, 7, 1), GOSMA)
+    cr = C.poli([(488, G1 - 19), (514, G1 - 19), (511, G1 - 7), (491, G1 - 7)]); P(C, cr, escura(ACO), nl=1, ns=2); C.cor(cr & (C.Y < G1 - 17), ACO[3])
+    for x in (495, 507): P(C, C.elipse(x, G1 - 5, 3, 3), ACO, esf=(x + 1, G1 - 6, 4))
+    for i, x in enumerate((494, 501, 508)): minerio(C, x, G1 - 19, 1.1, i + 3)
     im = brilho(C.img(), 4, .4); C2 = Tela(W, H); C2.a = np.array(im)
-    for x in range(80, W, 160):   # lâmpadas penduradas com cone de luz
-        C2.px(x, G0 + 6, ESC, 1, 12); C2.px(x - 4, G0 + 18, ESC, 9, 3); C2.px(x - 3, G0 + 21, LAMP, 7, 2)
-        C2.a[C2.poli([(x - 4, G0 + 23), (x + 4, G0 + 23), (x + 50, G1 - 3), (x - 50, G1 - 3)]) & gal, :3] = (C2.a[C2.poli([(x - 4, G0 + 23), (x + 4, G0 + 23), (x + 50, G1 - 3), (x - 50, G1 - 3)]) & gal, :3] * .88 + np.array(hexa('#ffe9a0')) * .12).astype(np.uint8)
-        C2.a[C2.poli([(x - 3, G0 + 23), (x + 3, G0 + 23), (x + 24, G1 - 3), (x - 24, G1 - 3)]) & gal, :3] = (C2.a[C2.poli([(x - 3, G0 + 23), (x + 3, G0 + 23), (x + 24, G1 - 3), (x - 24, G1 - 3)]) & gal, :3] * .9 + np.array(hexa('#ffe9a0')) * .1).astype(np.uint8)
+    for x in range(40, W, 256):
+        for lg, ff in ((40, .1), (20, .08)):
+            m = C2.poli([(x + 21, S + 58), (x + 27, S + 58), (x + 24 + lg, G1), (x + 24 - lg, G1)]) & gal
+            C2.a[m, :3] = (C2.a[m, :3] * (1 - ff) + np.array(hexa('#ffe9a0')) * ff).astype(np.uint8)
     return brilho(C2.img(), 4, .35)
 
 def gerar(pasta):

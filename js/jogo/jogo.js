@@ -5,13 +5,14 @@
 //   Jogo.carregar(progresso) -> Promise;  Jogo.iniciarFase(n);  Jogo.passo(dt);  Jogo.quadro();  Jogo.desenhar(ctx)
 //   Jogo.acao(nome, botão) = botões da tela de jogo (carta, suporte, iniciar, fabrica, velocidade)
 //   No fim avisa Avisos.avisar("fimBatalha", { vitoria, estrelas, fase, ... }).
+// MORTEIRO: tocar/clicar no campo dos zumbis (sem carta escolhida) atira a granada ali; segurar continua atirando.
 // Controles: clicar/tocar numa carta e depois num círculo do chão; arrastar um esquadrão muda ele de lugar;
-// arrastar o chão rola a câmera. Teclado: 1-9/0 cartas, Espaço/Enter põe na melhor vaga (ou começa),
+// arrastar o chão rola a câmera. Teclado: 1-9/0 cartas, Espaço/Enter põe na melhor vaga (ou começa, ou atira o morteiro),
 // A/D ou setas rolam, Q/E/R suportes, F fábrica, V velocidade. Controle: ↑↓ escolhe carta, A põe, X suporte.
 // =========================
 const Jogo = (function() {
   const j = { fase: 1, ativo: false, vivo: false, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0,
-    pressionado: false, moveu: false, pego: null, arrastando: false, px0: 0, py0: 0, pxAnt: 0, selI: -1 };
+    pressionado: false, moveu: false, pego: null, arrastando: false, px0: 0, py0: 0, pxAnt: 0, selI: -1, tSeg: 0 };
   let B = null, cache = {};
 
   function carregar(progresso) {
@@ -53,7 +54,7 @@ const Jogo = (function() {
   function vitrine() {
     vitrineOn = true; iniciarFase(Math.min(Progresso.d.fase, FASES.length)); vitrineOn = false;
     ["fuzileiros", "metralhadora", "atiradores"].forEach(function(id) { if (B.deck.indexOf(id) >= 0) Batalha.jogarCarta(id); });
-    B.eventos.length = 0; j.vivo = false; Cena.cam.foco = Visor.empe ? 0.5 : 0.7;
+    B.eventos.length = 0; j.vivo = false; Cena.cam.foco = Visor.empe ? 0.56 : 0.74;
   }
   function montarHud() {
     cache = {};
@@ -105,6 +106,7 @@ const Jogo = (function() {
     else if (Progresso.d.vitorias < 2 && j.vivo) {
       if (B.estado === "preparando") txt = j.sel ? t("guia_vaga") : B.esquadroes.length ? t("guia_iniciar") : t("guia_carta");
       else if (B.estado === "batalha" && j.sel) txt = t("guia_vaga");
+      else if (B.estado === "batalha" && B.morteiro.tiros < 3 && B.zumbis.length) txt = t("guia_tiro");
     }
     poe("dica", "textContent", txt);
   }
@@ -151,18 +153,19 @@ const Jogo = (function() {
     if (!B || !j.ativo) return;
     const p = Entrada.ponteiro;
     if (j.vivo) {
-      if (p.apertou) { j.pressionado = true; j.moveu = false; j.px0 = j.pxAnt = p.x; j.py0 = p.y; j.pego = j.sel ? null : Cena.esquadraoEm(p.x, p.y); j.arrastando = false; }
+      if (p.apertou) { j.pressionado = true; j.moveu = false; j.tSeg = 0; j.px0 = j.pxAnt = p.x; j.py0 = p.y; j.pego = j.sel ? null : Cena.esquadraoEm(p.x, p.y); j.arrastando = false; }
       if (j.pressionado && p.baixo) {
         if (Math.abs(p.x - j.px0) + Math.abs(p.y - j.py0) > 14) j.moveu = true;
         if (j.pego) { if (j.moveu && !j.arrastando) { j.arrastando = true; Cena.marcarVagas = j.pego.lugar; } }
         else if (j.moveu) Cena.rolar(j.pxAnt - p.x);
+        else { j.tSeg += dt; if (j.tSeg > 0.18 && !j.sel && Cena.campoDeTiro(p.x, p.y)) Batalha.atirarMorteiro(Cena.mundoX(p.x)); }   // segurando: continua atirando
         j.pxAnt = p.x;
       } else if (j.pressionado) {
         j.pressionado = false;
         if (j.pego && j.arrastando) { const v = Cena.vagaPerto(j.pego.lugar, p.x, p.y); if (v && Batalha.mover(j.pego, v.x, v.faixa)) Som.tocar("carta"); Cena.marcarVagas = null; }
         else if (!j.moveu) {
           if (j.sel) { const v = Cena.vagaPerto(CARTA[j.sel].lugar, j.px0, j.py0); if (v) jogar(j.sel, v.x, v.faixa); else selecionar(null); }
-          else { const f = Cena.fabricaEm(j.px0, j.py0); if (f && !f.viva) acao("fabrica"); }
+          else { const f = Cena.fabricaEm(j.px0, j.py0); if (f && !f.viva) acao("fabrica"); else if (Cena.campoDeTiro(j.px0, j.py0)) Batalha.atirarMorteiro(Cena.mundoX(j.px0)); }
         }
         j.pego = null; j.arrastando = false;
       }
@@ -171,9 +174,11 @@ const Jogo = (function() {
         const n = B.deck.length, d = Entrada.apertou("baixo") ? 1 : -1; j.selI = ((j.selI < 0 ? (d > 0 ? -1 : 0) : j.selI) + d + n) % n;
         const id = B.deck[j.selI]; j.sel = null; if (CARTA[id].lugar !== "muro") selecionar(id); else j.sel = id;
       }
-      if (Entrada.apertou("confirmar")) { if (j.sel) jogar(j.sel); else if (B.estado === "preparando" && B.esquadroes.length) acao("iniciar"); }
+      if (Entrada.apertou("confirmar")) { if (j.sel) jogar(j.sel); else if (B.estado === "preparando" && B.esquadroes.length) acao("iniciar"); else if (B.estado === "batalha") Batalha.atirarMorteiro(); }
+      Cena.mira = B.estado === "batalha" && !j.sel && !j.pego && Entrada.dispositivo === "mouse" && Telas.atual === "jogo" && Cena.campoDeTiro(p.x, p.y) ? { x: p.x, y: p.y } : null;
       if (Entrada.apertou("acao2")) { const i = B.suportes.findIndex(function(s) { return Batalha.suportePronto(s); }); if (i >= 0) Batalha.usarSuporte(i); else if (j.sel) selecionar(null); }
     }
+    if (!j.vivo) Cena.mira = null;
     if (j.tAviso > 0) j.tAviso -= dt;
     hud();
   }

@@ -10,7 +10,7 @@ const MUNDO = {
   comprimento: 3000,          // tamanho do campo (unidades lógicas)
   muros: [1380, 1010, 640],   // x das camadas 1 (mais longe da base), 2 e 3
   vidaMuro: [1300, 1600, 1900],
-  vagaInicio: 270,            // primeira vaga atrás (perto da base)
+  vagaInicio: 240,            // primeira vaga atrás (perto da base); a última fica ~125 atrás do muro (o morteiro fica entre as duas)
   vagaPasso: 92,              // distância entre vagas
   fabricasX: [1290, 1140, 990, 840], // vagas de fábrica no subsolo (a 1ª fica logo atrás do 1º muro: aparece na tela)
   custoFabrica: [0, 450, 700, 1000], // a 1ª já vem pronta
@@ -18,16 +18,19 @@ const MUNDO = {
   bonusCamada: 1500,          // quando um muro cai
   bonusFabricaCamada: 200,    // + isto por fábrica viva quando um muro cai
   recursoInicial: 1500,
-  entrada: [640, 900, 1150],  // os zumbis entram a esta distância do muro da frente (1º muro: logo fora da tela; depois, mais fôlego)
-  premioZumbi: 0.5            // recurso por zumbi derrubado = premio do zumbi x isto
+  entrada: [440, 620, 800],   // os zumbis entram a esta distância do muro da frente (1º muro: logo fora da tela; depois, mais fôlego)
+  vista: 340,                 // ninguém atira em zumbi que ainda não chegou a esta distância do muro (tudo acontece na tela)
+  vidaZumbi: 0.7,             // HORDAS: mais zumbis, cada um mais fraco (ver o fim deste arquivo)
+  premioZumbi: 0.35,          // recurso por zumbi derrubado = premio do zumbi x isto
+  morteiro: { recarga: 1.3, dano: 55, raio: 58 }   // o morteiro do comandante: quem atira é o jogador (toque no campo)
 };
 const FASES = [
-  { forca: 1.0, muro: 1, moedas: 120, ondas: [
+  { forca: 1.2, muro: 1, moedas: 120, ondas: [
     { pausa: 6, grupos: [["z_civil", 6, 3.2]] },
     { pausa: 14, grupos: [["z_civil", 8, 2.2], ["z_fazendeiro", 3, 5]] },
     { pausa: 16, grupos: [["z_civil", 10, 1.6], ["z_fazendeiro", 6, 2.8]] },
     { pausa: 16, grupos: [["z_fazendeiro", 10, 1.5], ["z_corredor", 4, 4], ["z_civil", 8, 1.8]] }] },
-  { forca: 1.25, muro: 1, moedas: 150, ondas: [
+  { forca: 1.4, muro: 1, moedas: 150, ondas: [
     { pausa: 6, grupos: [["z_civil", 8, 2.5], ["z_corredor", 3, 6]] },
     { pausa: 14, grupos: [["z_fazendeiro", 8, 2], ["z_operario", 4, 4]] },
     { pausa: 15, grupos: [["z_corredor", 8, 1.8], ["z_civil", 10, 1.5], ["z_operario", 5, 3]] },
@@ -73,5 +76,10 @@ const FASES = [
     { pausa: 15, grupos: [["z_pedra", 2, 10], ["z_mergulhador", 6, 3], ["z_banshee", 4, 5], ["z_barril", 5, 4], ["z_carteiro", 14, 1.2]] },
     { pausa: 20, grupos: [["b_colosso", 1, 1], ["z_gigante", 3, 10], ["z_soldado", 14, 1.4], ["z_inchado", 5, 4], ["z_gritador", 4, 5]] }] }
 ];
+// HORDAS: 1,5x mais zumbis saindo 1,5x mais juntos, e menos espera entre as ondas (a 1ª onda chega em 3 s)
+FASES.forEach(function(f) { f.ondas.forEach(function(o, k) {
+  o.pausa = k ? Math.round(o.pausa * 0.6) : 3;
+  o.grupos.forEach(function(g) { if (!/^b_/.test(g[0]) && g[1] > 1) { g[1] = Math.round(g[1] * 1.5); g[2] = +(g[2] / 1.5).toFixed(2); } });
+}); });
 FASES.forEach(function(f, i) { f.n = i + 1; f.chefe = f.ondas.some(function(o) { return o.grupos.some(function(g) { return /^b_/.test(g[0]); }); }); });
 function totalZumbis(f) { return f.ondas.reduce(function(s, o) { return s + o.grupos.reduce(function(a, g) { return a + g[1]; }, 0); }, 0); }

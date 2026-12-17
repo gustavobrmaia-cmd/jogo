@@ -47,10 +47,11 @@ function jogar(nFase, burro, nivel) {
   if (!burro && Bt.custoFabrica() !== null && B.recursos >= Bt.custoFabrica() + 600) Bt.construirFabrica();
   let g = 0; while (tentaCarta() && g++ < 20) {}
   Bt.comecar();
-  let t = 0, prox = 0;
+  let t = 0, prox = 0, tm = 0;
   const dt = 1 / 30;
   while (B.estado === "batalha" && t < 900) {
-    Bt.passo(dt); B.eventos.length = 0; t += dt; prox -= dt;
+    Bt.passo(dt); B.eventos.length = 0; t += dt; prox -= dt; tm -= dt;
+    if (tm <= 0 && B.zumbis.length) { Bt.atirarMorteiro(); tm = burro ? 4 : 1.6; }   // o esperto atira quase sempre; o burro, de vez em quando
     if (prox <= 0) {
       prox = burro ? 4 : 1;
       if (!burro && Bt.custoFabrica() !== null && B.fabricas.filter(function(f) { return f.viva; }).length < 3 && B.tBatalha < 70 && B.recursos >= Bt.custoFabrica() + 200) Bt.construirFabrica();

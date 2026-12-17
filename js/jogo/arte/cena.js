@@ -5,7 +5,8 @@
 // - 1 unidade do mundo = 1 pixel de arte. A vista tem C.vw x C.vh pixels de arte e é desenhada num canvas à parte,
 //   N vezes maior (N inteiro: os pixels ficam certinhos), e depois esticada para a área da tela (C.area).
 // - 2.5D: quem está na rua tem uma profundidade "p" (-13 = fundo .. 13 = perto); desenha do fundo para a frente.
-// - Em cima: céu e cidade em camadas (rolam mais devagar). Embaixo: a galeria do subsolo, com as fábricas.
+// - Em cima: céu e cidade em camadas (rolam mais devagar). Embaixo, em corte: a mina velha e, debaixo da base,
+//   o BUNKER (img/cena/bunker.png: salas e os 4 galpões de fábrica). Na calçada do fundo: QG, torres, tendas (BASE).
 // - Efeitos (tiros, explosões, gosma, falas) vêm dos eventos do motor (Batalha.B.eventos).
 // Mundo: x 0..MUNDO.comprimento; y 0 = chão (negativo = para cima). Alturas de voo são achatadas por AY.
 // =========================
@@ -17,13 +18,18 @@ const Cena = (function() {
   const BOCA = { fuzileiros: [54, 57], metralhadora: [60, 57], atiradores: [69, 56], lancachamas: [56, 57], bazuca: [57, 64], medicos: [50, 57], granadeiros: [51, 56],
     jipe: [35, 66], tanque: [183, 76], misseis: [17, 100], blindado: [80, 77], torreta: [78, 37] };
   const fx = [], falas = [], textos = [], luzes = [], pocas = [];
+  // construções da base, na calçada do fundo (x do mundo). Os muros ficam em 640, 1010 e 1380.
+  const BASE = [["b_tenda", 150], ["b_caixas", 232], ["b_holofote", 300], ["b_qg", 440], ["b_torre", 582],
+    ["b_antena", 712], ["b_holofote", 752], ["b_tenda", 818], ["b_caixas", 884], ["b_torre", 944],
+    ["b_gerador", 1082], ["b_holofote", 1124], ["b_tenda", 1190], ["b_caixas", 1250], ["b_torre", 1312]];
+  let faixaOnda = null;
   let tela = null, g = null, tempo = 0, pronto = false;
 
   // ---------- imagens ----------
   function carregar(progresso, raiz) {
     raiz = raiz || "";
     const lista = ATLAS.folhas.map(function(u, i) { return [u, function(im) { IMG.folhas[i] = im; }]; });
-    ["ceu", "longe", "meio", "chao"].forEach(function(n) { lista.push(["img/cena/" + n + ".png", function(im) { IMG[n] = im; }]); });
+    ["ceu", "longe", "meio", "chao", "bunker"].forEach(function(n) { lista.push(["img/cena/" + n + ".png", function(im) { IMG[n] = im; }]); });
     for (let i = 0; i < 3; i++) lista.push(["img/cena/perto" + i + ".png", (function(k) { return function(im) { IMG.perto[k] = im; }; })(i)]);
     let feitos = 0;
     return Promise.all(lista.map(function(it) {
@@ -39,8 +45,9 @@ const Cena = (function() {
   // ---------- medidas e câmera ----------
   function layout() {
     const r = C.area || { x: 0, y: 0, w: Visor.largura, h: Visor.altura };
-    if (Visor.empe) { C.vw = 480; C.esc = r.w / C.vw; C.vh = Math.round(limitar(r.h / C.esc, 300, 800)); }
-    else { C.vh = 420; C.esc = r.h / C.vh; C.vw = Math.ceil(r.w / C.esc); if (C.vw > 1100) { C.vw = 1100; C.esc = r.w / C.vw; C.vh = Math.ceil(r.h / C.esc); } }
+    // de perto: os bonecos grandes e a base enchendo a tela (em 1280x720 cada pixel de arte vira ~1,8 da tela)
+    if (Visor.empe) { C.vw = 360; C.esc = r.w / C.vw; C.vh = Math.round(limitar(r.h / C.esc, 300, 800)); }
+    else { C.vh = 310; C.esc = r.h / C.vh; C.vw = Math.ceil(r.w / C.esc); if (C.vw > 780) { C.vw = 780; C.esc = r.w / C.vw; C.vh = Math.ceil(r.h / C.esc); } }
     C.rx = r.x; C.ry = r.y; C.topo = C.vh - CHAO_H;
     C.n = limitar(Math.ceil(C.esc * Visor.escala * Visor.dpr - 0.05), 1, 4);
     const w = C.vw * C.n, h = C.vh * C.n;
@@ -96,6 +103,44 @@ const Cena = (function() {
     ladrilha(IMG.meio, C.x * 0.4, T - (IMG.meio ? IMG.meio.height : 0));
     for (let k = -1; k <= 3; k++) { const im = IMG.perto[(k + 3) % 3]; if (!im) continue; const x = k * 1000 - C.x; if (x < C.vw && x + 1000 > 0) g.drawImage(im, R(x), T - im.height); }
     ladrilha(IMG.chao, C.x, T);
+    if (IMG.bunker) { const bx = A.bunker - C.x; if (bx < C.vw && bx + IMG.bunker.width > 0) g.drawImage(IMG.bunker, R(bx), T + A.rua); }
+  }
+  // ---------- a base: construções na calçada do fundo, luzes piscando e os holofotes das torres ----------
+  function base(B) {
+    const y = C.topo + 7, pisca = Math.floor(tempo * 1.6) % 2 === 0;
+    BASE.forEach(function(b) {
+      const x = b[1] - C.x; if (x < -130 || x > C.vw + 130) return;
+      spr(b[0], x, y);
+      if (b[0] === "b_holofote") { luz(x, y - 78, 30, "255,240,170", 0.6); luz(x, y + 26, 70, "255,240,170", 0.16); }
+      else if (b[0] === "b_antena") { if (pisca) luz(x, y - 104, 9, "255,80,60", 0.9); }
+      else if (b[0] === "b_qg") { if (pisca) luz(x + 33, y - 105, 9, "255,80,60", 0.9); luz(x, y - 72, 60, "120,230,255", 0.22); luz(x + 71, y - 73, 16, "255,240,170", 0.5); }
+      else if (b[0] === "b_gerador") { if (!pisca) luz(x + 3, y - 18, 6, "93,255,176", 0.8); }
+      else if (b[0] === "b_tenda") luz(x, y - 10, 22, "255,210,122", 0.3);
+    });
+  }
+  function feixes(B) {   // holofote das torres varrendo o campo dos zumbis (só as torres atrás do muro da frente)
+    const frente = Batalha.muroFrente().x, y0 = C.topo + 7 - 87;
+    g.globalCompositeOperation = "lighter";
+    BASE.forEach(function(b, i) {
+      if (b[0] !== "b_torre" || b[1] > frente) return;
+      const x = b[1] + 21 - C.x; if (x < -400 || x > C.vw + 60) return;
+      const ang = 0.36 + Math.sin(tempo * 0.7 + i) * 0.13, L = 380, a1 = ang - 0.075, a2 = ang + 0.075;
+      const gr = g.createLinearGradient(x, y0, x + Math.cos(ang) * L, y0 + Math.sin(ang) * L); gr.addColorStop(0, "rgba(255,244,190,0.34)"); gr.addColorStop(1, "rgba(255,244,190,0)");
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + Math.cos(a1) * L, y0 + Math.sin(a1) * L); g.lineTo(x + Math.cos(a2) * L, y0 + Math.sin(a2) * L); g.closePath(); g.fill();
+      luz(x, y0, 18, "255,244,190", 0.8);
+    });
+    g.globalCompositeOperation = "source-over";
+  }
+  // ---------- morteiro do comandante: fica logo atrás do muro da frente; quem atira é o jogador ----------
+  function morteiro(B, lista) {
+    const wx = Batalha.muroFrente().x - Batalha.MORT_X, x = wx - C.x; if (x < -80 || x > C.vw + 80) return;
+    const y = faixaY(-3), mt = B.morteiro, d = MUNDO.morteiro, tiro = mt.cd > d.recarga - 0.12;
+    lista.push({ y: y, f: function() {
+      sombra(x, y + 1, 30);
+      spr("b_morteiro_" + (tiro ? 1 : 0), x, y + 2 + (tiro ? 1 : 0));
+      if (tiro) luz(x + 16, y - 46, 34, "255,200,120", 0.9);
+      if (B.estado === "batalha") barra(x - 4, y + 6, 30, 1 - Math.max(0, mt.cd) / d.recarga, mt.cd > 0 ? "#ffd23f" : "#5dffb0");
+    } });
   }
 
   // ---------- muros ----------
@@ -109,7 +154,7 @@ const Cena = (function() {
         spr("muro" + tp + "_" + (k > 0.66 ? 0 : k > 0.33 ? 1 : 2), x + tre, y);
         if (k > 1.001) spr("d_reforco", x + tre, y, false, 0.92);
         if (m.golpe > 0) clarear("muro" + tp + "_0", x + tre, y, false, 0.35);
-        if (m === Batalha.muroFrente() || k < 1) barra(x + 10, y - 184, 46, k, k > 0.5 ? "#5dffb0" : k > 0.25 ? "#ffd23f" : "#ff4f6a");
+        if (m === Batalha.muroFrente() || k < 1) barra(x + 2, y - 122, 44, k, k > 0.5 ? "#5dffb0" : k > 0.25 ? "#ffd23f" : "#ff4f6a");
       } });
     });
   }
@@ -123,13 +168,16 @@ const Cena = (function() {
         f.caiu = false;
         const tre = f.anima > 0 ? (Math.random() < 0.5 ? 1 : -1) : 0, q = B.estado === "batalha" ? Math.floor(tempo * 7 + f.i * 3) % 8 : 0;
         spr("fab_" + q, x + tre, y);
-        if (q === 4 || q === 5) luz(x, y - 22, 26, "255,200,90", 0.5);
+        if (q === 4) { luz(x - 5, y - 26, 46, "255,200,90", 0.9); if (x > -20 && x < C.vw + 20 && Math.random() < 0.5) faiscas(f.x - 5, y - 26, 3, true); }
+        else if (q === 5) luz(x - 5, y - 26, 30, "255,200,90", 0.5);
+        luz(x + 62, y - 20, 22, "255,210,90", 0.3);
         if (f.anima > 0) { clarear("fab_0", x + tre, y, false, 0.3); if (Math.random() < 0.3) faiscas(f.x + aleatorio(-40, 40), y - 20 - Math.random() * 40, 2, true); }
-        if (f.vida < f.max) barra(x, y - 108, 40, f.vida / f.max, "#ffd23f");
+        if (f.vida < f.max) barra(x, y + 5, 60, f.vida / f.max, "#ffd23f");
       } else if (f.caiu) spr("fab_q", x, y);
-      else {   // vaga de fábrica: placa de obra
-        g.strokeStyle = "rgba(255,210,63,0.55)"; g.lineWidth = 1; g.setLineDash([4, 3]); g.strokeRect(R(x - 60) + 0.5, R(y - 92) + 0.5, 120, 92); g.setLineDash([]);
-        px(x - 1, y - 54, 2, 14, "#ffd23f"); px(x - 7, y - 48, 14, 2, "#ffd23f");
+      else {   // galpão vazio: cavaletes e a planta da prensa; brilha quando dá para pagar
+        const custo = Batalha.custoFabrica(), da = custo !== null && B.recursos >= custo && (B.estado === "batalha" || B.estado === "preparando");
+        spr("fab_vaga", x, y, false, da ? 1 : 0.6);
+        if (da) { luz(x, y - 38, 40, "79,216,255", 0.25 + Math.sin(tempo * 5) * 0.12); const sy = y - 76 - Math.abs(Math.sin(tempo * 5)) * 5; px(x - 2, sy - 7, 4, 14, "#ffe066"); px(x - 7, sy - 2, 14, 4, "#ffe066"); }
       }
     });
   }
@@ -213,6 +261,7 @@ const Cena = (function() {
       const dx = v.para.x - v.de.x, dy = (v.para.y - v.de.y - v.arco * 4 * (1 - 2 * p.k)) * AY, ang = Math.atan2(dy, dx);
       if (v.tipo === "cuspe") { sprGira("cuspe", x, y, ang, 1); luz(x, y, 10, "140,255,180", 0.5); }
       else if (v.tipo === "granada") sprGira("granada", x, y, tempo * 12, 1);
+      else if (v.tipo === "morteiro") { sprGira("obus", x, y, ang - Math.PI / 2, 1); luz(x, y, 12, "255,200,120", 0.6); if (Math.random() < 0.6) fumaca(p.x - Math.cos(ang) * 10, y - Math.sin(ang) * 10, true); }
       else if (v.tipo === "canhao") { px(x - 6, y - 1, 8, 3, "#fff3c0"); px(x - 14, y, 8, 1, "#ffad2b"); luz(x, y, 14, "255,200,120", 0.7); }
       else if (v.tipo === "missil") { sprGira("missil", x, y, ang, 1); luz(x - Math.cos(ang) * 40, y - Math.sin(ang) * 40, 22, "255,170,80", 0.8); if (Math.random() < 0.7) fumaca(p.x - Math.cos(ang) * 44, y - Math.sin(ang) * 44); }
       else if (v.tipo === "obus" || v.tipo === "bomba") { sprGira(v.tipo, x, y, ang - Math.PI / 2, 1); if (v.tipo === "obus") luz(x, y, 12, "255,190,100", 0.6); }
@@ -278,6 +327,10 @@ const Cena = (function() {
       } else if (e.k === "anel") {
         g.globalCompositeOperation = "lighter"; g.globalAlpha = (1 - k) * 0.9; g.strokeStyle = e.cor; g.lineWidth = 2;
         g.beginPath(); g.ellipse(R(x), R(e.y), e.r * k, e.r * k * 0.45, 0, 0, 6.3); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+      } else if (e.k === "alvo") {   // onde a granada do morteiro vai cair
+        const r = e.r * (1 - k * 0.55); g.globalAlpha = 0.5 + k * 0.5; g.strokeStyle = "#ffe066"; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.lineDashOffset = -tempo * 30;
+        g.beginPath(); g.ellipse(R(x), R(e.y), r, r * 0.3, 0, 0, 6.3); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+        px(x - 1, e.y - 3, 2, 6, "#ffe066"); px(x - 5, e.y - 1, 10, 2, "#ffe066");
       } else if (e.k === "corpo") {   // zumbi caindo para trás e sumindo
         const f = Q[e.nome]; if (f) sprGira(e.nome, x + k * 6, e.y - f[4] * 0.5 * (1 - k * 0.7), Math.min(1.5, k * 2.6), 1, k > 0.6 ? (1 - k) / 0.4 : 1, false);
       } else if (e.k === "voa") {
@@ -334,6 +387,9 @@ const Cena = (function() {
         case "foguete": fumaca(e.x - 30, faixaY(e.p || 0) - 62); Som.tocar("foguete"); break;
         case "salva": fumaca(e.x - 10, yRua - 104); fumaca(e.x - 22, yRua - 96); Som.tocar("foguete"); break;
         case "lanca": Som.tocar("lanca"); break;
+        case "morteiro": { const y = faixaY(-3); for (let k = 0; k < 3; k++) fumaca(e.x + 16, y - 48 - k * 6, k > 0); poeira(e.x, y, 4);
+          fx.push({ k: "alvo", x: e.x2, y: faixaY(0), r: MUNDO.morteiro.raio, t: 0, vida: e.dur }); C.tremor = Math.max(C.tremor, 0.1); Som.tocar("foguete"); break; }
+        case "onda": faixaOnda = { txt: e.chefe ? t("chefe") : t("onda_n", e.n) + " / " + e.total, chefe: e.chefe, t: 0 }; if (e.n > 1) Som.tocar("apito"); break;
         case "chama": {
           const y = faixaY(e.p || 0) - 57, ate = Math.max(60, (e.ate || e.x + 200) - e.x - 56);
           for (let k = 0; k < 5; k++) grao(e.x + 60, y + aleatorio(-2, 2), ate / 0.4 * aleatorio(0.7, 1.1), aleatorio(-26, 26), CORES_FOGO[k % 4], 0.4, 2 + (k % 3), -30, true);
@@ -398,6 +454,22 @@ const Cena = (function() {
       gt.globalAlpha = 1; gt.textAlign = "left";
     }
     if (!B) { falas.length = 0; return; }
+    if (faixaOnda) {
+      const f = faixaOnda; f.t += dt; if (f.t > 2.2) faixaOnda = null;
+      else {
+        const entra = Math.min(1, f.t * 5), tam = (f.chefe ? 78 : 60) * (1.25 - 0.25 * entra), x = C.rx + C.vw * C.esc / 2, y = C.ry + C.vh * C.esc * 0.24;
+        gt.globalAlpha = f.t > 1.7 ? (2.2 - f.t) / 0.5 : entra; gt.font = "900 " + Math.round(tam) + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif"; gt.textAlign = "center";
+        gt.lineWidth = 10; gt.strokeStyle = "#150e2a"; gt.lineJoin = "round"; gt.strokeText(f.txt, x, y); gt.fillStyle = f.chefe ? "#ff4fa3" : "#ffe066"; gt.fillText(f.txt, x, y);
+        gt.globalAlpha = 1; gt.textAlign = "left";
+      }
+    }
+    if (Cena.mira) {   // mira do morteiro (mouse): anel que enche enquanto recarrega
+      const m = Cena.mira, k = 1 - Math.max(0, B.morteiro.cd) / MUNDO.morteiro.recarga, cor = k >= 1 ? "#ffe066" : "#c8c6e0";
+      gt.lineWidth = 7; gt.strokeStyle = "#150e2a"; gt.beginPath(); gt.arc(m.x, m.y, 24, 0, 6.3); gt.stroke();
+      gt.lineWidth = 3; gt.strokeStyle = "rgba(255,255,255,0.25)"; gt.beginPath(); gt.arc(m.x, m.y, 24, 0, 6.3); gt.stroke();
+      gt.strokeStyle = cor; gt.beginPath(); gt.arc(m.x, m.y, 24, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); gt.stroke();
+      gt.fillStyle = "#150e2a"; gt.fillRect(m.x - 3, m.y - 12, 6, 24); gt.fillRect(m.x - 12, m.y - 3, 24, 6); gt.fillStyle = cor; gt.fillRect(m.x - 1, m.y - 10, 2, 20); gt.fillRect(m.x - 10, m.y - 1, 20, 2);
+    }
     for (let i = falas.length - 1; i >= 0; i--) {
       const f = falas[i]; f.t += dt; if (f.t > 2.4) { falas.splice(i, 1); continue; }
       const e = B.esquadroes.filter(function(o) { return o.uid === f.uid; })[0]; if (!e) { falas.splice(i, 1); continue; }
@@ -406,7 +478,7 @@ const Cena = (function() {
       gt.font = "800 " + tam + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif";
       const w = gt.measureText(f.texto).width + 26, h = tam + 18, sobe = Math.min(1, f.t * 6), bx = limitar(x - w / 2, 8, Visor.largura - w - 8);
       gt.globalAlpha = f.t > 2 ? (2.4 - f.t) / 0.4 : 1;
-      const by = y - h - (1 - sobe) * 10;
+      const by = Math.max(86, y - h - (1 - sobe) * 10);   // nunca atrás dos botões de cima
       gt.fillStyle = "#150e2a"; gt.fillRect(bx - 4, by - 4, w + 8, h + 8); gt.fillStyle = "#ffffff"; gt.fillRect(bx, by, w, h);
       gt.fillStyle = "#150e2a"; gt.fillRect(x - 10, by + h + 4, 16, 4); gt.fillRect(x - 6, by + h + 8, 8, 4); gt.fillStyle = "#ffffff"; gt.fillRect(x - 6, by + h, 8, 4); gt.fillRect(x - 2, by + h + 4, 4, 4);
       gt.fillStyle = "#150e2a"; gt.textAlign = "left"; gt.textBaseline = "middle"; gt.fillText(f.texto, bx + 13, by + h / 2 + 1); gt.textBaseline = "alphabetic";
@@ -419,7 +491,7 @@ const Cena = (function() {
     tempo += dt; layout();
     if (!pronto) { gt.fillStyle = "#2a1a66"; gt.fillRect(0, 0, Visor.largura, Visor.altura); return; }
     if (C.livre > 0) C.livre -= dt;
-    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas) C.alvoX = Batalha.muroFrente().x - C.vw * (C.foco ? C.foco : B.estado === "preparando" ? 0.5 : Visor.empe ? 0.34 : 0.4);
+    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas) C.alvoX = Batalha.muroFrente().x - C.vw * (C.foco ? C.foco : B.estado === "preparando" ? 0.56 : Visor.empe ? 0.44 : 0.42);
     limitarX();
     C.x += (C.alvoX - C.x) * Math.min(1, dt * 5);
     let tx = 0, ty = 0; if (C.tremor > 0) { C.tremor -= dt; tx = Math.round(aleatorio(-1, 1) * 5 * C.tremor); ty = Math.round(aleatorio(-1, 1) * 4 * C.tremor); }
@@ -427,18 +499,19 @@ const Cena = (function() {
     fundo();
     if (B) {
       eventos(B);
+      base(B);
       fabricas(B);
       const lista = [];
       B.zumbis.forEach(function(z) { if (z.vivo && z.sub) zumbi(z, lista); });
       lista.forEach(function(o) { o.f(); }); lista.length = 0;
       desenharPocas(dt);
       if (Cena.marcarVagas) marcarVagas(B);
-      muros(B, lista);
+      muros(B, lista); morteiro(B, lista);
       B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { membro(e, m, lista); }); });
       B.zumbis.forEach(function(z) { if (z.vivo && !z.sub) zumbi(z, lista); });
       lista.sort(function(a, b) { return a.y - b.y; });
       lista.forEach(function(o) { o.f(); });
-      voos(B); efeitos(dt); desenharLuzes();
+      voos(B); efeitos(dt); feixes(B); desenharLuzes();
       B.muros.forEach(function(m) { if (m.golpe > 0) m.golpe -= dt; });
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -470,12 +543,14 @@ const Cena = (function() {
   }
   function fabricaEm(sx, sy) {
     const B = Batalha.B; if (!B) return null; const wx = mundoX(sx), ay = arteY(sy);
-    if (ay < pisoSub() - 104 || ay > pisoSub() + 8) return null;
-    return B.fabricas.filter(function(f) { return Math.abs(f.x - wx) < 66; })[0] || null;
+    if (ay < pisoSub() - 96 || ay > pisoSub() + 10) return null;
+    return B.fabricas.filter(function(f) { return Math.abs(f.x - wx) < 72; })[0] || null;
   }
+  // o toque está no campo dos zumbis (na frente do muro e acima do subsolo)? É onde o morteiro pode cair.
+  function campoDeTiro(sx, sy) { return !!Batalha.B && mundoX(sx) > Batalha.muroFrente().x + 14 && arteY(sy) < C.topo + A.rua + 4 && arteY(sy) > 30; }
   return { carregar: carregar, desenhar: desenhar, olhar: olhar, rolar: rolar, esquadraoEm: esquadraoEm, vagaPerto: vagaPerto, fabricaEm: fabricaEm,
-    mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null,
+    mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, mira: null, campoDeTiro: campoDeTiro,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, IMG: IMG,
-    limparEfeitos: function() { fx.length = 0; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; } };
+    limparEfeitos: function() { faixaOnda = null; fx.length = 0; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; } };
 })();

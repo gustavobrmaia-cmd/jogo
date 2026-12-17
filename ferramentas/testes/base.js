@@ -132,6 +132,14 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     // ---- começar a batalha ----
     c = await centro(pg, "#btnIniciar"); await toca(pg, tipo, c[0], c[1]); await espera(500);
     confere("botão Começar inicia a batalha (o tempo anda)", (await B(pg, "B.estado")) === "batalha" && (await B(pg, "B.tBatalha")) > 0);
+    // ---- morteiro: tocar no campo dos zumbis atira uma granada ali; logo em seguida ainda está recarregando ----
+    await pg.ev(() => { Cena.cam.auto = true; Cena.cam.livre = 0; }); await espera(700);
+    const alvo = await pg.ev(() => { const x = Batalha.muroFrente().x + 180; return [Cena.telaX(x) * Visor.escala, Cena.telaY(Cena.faixaY(0) - 20) * Visor.escala, x]; });
+    await toca(pg, tipo, alvo[0], alvo[1]);
+    const mt = await pg.ev(() => ({ tiros: Batalha.B.morteiro.tiros, cd: Batalha.B.morteiro.cd, voo: Batalha.B.voos.filter((v) => v.tipo === "morteiro").map((v) => Math.round(v.para.x))[0] }));
+    confere("tocar no campo atira o morteiro onde tocou", mt.tiros === 1 && mt.cd > 0 && Math.abs((mt.voo || 0) - alvo[2]) < 30, JSON.stringify(mt) + " alvo " + Math.round(alvo[2]));
+    await toca(pg, tipo, alvo[0], alvo[1]);
+    confere("morteiro recarregando não atira de novo", (await B(pg, "B.morteiro.tiros")) === 1);
     // ---- pausa (Start do controle) e volta (com intervalo comercial) ----
     await pad(pg, 9);
     log = await pg.log();

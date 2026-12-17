@@ -88,9 +88,15 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   `python3 ferramentas/arte/atlas.py` (~1 min; precisa de Pillow e numpy) gera `img/atlas0.png`, `img/cena/*.png` e `js/jogo/arte/atlas.js`.
   Regras para o Poki: sem sangue (gosma verde), sem costela à mostra, cruz verde (não vermelha), sem estrelas/bandeiras/insígnias.
 - **Motor** (`js/jogo/motor/batalha.js`): combate em 1 dimensão (x). Cada vaga tem 2 faixas de profundidade (0 = longe, 1 = perto) só para
-  caber dois esquadrões no mesmo x (o "2.5D"). Zumbis entram a `MUNDO.entrada` do muro da frente. Fábricas ficam na galeria do subsolo.
-- **Desenho** (`js/jogo/arte/cena.js`): 1 unidade do mundo = 1 pixel de arte; vista de 420 px de altura (deitado) ou 480 de largura (em pé),
-  desenhada num canvas pequeno em múltiplo inteiro e esticada para a tela.
+  caber dois esquadrões no mesmo x (o "2.5D"); as duas fileiras ficam desencontradas (`desloc`). Zumbis entram a `MUNDO.entrada` do muro da
+  frente e ninguém atira antes de `MUNDO.vista` (tudo acontece na tela). **Hordas**: o fim de `fases.js` multiplica a quantidade por 1,5 e
+  `MUNDO.vidaZumbi` enfraquece cada um. **Morteiro do comandante** (`atirarMorteiro`): o jogador toca no campo e a granada cai ali
+  (recarga em `MUNDO.morteiro`); Espaço/Enter/botão A atiram no maior grupo.
+- **Desenho** (`js/jogo/arte/cena.js`): 1 unidade do mundo = 1 pixel de arte; vista de 310 px de altura (deitado) ou 360 de largura (em pé):
+  de perto, com os bonecos grandes. Desenhada num canvas pequeno em múltiplo inteiro e esticada para a tela.
+- **A base** (`ferramentas/arte/fortaleza.py`): fábrica de processamento (funil -> esteira -> prensa hidráulica -> barras), o bunker em corte
+  (`img/cena/bunker.png`: gerador, dormitório, comando, depósito e 4 galpões de fábrica, do x 150 ao 1380), QG, torres com holofote, tendas,
+  caixas, antena e o morteiro. A lista `BASE` em `cena.js` diz onde cada construção fica. Fora do bunker o subsolo é a mina velha (`cenario.chao`).
 - **Fluxo** (`js/nucleo/main.js`): menu (a fase atual de fundo, com um esquadrão de guarda) -> Jogar -> batalha -> resultado -> caixa de cartas -> próxima fase.
   Mapa e cartas pelo menu. A 1ª batalha da sessão entra sem anúncio.
 - **Interface em pixel** (`estilo.css`): fonte Jersey 15 (latim) e Pixelify Sans (cirílico), as duas OFL e dentro de `fonte/`; vietnamita e japonês usam a

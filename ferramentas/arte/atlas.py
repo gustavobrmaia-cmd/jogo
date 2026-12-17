@@ -1,7 +1,7 @@
 # Junta todos os desenhos em folhas (atlas) e escreve o índice js/jogo/arte/atlas.js.
 # Uso: python3 ferramentas/arte/atlas.py            (gera img/atlas*.png, img/cena/*.png e o índice)
 import sys, os, json
-import zumbis as Z, tropas as S, maquinas as M, cenario as CE
+import zumbis as Z, tropas as S, maquinas as M, cenario as CE, fortaleza as F
 from base import *
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 Q = {}   # nome -> (imagem, ancora)
@@ -54,8 +54,10 @@ def tudo():
     for tp in (1, 2, 3):
         for d in (0, 1, 2): poeMuro('muro%d_%d' % (tp, d), M.muro(tp, d))
         poeMuro('entulho%d' % tp, M.entulho(tp), 18, 46)
-    for i in range(8): poeT('fab_%d' % i, M.fabrica(i / 8.0, k=1))
-    poeT('fab_q', M.fabrica(0, True, k=1))
+    for i in range(8): poeT('fab_%d' % i, F.fabrica(i / 8.0))
+    poeT('fab_q', F.fabrica(0, True)); poeT('fab_vaga', F.fab_vaga())
+    for i in (0, 1): poeT('b_morteiro_%d' % i, F.morteiro(bool(i)))
+    for nome, fn in (('b_qg', F.qg), ('b_torre', F.torre), ('b_tenda', F.tenda), ('b_caixas', F.caixas), ('b_holofote', F.holofote), ('b_gerador', F.gerador), ('b_antena', F.antena)): poeT(nome, fn())
     for i in (0, 1): poeT('heli_%d' % i, M.helicoptero(i))
     for nome, fn in (('bombardeiro', M.bombardeiro), ('bomba', M.bomba), ('obus', M.obus), ('missil', M.missil), ('foguete', M.foguete), ('granada', M.granada), ('cuspe', M.cuspe), ('poca', M.poca), ('buraco', M.buraco)): poeT(nome, fn(), luz=nome in ('bombardeiro',))
     poeT('caixa_p', M.caixa_sup(True)); poeT('caixa', M.caixa_sup(False))
@@ -80,7 +82,7 @@ if __name__ == "__main__":
     for i, f in enumerate(folhas):
         bb = f.getbbox(); f = f.crop((0, 0, bb[2], bb[3])); p = os.path.join(RAIZ, "img", "atlas%d.png" % i)
         q = f.quantize(256, method=2, dither=Image.NONE) if '--cores' in sys.argv else f; q.save(p, optimize=True); arqs.append("img/atlas%d.png" % i); print(p, f.size, os.path.getsize(p) // 1024, "KB")
-    _, cones = CE.gerar(os.path.join(RAIZ, "img", "cena"))
+    _, cones = CE.gerar(os.path.join(RAIZ, "img", "cena")); F.bunker(CE.SUBH).save(os.path.join(RAIZ, "img", "cena", "bunker.png"), optimize=True)
     js = "\"use strict\";\n// GERADO por ferramentas/arte/atlas.py — não editar à mão.\n// q[nome] = [folha, x, y, largura, altura, âncoraX, âncoraY] (âncora = pé do desenho)\n"
-    js += "const ATLAS = {\n  folhas: %s,\n  cena: { ceu: %d, rua: %d, sub: %d, piso: %d, postes: %s },\n  q: %s\n};\n" % (json.dumps(arqs), CE.CH + 2, CE.RUA, CE.SUBH, CE.RUA + CE.SUBH - 12, json.dumps([[int(a), int(b)] for a, b in cones]), json.dumps(idx, separators=(',', ':')))
+    js += "const ATLAS = {\n  folhas: %s,\n  cena: { ceu: %d, rua: %d, sub: %d, piso: %d, bunker: 150, postes: %s },\n  q: %s\n};\n" % (json.dumps(arqs), CE.CH + 2, CE.RUA, CE.SUBH, CE.RUA + CE.SUBH - 12, json.dumps([[int(a), int(b)] for a, b in cones]), json.dumps(idx, separators=(',', ':')))
     open(os.path.join(RAIZ, "js", "jogo", "arte", "atlas.js"), "w", encoding="utf8").write(js); print(len(idx), "quadros;", "atlas.js", len(js) // 1024, "KB")

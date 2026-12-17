@@ -145,66 +145,6 @@ def minerio(T, x, y, s=1.0, sem=0):
     m = T.poli([(x - 4 * s, y), (x - 3.4 * s, y - 3 * s), (x - 1 * s, y - 5 * s), (x + 2.4 * s, y - 4.4 * s), (x + 4 * s, y - 2 * s), (x + 3.6 * s, y)]); P(T, m, RO, nl=1, ns=1, luz=(1, -1))
     for i in range(3): T.px(x + rnd.uniform(-2.6, 1.8) * s, y - rnd.uniform(1, 3.6) * s, (AMA[3], NEON3, AMA[4])[i], 1.1, 1.1)
 def barra(T, x, y): m = T.poli([(x - 4.4, y), (x - 3.4, y - 2.4), (x + 3.4, y - 2.4), (x + 4.4, y)]); P(T, m, AMA, nl=1, ns=1); T.px(x - 1, y - 2.2, hexa('#ffffff'), 1.6, .6)
-def fabrica(t=0.0, quebrada=False, k=1.5):
-    W, H = 132, 100; T = TelaK(W, H, k); gy = H - 4; R = TIJ; px_ = 66
-    # chaminés ao fundo
-    for x, h in ((16, 6), (28, 14)):
-        ch = T.ret(x, h, 8, 46 - h, .6); P(T, ch, R, nl=1, ns=2, luz=(1, 0)); T.cor(ch & T.fy(h + 4, h + 7), hexa('#e8e4f0')); T.cor(ch & T.fy(h, h + 1.6), R[0])
-        for y in range(h + 10, 44, 4): T.cor(ch & T.fy(y, y + .7), R[1])
-    # galpão: telhado dente de serra, parede aberta mostrando a prensa
-    tl = T.poli([(2, 44), (2, 34), (24, 26), (24, 34), (56, 22), (56, 30), (92, 18), (92, 28), (130, 22), (130, 44)]); P(T, tl, AZC, nl=1, ns=1); T.cor(T.faixa(tl, 0, -1, 1), AZC[4])
-    for x in range(6, 130, 5): T.cor(T.fx(x, x + .7) & tl, AZC[1])
-    for x0, y0, x1, y1 in ((25, 27, 54, 23.6), (57, 23, 90, 19.4)): T.cor(T.linha(x0, y0 + 2, x1, y1 + 1.6, 3) & tl, JAN1 if not quebrada else NOITE)
-    pa = T.ret(2, 44, 128, gy - 44, 0); T.cor(pa, hexa('#241c3c')); T.xad(pa & T.fy(44, 52), NOITE)
-    for x in range(8, 128, 14): T.cor(pa & T.fx(x, x + .8), hexa('#2e2648'))
-    for y in (56, 70): T.cor(pa & T.fy(y, y + .8), hexa('#2e2648'))
-    for x in (2, 122):
-        pl = T.ret(x, 40, 8, gy - 40, 0); P(T, pl, R, nl=1, ns=1, luz=(1, 0))
-        for y in range(44, gy, 4): T.cor(pl & T.fy(y, y + .7), R[1]); T.px(x + (2 if (y // 4) % 2 else 5), y, R[1], .7, 4)
-    vg = T.ret(2, 40, 128, 4.6, 0); P(T, vg, ACO, nl=1, ns=1)
-    for x in range(6, 128, 8): T.px(x, 41.6, ACO[0], .8, .8)
-    # silo e cano de entrada (esquerda)
-    sl = T.poli([(10, 46), (34, 46), (30, 62), (14, 62)]); P(T, sl, ACO, nl=1, ns=2, luz=(1, 0)); T.px(12, 50, ACO[0], 20, .7); T.px(15, 62, ACO[1], 14, 3)
-    for i, (x, y) in enumerate(((14, 46), (20, 44.6), (26, 46), (30, 45))): minerio(T, x + 1, y, .8, i)
-    # esteira
-    ey = gy - 14; es = T.ret(6, ey, 120, 5, 2.4); P(T, es, ARMA, nl=1, ns=1); mov = (t * 12) % 4
-    for x in range(-2, 124, 4): T.cor(T.ret(x + mov + 6, ey + 1.4, 1.2, 2.4) & es, ARMA[0])
-    for x in (10, 36, 66, 96, 122): P(T, T.elipse(x, ey + 2.5, 2.3, 2.3), ACO, esf=(x + 1, ey + 1.4, 3)); T.px(x - .4, ey + 2.1, ACO[0], .8, .8)
-    for x in (12, 40, 92, 120): T.px(x, ey + 5, ARMA[2], 2, gy - ey - 5); T.px(x, ey + 5, ARMA[4], .6, gy - ey - 5)
-    T.px(8, gy - 1.6, ARMA[1], 116, 1.6)
-    # prensa: desce quando o minério chega embaixo dela (t ~ 0.5)
-    desce = 0 if quebrada else max(0.0, 1 - abs(t - .56) / .1) if .46 < t < .66 else 0; curso = 13; pyb = 60 + desce * curso
-    for x in (px_ - 15, px_ + 12): P(T, T.ret(x, 44, 3.4, ey - 44, .4), ACO, nl=1, ns=1, luz=(1, 0)); T.px(x + 1, 50, ACO[0], 1.2, 1.2); T.px(x + 1, 66, ACO[0], 1.2, 1.2)
-    cb = T.ret(px_ - 17, 43, 34, 9, 1); P(T, cb, AMA, nl=1, ns=2); fx_ = cb & T.fy(46, 50); T.cor(fx_, NOITE)
-    for kk in range(-8, 40, 7): T.cor(T.poli([(px_ - 17 + kk, 46), (px_ - 14 + kk, 46), (px_ - 10 + kk, 50), (px_ - 13 + kk, 50)]) & fx_, AMA[3])
-    hs = T.ret(px_ - 3, 52, 6, pyb - 52 - 6, 0); P(T, hs, ACO, nl=2, ns=1, luz=(1, 0)); T.cor(hs & T.fx(px_ - 2, px_ - 1.2), hexa('#ffffff'))
-    cab = T.poli([(px_ - 11, pyb - 7), (px_ + 11, pyb - 7), (px_ + 13, pyb - 2), (px_ + 13, pyb), (px_ - 13, pyb), (px_ - 13, pyb - 2)]); P(T, cab, ACO, nl=1, ns=2); T.px(px_ - 9, pyb - 5, VM[2], 18, 1.6); T.px(px_ - 13, pyb - .8, NOITE, 26, .8)
-    T.cor(T.linha(px_ + 17, 48, px_ + 26, 52, 2), ARMA[2]); P(T, T.ret(px_ + 22, 48, 10, 12, 1), escura(AZC), nl=1, ns=1); T.px(px_ + 24, 50, NEON2 if not quebrada else NOITE, 2, 2); T.px(px_ + 28, 50, VM[3] if desce > .3 else VM[0], 2, 2); T.px(px_ + 24, 54, JAN2 if not quebrada else NOITE, 6, 3)
-    P(T, T.ret(px_ - 12, ey - 2.4, 24, 2.6, .4), ACO, nl=1, ns=1)
-    # minérios: 3 na esteira, espaçados de 30; o do meio é esmagado
-    if not quebrada:
-        for i in range(-1, 4):
-            x = 6 + (i + t) * 30
-            if x < 8 or x > 124: continue
-            if x < px_ - 1.5: minerio(T, x, ey - (2.4 if abs(x - px_) < 12 else 0), 1.15, i + 7) if x < px_ - 6 or desce < .5 else barra(T, x, ey - 2.4)
-            else: barra(T, x, ey - (2.4 if abs(x - px_) < 12 else 0))
-        if desce > .55:
-            for a in range(9): d = 12 + (a % 3) * 4; T.px(px_ + d * math.cos(a * .7 + .2) * (1 if a % 2 else -1), ey - 3 - abs(d * math.sin(a * .7)) * .5, FOGO[a % 3], 1.2, 1.2)
-            T.px(px_ - 12, ey - 3.6, FOGO[0], 24, 1.2)
-    else:
-        for x in (30, 84): minerio(T, x, ey, 1.1, x)
-        for a_, b_ in (((40, 44), (52, 66)), ((96, 44), (88, 60))): T.cor(T.linha(a_[0], a_[1], b_[0], b_[1], 2), NOITE)
-        for x, hgt in ((50, 16), (58, 10), (100, 14)):
-            for kk, c in ((1, FOGO[3]), (.7, FOGO[2]), (.42, FOGO[1]), (.2, FOGO[0])): T.cor(T.poli([(x - 5 * kk, ey), (x - 2 * kk, ey - hgt * kk * .6), (x + 1, ey - hgt * kk), (x + 3 * kk, ey - hgt * kk * .5), (x + 5 * kk, ey)]), c)
-    # caixa de saída com barras (direita) e placa
-    P(T, T.ret(104, gy - 9, 18, 8, 1), MAD, nl=1, ns=1); T.px(104, gy - 5, MAD[0], 18, .7)
-    for i in range(3 if not quebrada else 1): barra(T, 109 + i * 4, gy - 9 - (i % 2) * 2.2)
-    pl = T.ret(40, 30, 26, 9, 1); T.cor(dil(pl), NOITE); T.cor(pl, hexa('#2a2248'))
-    if not quebrada:
-        for i, x in enumerate((43, 49, 55, 61)): barra(T, x + 1, 37) if i % 2 == 0 else minerio(T, x + 1, 37.4, .6, i)
-        T.cor(T.faixa(pl, 0, 1, 1), NEON3)
-    return T, (W / 2, gy)
-
 # ---------- defesas ----------
 def torreta(tiro=False): return ninho(tiro)
 def reforco(k=1.5):  # chapas de aço que cobrem o muro
