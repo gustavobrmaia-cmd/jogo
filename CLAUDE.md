@@ -72,6 +72,12 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   de quem continua (1/3/5/10 min) não for bem melhor que a do Robot Clicker (58/32/21/10%), trocar de ideia cedo.
 - Estimar a média pelos marcos playtime/<tempo>: área da curva de "ainda jogando" (bateu com os resultados reais).
 
+## Pesquisa sobre o Poki (dez/2026): `PESQUISA_POKI.md`
+- Revisão final pode recusar mesmo com métricas boas: falta de originalidade/capricho ("parece feito por ferramenta
+  ou montado às pressas"), conteúdo, ou **portfólio já coberto** (jogo parecido com os que o Poki já tem).
+- Arte clara e colorida se destaca; pixel art e cores escuras têm mais dificuldade. Celular em pé é obrigatório
+  (o QA testa). Mirar 65%+ de conversão e 5+ min (10+ em gestão/simulação).
+- Prazos: PFT ~5 h; Web Fit ~7 dias; revisão final 1-2 semanas; lançamento 2-3 meses depois do acordo.
+
 ## Pendências
-- Pesquisa (pedida pelo dono, depois da base): o que faz passar no Web Fit, o que os mais jogados do Poki têm em
-  comum, o que reprova. A ideia do 4º jogo: o dono ainda vai decidir.
+- A ideia do 4º jogo: o dono ainda vai decidir (a base está pronta para receber qualquer uma).
