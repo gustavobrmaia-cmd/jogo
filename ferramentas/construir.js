@@ -1,12 +1,11 @@
 "use strict";
 // =========================
-// VERSÃO PARA O POKI (v20.7): node ferramentas/construir.js  ->  dist/ (é o que vai no zip)
-// O código do repositório continua igual (legível; o GitHub Pages serve ele mesmo). Aqui:
-// - os ~40 scripts do index.html viram UM arquivo minificado (jogo.min.js), na mesma ordem;
-// - os que carregam depois (adiados, idiomas, netlib) são minificados um a um, no MESMO caminho (carregarScript);
-// - os 2 CSS viram um (estilo.min.css); a fonte vai copiada.
-// Precisa do esbuild (npm install, uma vez). Os nomes de fora das funções (globais) não mudam: os arquivos se
-// enxergam por eles, como no repositório.
+// VERSÃO PARA O POKI: node ferramentas/construir.js  ->  dist/ (o conteúdo de dist/ é o que vai no zip)
+// - os scripts do index.html viram UM arquivo minificado (jogo.min.js), na mesma ordem (menos arquivos = carrega
+//   mais rápido no Poki);
+// - os que carregam depois (idiomas) são minificados um a um, no MESMO caminho (carregarScript);
+// - o CSS vira estilo.min.css; as pastas de arquivos do jogo (fonte/, img/, som/) vão copiadas como estão.
+// Precisa do esbuild (npm install, uma vez). Os nomes globais não mudam: os arquivos se enxergam por eles.
 // =========================
 const fs = require("fs"), path = require("path");
 const esbuild = require("esbuild");
@@ -60,8 +59,19 @@ for (let i = 1; i < links.length; i++) html = html.replace(links[i][0], "");
 // 4) html (sem os comentários) e fonte
 html = html.replace(/<!--[\s\S]*?-->/g, "");
 gravar("index.html", html);
-for (const n of fs.readdirSync(path.join(RAIZ, "fonte"))) fs.copyFileSync(path.join(RAIZ, "fonte", n), path.join(fs.mkdirSync(path.join(DIST, "fonte"), { recursive: true }) || path.join(DIST, "fonte"), n));
+let copiados = 0;
+function copiar(dir) {   // pastas de arquivos do jogo (se existirem): copiadas como estão
+  if (!fs.existsSync(path.join(RAIZ, dir))) return;
+  for (const n of fs.readdirSync(path.join(RAIZ, dir))) {
+    const p = dir + "/" + n;
+    if (fs.statSync(path.join(RAIZ, p)).isDirectory()) copiar(p);
+    else { fs.mkdirSync(path.join(DIST, dir), { recursive: true }); fs.copyFileSync(path.join(RAIZ, p), path.join(DIST, p)); copiados++; }
+  }
+}
+["fonte", "img", "som"].forEach(copiar);
 
 console.log("jogo.min.js: " + tags.length + " scripts, " + kb(antes) + " -> " + kb(jogo.length));
 console.log("carregados depois: " + outros.length + " arquivos, " + kb(antesOutros) + " -> " + kb(depoisOutros));
-console.log("css: " + links.length + " arquivos -> " + kb(css.length));
+console.log("css: " + links.length + " arquivos -> " + kb(css.length) + " · arquivos copiados (fonte/img/som): " + copiados);
+let total = 0; (function soma(d) { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) soma(p); else total += fs.statSync(p).size; } })(DIST);
+console.log("dist/ total: " + kb(total) + " (o Poki pede até ~5 MB no 1º download e ~8 MB no total)");

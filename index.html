@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Game</title>
+  <!-- SDK do Poki: o único script de fora (o Poki bloqueia qualquer outro pedido externo) -->
+  <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- O jogo desenha aqui. Cobre a tela inteira em qualquer aparelho (js/sistemas/visor.js). -->
+  <canvas id="cv"></canvas>
+
+  <!-- Interface em HTML por cima do canvas: cada tela é uma <section class="tela"> (js/interface/telas.js) -->
+  <div id="ui">
+    <section class="tela" id="t-carregando">
+      <div class="caixa">
+        <h1 data-t="titulo"></h1>
+        <div class="barra"><i id="barraCarga"></i></div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-menu">
+      <div class="caixa">
+        <h1 data-t="titulo"></h1>
+        <button class="btn grande" data-acao="jogar" data-t="jogar"></button>
+        <button class="btn" data-acao="config" data-t="configuracoes"></button>
+      </div>
+    </section>
+
+    <section class="tela vazada" id="t-jogo">
+      <div id="hud">
+        <div class="placar"><span data-t="pontos_rotulo"></span> <b id="hudPontos">0</b></div>
+        <button class="btn icone" id="btnPausa" data-acao="pausar" aria-label="pause"><i class="ico-pausa"></i></button>
+      </div>
+      <div id="dicaInicio" class="dica"></div>
+      <!-- controles de toque (celular e tablet): joystick à esquerda, botões à direita -->
+      <div id="toque">
+        <div id="joy"><i id="joyPino"></i></div>
+        <div id="botoesToque">
+          <button class="btnToque" data-botao="acao2">B</button>
+          <button class="btnToque" data-botao="acao1">A</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-pausa">
+      <div class="caixa">
+        <h2 data-t="pausado"></h2>
+        <button class="btn grande" data-acao="continuar" data-t="continuar"></button>
+        <button class="btn" data-acao="config" data-t="configuracoes"></button>
+        <button class="btn" data-acao="menu" data-t="menu_principal"></button>
+      </div>
+    </section>
+
+    <section class="tela" id="t-fim">
+      <div class="caixa">
+        <h2 data-t="fim_titulo"></h2>
+        <p class="destaque"><span data-t="pontos_rotulo"></span> <b id="fimPontos">0</b></p>
+        <p class="fraco"><span data-t="recorde"></span> <b id="fimRecorde">0</b></p>
+        <!-- regra do Poki: o botão normal vem junto, do mesmo tamanho (ou maior) e ao lado/acima do premiado -->
+        <div class="linha">
+          <button class="btn grande" data-acao="denovo" data-t="jogar_denovo"></button>
+          <button class="btn grande premiado" data-acao="reviver"><i class="ico-video"></i><span data-t="continuar_video"></span></button>
+        </div>
+        <button class="btn" data-acao="menu" data-t="menu_principal"></button>
+      </div>
+    </section>
+
+    <section class="tela" id="t-config">
+      <div class="caixa larga">
+        <h2 data-t="configuracoes"></h2>
+        <label class="campo"><span data-t="idioma"></span><select id="cfgIdioma"></select></label>
+        <label class="campo"><span data-t="musica"></span><input type="range" id="cfgMusica" min="0" max="100" step="5"></label>
+        <label class="campo"><span data-t="efeitos"></span><input type="range" id="cfgEfeitos" min="0" max="100" step="5"></label>
+        <label class="campo"><span data-t="sem_som"></span><input type="checkbox" id="cfgMudo"></label>
+        <label class="campo"><span data-t="vibrar"></span><input type="checkbox" id="cfgVibrar"></label>
+        <label class="campo"><span data-t="controles_toque"></span><input type="checkbox" id="cfgToque"></label>
+        <p class="fraco escondido" id="avisoSave" data-t="save_indisponivel"></p>
+        <div class="linha">
+          <button class="btn" data-acao="apagar" data-t="apagar_progresso"></button>
+          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-confirmar">
+      <div class="caixa">
+        <p id="confirmarTexto"></p>
+        <div class="linha">
+          <button class="btn" data-acao="nao" data-t="cancelar"></button>
+          <button class="btn perigo" data-acao="sim" data-t="confirmar"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- só para jogos que exigem uma orientação (CONFIG.orientacao): pede para girar o aparelho -->
+    <section class="tela" id="t-girar">
+      <div class="caixa"><i class="ico-girar"></i><p data-t="gire_aparelho"></p></div>
+    </section>
+  </div>
+
+  <!-- A ORDEM IMPORTA: são scripts globais. ferramentas/construir.js junta todos num arquivo só. -->
+  <script src="js/nucleo/config.js"></script>
+  <script src="js/nucleo/util.js"></script>
+  <script src="js/nucleo/save.js"></script>
+  <script src="js/idiomas/idiomas.js"></script>
+  <script src="js/poki/poki.js"></script>
+  <script src="js/poki/medidas.js"></script>
+  <script src="js/sistemas/visor.js"></script>
+  <script src="js/sistemas/som.js"></script>
+  <script src="js/sistemas/entrada.js"></script>
+  <script src="js/interface/telas.js"></script>
+  <script src="js/interface/config_tela.js"></script>
+  <script src="js/jogo/jogo.js"></script>
+  <script src="js/nucleo/main.js"></script>
+</body>
+</html>

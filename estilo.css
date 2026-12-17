@@ -1,0 +1,96 @@
+/* =========================
+   ESTILO BASE (troque as cores e a fonte para cada jogo; a estrutura serve para qualquer um)
+   - a página nunca rola (regra do Poki: o jogo não pode mexer na página de fora);
+   - tudo é medido em --u (1% do lado MENOR da tela): fica do mesmo tamanho em PC, celular em pé/deitado e tablet;
+   - fonte do sistema (o Poki bloqueia pedidos externos: fonte própria tem que vir dentro do zip, em fonte/).
+   ========================= */
+:root {
+  --fundo: #1b1530; --painel: #2c2350; --painel2: #3a2f68; --borda: #0f0b1f; --texto: #f6f2ff; --fraco: #b8acdf;
+  --destaque: #ffcc33; --normal: #4da3ff; --normalE: #2b6fc0; --premiado: #9b6bff; --premiadoE: #5b34c4;
+  --perigo: #ff4d5e; --perigoE: #b8283a; --foco: #ffe066;
+  --u: 1vmin; --fonte: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--fundo); color: var(--texto);
+  font-family: var(--fonte); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: none; overscroll-behavior: none; }
+canvas#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---------- telas (só a ativa aparece) ---------- */
+#ui { position: fixed; inset: 0; pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.tela { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: calc(3 * var(--u)); }
+.tela.ativa { display: flex; pointer-events: auto; }
+.tela:not(.vazada) { background: rgba(10, 6, 24, .62); }
+.tela.vazada { pointer-events: none; }
+.tela.vazada > * { pointer-events: auto; }
+.caixa { background: var(--painel); border: calc(.6 * var(--u)) solid var(--borda); border-radius: calc(2.5 * var(--u));
+  padding: calc(4 * var(--u)) calc(5 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(2.2 * var(--u));
+  max-width: min(92vw, calc(90 * var(--u))); max-height: 94%; overflow-y: auto; text-align: center;
+  box-shadow: 0 calc(1.2 * var(--u)) 0 rgba(0, 0, 0, .35); }
+.caixa.larga { width: min(92vw, calc(100 * var(--u))); }
+h1 { margin: 0; font-size: calc(9 * var(--u)); color: var(--destaque); letter-spacing: .02em; }
+h2 { margin: 0; font-size: calc(6.5 * var(--u)); color: var(--destaque); }
+p { margin: 0; font-size: calc(3.6 * var(--u)); }
+.destaque { font-size: calc(5.5 * var(--u)); } .fraco { color: var(--fraco); }
+.linha { display: flex; gap: calc(2 * var(--u)); flex-wrap: wrap; justify-content: center; align-items: stretch; }
+.escondido { display: none !important; }
+
+/* ---------- botões ----------
+   .premiado = anúncio com prêmio: NUNCA verde, sempre com o ícone de vídeo, e o botão normal ao lado/acima,
+   do mesmo tamanho ou maior (regras do Poki). */
+.btn { font: inherit; font-weight: 700; font-size: calc(4 * var(--u)); color: #fff; cursor: pointer; border: 0;
+  min-width: calc(30 * var(--u)); min-height: calc(10 * var(--u)); padding: calc(1.6 * var(--u)) calc(4 * var(--u));
+  border-radius: calc(2 * var(--u)); background: var(--normal); box-shadow: inset 0 calc(-.9 * var(--u)) 0 var(--normalE);
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(1.4 * var(--u)); outline: none; }
+.btn.grande { font-size: calc(5 * var(--u)); min-width: calc(40 * var(--u)); min-height: calc(12 * var(--u)); }
+.btn.premiado { background: var(--premiado); box-shadow: inset 0 calc(-.9 * var(--u)) 0 var(--premiadoE); }
+.btn.perigo { background: var(--perigo); box-shadow: inset 0 calc(-.9 * var(--u)) 0 var(--perigoE); }
+.btn:active { transform: translateY(calc(.4 * var(--u))); box-shadow: none; }
+.btn:disabled, .btn.desligado { filter: grayscale(1) brightness(.7); cursor: default; }
+/* foco de teclado/controle: aparece só quando a pessoa navega sem mouse/toque */
+body.navegando .btn:focus, body.navegando select:focus, body.navegando input:focus { box-shadow: 0 0 0 calc(.8 * var(--u)) var(--foco); }
+.btn.icone { min-width: calc(11 * var(--u)); min-height: calc(11 * var(--u)); padding: 0; background: rgba(0, 0, 0, .35); box-shadow: none; }
+.ico-pausa { width: calc(4 * var(--u)); height: calc(4.4 * var(--u)); border-left: calc(1.3 * var(--u)) solid #fff; border-right: calc(1.3 * var(--u)) solid #fff; }
+.ico-video { width: calc(5 * var(--u)); height: calc(3.6 * var(--u)); background: #fff; border-radius: calc(.6 * var(--u)); position: relative; flex: none; }
+.ico-video::after { content: ""; position: absolute; left: 34%; top: 22%; border-left: calc(1.6 * var(--u)) solid var(--premiado);
+  border-top: calc(1 * var(--u)) solid transparent; border-bottom: calc(1 * var(--u)) solid transparent; }
+.ico-girar { width: calc(14 * var(--u)); height: calc(22 * var(--u)); border: calc(1.2 * var(--u)) solid #fff; border-radius: calc(2 * var(--u));
+  animation: girar 2s ease-in-out infinite; }
+@keyframes girar { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* ---------- configurações ---------- */
+.campo { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--u)); width: 100%;
+  font-size: calc(3.8 * var(--u)); }
+.campo select { font: inherit; font-size: calc(3.6 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(1.5 * var(--u));
+  border: 0; background: var(--painel2); color: var(--texto); max-width: 60%; }
+.campo input[type=range] { width: 50%; accent-color: var(--destaque); }
+.campo input[type=checkbox] { width: calc(6 * var(--u)); height: calc(6 * var(--u)); accent-color: var(--destaque); }
+
+/* ---------- carregando ---------- */
+.barra { width: calc(60 * var(--u)); height: calc(3 * var(--u)); background: var(--borda); border-radius: 99px; overflow: hidden; }
+.barra i { display: block; height: 100%; width: 0; background: var(--destaque); transition: width .2s; }
+
+/* ---------- HUD ---------- */
+#hud { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start;
+  padding: calc(2.5 * var(--u)); pointer-events: none; }
+#hud > * { pointer-events: auto; }
+.placar { font-size: calc(5 * var(--u)); font-weight: 800; text-shadow: 0 calc(.5 * var(--u)) 0 rgba(0, 0, 0, .5); }
+.placar b { color: var(--destaque); }
+.dica { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); font-size: calc(4.4 * var(--u)); font-weight: 700;
+  padding: calc(1.4 * var(--u)) calc(3 * var(--u)); background: rgba(0, 0, 0, .45); border-radius: calc(2 * var(--u));
+  pointer-events: none; white-space: nowrap; animation: pulsa 1.2s ease-in-out infinite; }
+.dica:empty { display: none; }
+@keyframes pulsa { 50% { opacity: .55; } }
+
+/* ---------- controles de toque (celular e tablet; o Poki pede controles de celular também no tablet) ---------- */
+#toque { display: none; position: absolute; inset: 0; pointer-events: none; }
+body.toque.toqueLigado #toque { display: block; }
+#joy { position: absolute; left: calc(5 * var(--u)); bottom: calc(5 * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u));
+  border-radius: 50%; background: rgba(255, 255, 255, .12); border: calc(.6 * var(--u)) solid rgba(255, 255, 255, .3); pointer-events: auto; }
+#joyPino { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+#botoesToque { position: absolute; right: calc(5 * var(--u)); bottom: calc(5 * var(--u)); display: flex; gap: calc(3 * var(--u)); align-items: flex-end; pointer-events: auto; }
+.btnToque { font: inherit; font-weight: 800; font-size: calc(6 * var(--u)); color: #fff; width: calc(17 * var(--u)); height: calc(17 * var(--u));
+  border-radius: 50%; border: calc(.6 * var(--u)) solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .16); }
+.btnToque[data-botao="acao1"] { width: calc(21 * var(--u)); height: calc(21 * var(--u)); }
+.btnToque.apertado { background: rgba(255, 255, 255, .4); }

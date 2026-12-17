@@ -2,11 +2,12 @@
 
 // =========================
 // IDIOMAS
-// Português + inglês + os 10 idiomas mais fortes no público do Poki (v20.7: + vietnamita, ucraniano e japonês).
+// Português + inglês + 13 idiomas fortes no público do Poki (15 no total).
 // Cada idioma fica em js/idiomas/textos/xx.js (TEXTOS.xx = { chave: "texto" }) e só é baixado quem for usar:
 // o idioma escolhido + o inglês (reserva para qualquer texto que faltar).
 // No código: t("jogar"), t("pontos", 120) -> "Pontos: 120" ({0}, {1}... são trocados pelos valores).
 // No HTML: <button data-t="jogar"></button> é preenchido por traduzirDom().
+// Texto novo: põe a chave nos 15 arquivos (ferramentas/idiomas.js confere chaves e {0} {1} de todos).
 // =========================
 
 const IDIOMAS = [
@@ -61,6 +62,11 @@ function t(chave) {
   let s = d && d[chave] !== undefined ? d[chave] : TEXTOS.en && TEXTOS.en[chave] !== undefined ? TEXTOS.en[chave] : chave;
   for (let i = 1; i < arguments.length; i++) s = s.split("{" + (i - 1) + "}").join(arguments[i]);
   return s;
+}
+
+// Troca o idioma na hora (configurações): baixa, traduz a tela e avisa quem desenha texto no canvas
+function trocarIdioma(id) {
+  return carregarIdioma(id).then(function() { Save.config.idioma = IDIOMA; Save.salvar(); traduzirDom(); Avisos.avisar("idioma", IDIOMA); });
 }
 
 // Preenche todo elemento com data-t="chave"

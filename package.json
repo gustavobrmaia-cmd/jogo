@@ -1,9 +1,11 @@
 {
-  "name": "robot-button",
+  "name": "base-jogo-poki",
   "private": true,
-  "description": "Versão para o Poki: npm install (uma vez) e npm run construir -> dist/",
+  "description": "Base de jogo para o Poki: npm install (uma vez), npm run construir -> dist/, npm test",
   "scripts": {
-    "construir": "node ferramentas/construir.js"
+    "construir": "node ferramentas/construir.js",
+    "idiomas": "node ferramentas/idiomas.js",
+    "test": "node ferramentas/idiomas.js && node ferramentas/testes/base.js"
   },
   "devDependencies": {
     "esbuild": "0.24.0"

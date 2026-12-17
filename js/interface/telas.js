@@ -1,0 +1,80 @@
+"use strict";
+
+// =========================
+// TELAS: só uma <section class="tela"> fica ativa (index.html). Cada tela pode ter entrar/sair/voltar/passo e
+// ações (os botões com data-acao="nome" chamam acoes.nome). Telas.ir("pausa"); Telas.voltar().
+// Navegação sem mouse (teclado e controle): direcional/setas mudam o foco, confirmar aperta, voltar volta;
+// em lista (idioma) e barra (volume) o esquerda/direita muda o valor. Clique e toque funcionam direto.
+// =========================
+const Telas = (function() {
+  const telas = {}, pilha = [];
+  let atual = "";
+  function registrar(id, def) { telas[id] = Object.assign({ acoes: {} }, def); }
+  function elDe(id) { return el("t-" + id); }
+  function focaveis() { const s = elDe(atual); return s ? Array.prototype.filter.call(s.querySelectorAll("button, select, input"), function(e) { return e.offsetParent !== null && !e.disabled; }) : []; }
+
+  // troca a tela sem mexer na pilha (ir = limpa a pilha; abrir = empilha a atual; voltar = desempilha)
+  function trocar(id, dados) {
+    if (id === atual) return;
+    const velha = telas[atual];
+    if (velha && velha.sair) velha.sair(id);
+    if (elDe(atual)) elDe(atual).classList.remove("ativa");
+    atual = id;
+    elDe(id).classList.add("ativa");
+    const nova = telas[id];
+    if (nova && nova.entrar) nova.entrar(dados || {});
+    if (id !== "jogo" && (document.body.classList.contains("navegando") || !Visor.toque)) { const f = focaveis()[0]; if (f) f.focus({ preventScroll: true }); }
+    Avisos.avisar("tela", id);
+  }
+  function ir(id, dados) { pilha.length = 0; trocar(id, dados); }
+  // por cima da atual (configurações abertas da pausa): voltar() retorna para a de baixo
+  function abrir(id, dados) { if (atual) pilha.push(atual); trocar(id, dados); }
+  function voltar() {
+    const def = telas[atual];
+    if (def && def.voltar) { def.voltar(); return; }
+    if (pilha.length) trocar(pilha.pop(), { voltou: true });
+  }
+  function acao(nome, origem) {
+    const def = telas[atual]; if (!def || !def.acoes[nome]) return;
+    Som.tocar(nome === "voltar" || nome === "nao" ? "voltar" : "clique");
+    def.acoes[nome](origem);
+  }
+  document.getElementById("ui").addEventListener("click", function(e) {
+    const b = e.target.closest("[data-acao]"); if (!b || Entrada.bloqueado) return;
+    acao(b.dataset.acao, b);
+  });
+
+  // navegação por teclado/controle (chamado a cada quadro pelo main.js)
+  function passo() {
+    const def = telas[atual]; if (!def) return;
+    if (def.passo) def.passo();
+    if (atual === "jogo" || Entrada.bloqueado) return;
+    const lista = focaveis(); if (!lista.length) return;
+    let i = lista.indexOf(document.activeElement);
+    const foco = lista[i], ajusta = foco && (foco.tagName === "SELECT" || foco.type === "range");
+    const mover = function(d) { i = i < 0 ? 0 : (i + d + lista.length) % lista.length; lista[i].focus({ preventScroll: true }); Som.tocar("clique"); };
+    if (Entrada.apertou("baixo") || (!ajusta && Entrada.apertou("direita"))) mover(1);
+    else if (Entrada.apertou("cima") || (!ajusta && Entrada.apertou("esquerda"))) mover(-1);
+    else if (ajusta && (Entrada.apertou("direita") || Entrada.apertou("esquerda"))) {
+      const d = Entrada.apertou("direita") ? 1 : -1;
+      if (foco.tagName === "SELECT") foco.selectedIndex = (foco.selectedIndex + d + foco.options.length) % foco.options.length;
+      else foco.value = limitar(+foco.value + d * (+foco.step || 1), +foco.min, +foco.max);
+      foco.dispatchEvent(new Event(foco.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      Som.tocar("clique");
+    } else if (Entrada.apertou("confirmar") && foco) {
+      if (foco.type === "checkbox") { foco.checked = !foco.checked; foco.dispatchEvent(new Event("change", { bubbles: true })); Som.tocar("clique"); }
+      else if (foco.tagName === "BUTTON") foco.click();
+    } else if (Entrada.apertou("voltar")) { Som.tocar("voltar"); voltar(); }
+  }
+  // janelinha de confirmação por cima da tela atual: Telas.confirmar("Apagar?").then(function(sim) {...})
+  function confirmar(texto) {
+    return new Promise(function(ok) {
+      el("confirmarTexto").textContent = texto;
+      const fim = function(sim) { if (pilha.length) trocar(pilha.pop(), { voltou: true }); ok(sim); };
+      registrar("confirmar", { acoes: { sim: function() { fim(true); }, nao: function() { fim(false); } }, voltar: function() { fim(false); } });
+      abrir("confirmar");
+    });
+  }
+  return { registrar: registrar, ir: ir, abrir: abrir, voltar: voltar, acao: acao, passo: passo, confirmar: confirmar,
+    get atual() { return atual; }, get anterior() { return pilha[pilha.length - 1] || ""; } };
+})();
