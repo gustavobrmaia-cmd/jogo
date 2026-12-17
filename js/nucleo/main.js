@@ -123,6 +123,7 @@
     else if (Telas.atual === "girar") Telas.voltar();
   });
   document.addEventListener("visibilitychange", function() { if (document.hidden) pausar(); });
+  window.addEventListener("keydown", function(e) { if (Telas.atual === "jogo" && !Entrada.bloqueado && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) interagiu(); });   // qualquer tecla (1-9, Q, F...) conta como 1ª interação
   Avisos.ao("anuncio", function(sim) { if (!sim) antes = 0; });   // o tempo do anúncio não vira um passo gigante
 
   // ---------- laço ----------

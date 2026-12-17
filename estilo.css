@@ -199,3 +199,22 @@ h2 small { font-size: .6em; color: var(--fraco); }
   .premio { width: calc(27 * var(--u)); }
 }
 .sup .tecla { left: 0; right: 0; top: calc(.6 * var(--u)); text-align: center; }
+/* caixa e cartas cabem sem rolar no quadro pequeno do Poki (836x470) */
+.premio { width: calc(22 * var(--u)); min-height: calc(27 * var(--u)); padding: calc(1.4 * var(--u)); }
+.premios { gap: calc(2 * var(--u)); flex-wrap: nowrap; }
+.premio canvas.ico { height: calc(11 * var(--u)); }
+#t-deck .caixa { gap: calc(1.4 * var(--u)); padding: calc(3 * var(--u)); }
+#t-deck h2 { font-size: calc(5 * var(--u)); }
+@media (orientation: landscape) {
+  #t-deck .caixa { width: min(96vw, calc(165 * var(--u))); }
+  #t-deck .grade { grid-template-columns: repeat(auto-fill, minmax(calc(11.5 * var(--u)), 1fr)); }
+  #t-deck .carta.grande { height: calc(14.5 * var(--u)); }
+  #t-deck .btn.grande { min-height: calc(10 * var(--u)); }
+}
+@media (orientation: portrait) { .premio { width: calc(27 * var(--u)); } }
+.chip { white-space: nowrap; }
+#t-deck .caixa { max-width: 96vw; }
+/* regra do Poki: o botão normal nunca é menor que o de vídeo -> os dois sempre do mesmo tamanho */
+#resDerrota, #t-caixa .linha { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(2 * var(--u)); }
+#resDerrota .btn, #t-caixa .linha .btn { min-width: 0; width: 100%; }
+@media (orientation: portrait) { #resDerrota, #t-caixa .linha { grid-auto-flow: row; } }

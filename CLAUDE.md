@@ -81,3 +81,16 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 
 ## Pendências
 - A ideia do 4º jogo: o dono ainda vai decidir (a base está pronta para receber qualquer uma).
+
+## JOGO 4: Last Wall (Última Muralha) — defesa contra hordas, de lado, com cartas
+
+- **Arte**: pixel art estilizada "neo-noir" (cabeças redondas, cores vivas), desenhada por código em Python — nada de arte feita por IA.
+  `python3 ferramentas/arte/atlas.py` (~1 min; precisa de Pillow e numpy) gera `img/atlas0.png`, `img/cena/*.png` e `js/jogo/arte/atlas.js`.
+  Regras para o Poki: sem sangue (gosma verde), sem costela à mostra, cruz verde (não vermelha), sem estrelas/bandeiras/insígnias.
+- **Motor** (`js/jogo/motor/batalha.js`): combate em 1 dimensão (x). Cada vaga tem 2 faixas de profundidade (0 = longe, 1 = perto) só para
+  caber dois esquadrões no mesmo x (o "2.5D"). Zumbis entram a `MUNDO.entrada` do muro da frente. Fábricas ficam na galeria do subsolo.
+- **Desenho** (`js/jogo/arte/cena.js`): 1 unidade do mundo = 1 pixel de arte; vista de 420 px de altura (deitado) ou 480 de largura (em pé),
+  desenhada num canvas pequeno em múltiplo inteiro e esticada para a tela.
+- **Fluxo** (`js/nucleo/main.js`): cai direto na fase atual -> resultado -> caixa de cartas -> próxima fase; mapa e cartas pela pausa.
+- **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
+- **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

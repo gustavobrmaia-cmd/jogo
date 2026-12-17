@@ -39,7 +39,7 @@ const Cena = (function() {
   // ---------- medidas e câmera ----------
   function layout() {
     const r = C.area || { x: 0, y: 0, w: Visor.largura, h: Visor.altura };
-    if (Visor.empe) { C.vw = 520; C.esc = r.w / C.vw; C.vh = Math.round(limitar(r.h / C.esc, 300, 640)); }
+    if (Visor.empe) { C.vw = 480; C.esc = r.w / C.vw; C.vh = Math.round(limitar(r.h / C.esc, 300, 800)); }
     else { C.vh = 420; C.esc = r.h / C.vh; C.vw = Math.ceil(r.w / C.esc); if (C.vw > 1100) { C.vw = 1100; C.esc = r.w / C.vw; C.vh = Math.ceil(r.h / C.esc); } }
     C.rx = r.x; C.ry = r.y; C.topo = C.vh - CHAO_H;
     C.n = limitar(Math.ceil(C.esc * Visor.escala * Visor.dpr - 0.05), 1, 4);
@@ -89,8 +89,9 @@ const Cena = (function() {
   }
   function fundo() {
     const T = C.topo;
-    g.fillStyle = "#2a1a66"; g.fillRect(0, 0, C.vw, Math.max(0, T - A.ceu + 4));
-    if (IMG.ceu) { const sx = Math.max(0, Math.min(IMG.ceu.width - C.vw, (IMG.ceu.width - C.vw) / 2 + C.x * 0.02)); g.drawImage(IMG.ceu, R(-sx), T - A.ceu + 2); }
+    const hc = IMG.ceu ? IMG.ceu.height : A.ceu;
+    g.fillStyle = "#0e0830"; g.fillRect(0, 0, C.vw, Math.max(0, T - hc + 4));
+    if (IMG.ceu) { const sx = Math.max(0, Math.min(IMG.ceu.width - C.vw, (IMG.ceu.width - C.vw) / 2 + C.x * 0.02)); g.drawImage(IMG.ceu, R(-sx), T - hc + 2); }
     ladrilha(IMG.longe, C.x * 0.15, T - (IMG.longe ? IMG.longe.height : 0));
     ladrilha(IMG.meio, C.x * 0.4, T - (IMG.meio ? IMG.meio.height : 0));
     for (let k = -1; k <= 3; k++) { const im = IMG.perto[(k + 3) % 3]; if (!im) continue; const x = k * 1000 - C.x; if (x < C.vw && x + 1000 > 0) g.drawImage(im, R(x), T - im.height); }

@@ -59,7 +59,20 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const semRepetir = (log) => { const g = log.filter((n) => n === "gameplayStart" || n === "gameplayStop"); return g.every((n, i) => i === 0 || n !== g[i - 1]); };
   // nenhum evento de gameplay (nem measure) entre adStart e adEnd
   const nadaNoAnuncio = (log) => { let dentro = false; for (const n of log) { if (n === "adStart") dentro = true; else if (n === "adEnd") dentro = false; else if (dentro) return false; } return true; };
-  const xJogador = (pg) => pg.ev(() => Jogo._estado.x);
+
+  // ---- ajudantes do jogo ----
+  const B = (pg, f) => pg.ev("(function(){ const B = Batalha.B; return (" + f + "); })()");
+  const telaAtual = (pg) => pg.ev(() => Telas.atual);
+  const esperaTela = (pg, nome, ms) => pg.waitForFunction((n) => Telas.atual === n, nome, { timeout: ms || 8000 }).then(() => true, () => false);
+  const perder = (pg) => pg.ev(() => { const B = Batalha.B; B.muros.forEach(function(m) { m.vivo = false; m.vida = 0; }); B.camada = 2; B.estado = "derrota"; });
+  const vencer = (pg) => pg.ev(() => { const B = Batalha.B; B.fila.length = 0; B.zumbis.length = 0; B.estado = "vitoria"; });
+  const pad = async (pg, n) => { await pg.ev((k) => { window.__pad.buttons[k].pressed = true; }, n); await espera(90); await pg.ev((k) => { window.__pad.buttons[k].pressed = false; }, n); await espera(110); };
+  const toca = async (pg, tipo, x, y) => { if (tipo === "toque") await pg.touchscreen.tap(x, y); else await pg.mouse.click(x, y); await espera(160); };
+  const centro = async (pg, sel) => { const r = await (await pg.$(sel)).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const vaga = (pg) => pg.ev(() => { const v = Batalha.vagaLivre("atras"); return [Cena.telaX(v.x) * Visor.escala, Cena.telaY(Cena.faixaY(v.faixa ? 8 : -8)) * Visor.escala]; });
+  const botaoPremiado = (pg, tela, normal) => pg.ev((a) => { const p = el(a[0]).querySelector(".premiado"), n = el(a[0]).querySelector(a[1]); const ra = p.getBoundingClientRect(), rb = n.getBoundingClientRect();
+    return { visivel: !p.classList.contains("escondido") && ra.width > 0, cor: getComputedStyle(p).backgroundColor, video: !!p.querySelector(".ico-video"), normalMaior: rb.width >= ra.width - 1 && rb.height >= ra.height - 1, normalAntes: rb.top < ra.top - 1 || (Math.abs(rb.top - ra.top) < 2 && rb.left <= ra.left) }; }, [tela, normal]);
+  const verde = (c) => { const m = c.match(/\d+/g).map(Number); return m[1] > m[0] + 30 && m[1] > m[2] + 30; };
 
   const APARELHOS = [
     ["PC 16:9", { viewport: { width: 1280, height: 720 } }, "pc"],
@@ -75,94 +88,126 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const tela = await pg.ev(() => { const r = Visor.canvas.getBoundingClientRect(); return { cobre: Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2, rola: document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1, ladoMenor: Math.round(Math.min(Visor.largura, Visor.altura)), toque: Visor.toque, tablet: Visor.tablet }; });
     confere("canvas cobre a tela inteira e a página não rola", tela.cobre && !tela.rola, JSON.stringify(tela));
     confere("unidades lógicas (lado menor = 720)", tela.ladoMenor === 720, tela.ladoMenor);
-    confere(tipo === "toque" ? "aparelho de toque detectado" + (nome === "tablet" ? " (tablet)" : "") : "PC sem controles de toque", tipo === "toque" ? tela.toque && (nome !== "tablet" || tela.tablet) : !tela.toque);
-    const joyVisivel = await pg.ev(() => getComputedStyle(el("toque")).display !== "none");
-    confere(tipo === "toque" ? "joystick e botões na tela" : "sem joystick no PC", joyVisivel === (tipo === "toque"));
+    confere(tipo === "toque" ? "aparelho de toque detectado" + (nome === "tablet" ? " (tablet)" : "") : "PC detectado (sem toque)", tipo === "toque" ? tela.toque && (nome !== "tablet" || tela.tablet) : !tela.toque);
+    const cabe = await pg.ev(() => { const fora = [...document.querySelectorAll("#hud .chip, #hud .btn, #painel .carta, #painel .sup, #btnIniciar")].filter((e) => { if (!e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; });
+      const cs = [...document.querySelectorAll("#painel .carta")].map((e) => e.getBoundingClientRect()); return { fora: fora.length, cartas: cs.length, menor: Math.round(Math.min.apply(null, cs.map((r) => Math.min(r.width, r.height)))), campo: Math.round(Cena.cam.area.h / Visor.altura * 100) }; });
+    confere("HUD e cartas cabem na tela; cartas com tamanho de dedo; campo com mais da metade da tela", cabe.fora === 0 && cabe.cartas === 6 && cabe.menor >= (tipo === "toque" ? 40 : 34) && cabe.campo >= 55, JSON.stringify(cabe));
     // ---- SDK: ordem no começo ----
-    await espera(800);
+    await espera(700);
     let log = await pg.log();
     confere("init -> gameLoadingFinished e nada de gameplayStart antes do 1º toque", log[0] === "init" && log[1] === "gameLoadingFinished" && !log.includes("gameplayStart"), log.join(","));
-    confere("dica de começar aparece", (await pg.ev(() => el("dicaInicio").textContent)).length > 0);
-    if (tipo === "toque") await pg.touchscreen.tap(opt.viewport.width / 2, opt.viewport.height / 3); else await pg.mouse.click(opt.viewport.width / 2, opt.viewport.height / 3);
-    await espera(250);
+    confere("cai direto na fase 1, com a dica de escolher uma carta", (await B(pg, "B.estado")) === "preparando" && (await pg.ev(() => el("dica").textContent)).length > 0);
+    // ---- montar o exército: carta + lugar marcado ----
+    let c = await centro(pg, "#cartas .carta"); await toca(pg, tipo, c[0], c[1]);
     log = await pg.log();
-    confere("1º toque/clique -> gameplayStart", log[log.length - 1] === "gameplayStart", log.join(","));
-    // ---- mexer ----
-    let x0 = await xJogador(pg);
-    if (tipo === "toque") {
-      const j = await (await pg.$("#joy")).boundingBox(), cx = j.x + j.width / 2, cy = j.y + j.height / 2;
-      const s = await pg.context().newCDPSession(pg);
-      await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy, id: 7 }] });
-      for (let k = 1; k <= 5; k++) { await s.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: cx + k * j.width * 0.1, y: cy, id: 7 }] }); await espera(40); }
-      await espera(350); await s.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      confere("joystick de toque mexe o jogador", (await xJogador(pg)) > x0 + 20, [x0, await xJogador(pg)].map(Math.round).join(" -> "));
-    } else {
-      await pg.keyboard.down("ArrowRight"); await espera(400); await pg.keyboard.up("ArrowRight");
-      confere("setas do teclado mexem o jogador", (await xJogador(pg)) > x0 + 20, [x0, await xJogador(pg)].map(Math.round).join(" -> "));
+    confere("1º toque/clique (numa carta) -> gameplayStart e carta escolhida", log[log.length - 1] === "gameplayStart" && (await pg.ev(() => Jogo._estado.sel)) === "fuzileiros", log.join(","));
+    let v = await vaga(pg); await toca(pg, tipo, v[0], v[1]);
+    confere("toque no lugar marcado põe o esquadrão", (await B(pg, "B.esquadroes.length")) === 1 && (await B(pg, "B.recursos")) === 1300, await B(pg, "B.esquadroes.length + '/' + B.recursos"));
+    await pg.ev(() => Jogo.acao("carta", el("cartas").children[0])); await espera(60);   // solta a carta
+    if (tipo === "pc") {
+      await pg.keyboard.press("Digit2"); await espera(80); await pg.keyboard.down("Enter"); await espera(90); await pg.keyboard.up("Enter"); await espera(120);
+      confere("teclado: 2 escolhe a carta e Enter põe no campo", (await B(pg, "B.esquadroes.length")) === 2, await B(pg, "B.esquadroes.length"));
+      await pg.keyboard.press("Digit2"); await espera(60);
       const prevenido = await pg.ev(() => { const r = {}; ["ArrowDown", " "].forEach((k) => { const e = new KeyboardEvent("keydown", { key: k, code: k === " " ? "Space" : k, bubbles: true, cancelable: true }); window.dispatchEvent(e); r[k] = e.defaultPrevented; window.dispatchEvent(new KeyboardEvent("keyup", { key: k, code: k === " " ? "Space" : k, bubbles: true })); }); const w = new WheelEvent("wheel", { deltaY: 100, cancelable: true }); window.dispatchEvent(w); r.roda = w.defaultPrevented; return r; });
       confere("setas, espaço e roda do mouse não rolam a página de fora", prevenido.ArrowDown && prevenido[" "] && prevenido.roda, JSON.stringify(prevenido));
     }
     // controle de videogame (em todos os aparelhos: o Poki tem gente jogando com controle no PC e na TV)
-    x0 = await xJogador(pg);
-    await pg.ev(() => { window.__pad.axes[0] = 1; }); await espera(400); await pg.ev(() => { window.__pad.axes[0] = 0; }); await espera(80);
-    confere("analógico do controle mexe o jogador", (await xJogador(pg)) > x0 + 20, [x0, await xJogador(pg)].map(Math.round).join(" -> "));
+    const n0 = await B(pg, "B.esquadroes.length");
+    await pad(pg, 13); await pad(pg, 0); await pad(pg, 1);
+    confere("controle: direcional escolhe a carta e A põe no campo", (await B(pg, "B.esquadroes.length")) === n0 + 1, n0 + " -> " + await B(pg, "B.esquadroes.length"));
+    // arrastar o campo rola a câmera
+    const cam0 = await pg.ev(() => Cena.cam.x);
+    if (tipo === "pc") { await pg.mouse.move(opt.viewport.width * 0.7, opt.viewport.height * 0.2); await pg.mouse.down(); await pg.mouse.move(opt.viewport.width * 0.3, opt.viewport.height * 0.2, { steps: 6 }); await pg.mouse.up(); }
+    else { const s = await pg.context().newCDPSession(pg), y = opt.viewport.height * 0.2, w = opt.viewport.width;
+      await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: w * 0.7, y: y, id: 7 }] });
+      for (let k = 1; k <= 6; k++) { await s.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: w * (0.7 - k * 0.07), y: y, id: 7 }] }); await espera(30); }
+      await s.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
+    await espera(150);
+    confere("arrastar o campo rola a câmera", (await pg.ev(() => Cena.cam.x)) > cam0 + 20, Math.round(cam0) + " -> " + Math.round(await pg.ev(() => Cena.cam.x)));
+    // ---- começar a batalha ----
+    c = await centro(pg, "#btnIniciar"); await toca(pg, tipo, c[0], c[1]); await espera(500);
+    confere("botão Começar inicia a batalha (o tempo anda)", (await B(pg, "B.estado")) === "batalha" && (await B(pg, "B.tBatalha")) > 0);
     // ---- pausa (Start do controle) e volta (com intervalo comercial) ----
-    await pg.ev(() => { window.__pad.buttons[9].pressed = true; }); await espera(120); await pg.ev(() => { window.__pad.buttons[9].pressed = false; }); await espera(120);
+    await pad(pg, 9);
     log = await pg.log();
-    confere("Start do controle pausa -> gameplayStop", (await pg.ev(() => Telas.atual)) === "pausa" && log[log.length - 1] === "gameplayStop", log.slice(-3).join(","));
-    // navegação na pausa: para baixo foca "configurações", confirmar abre, voltar retorna
-    await pg.ev(() => { window.__pad.buttons[13].pressed = true; }); await espera(80); await pg.ev(() => { window.__pad.buttons[13].pressed = false; }); await espera(60);
-    await pg.ev(() => { window.__pad.buttons[0].pressed = true; }); await espera(80); await pg.ev(() => { window.__pad.buttons[0].pressed = false; }); await espera(120);
-    confere("controle navega nos menus (abriu configurações)", (await pg.ev(() => Telas.atual)) === "config");
-    await pg.ev(() => { window.__pad.buttons[1].pressed = true; }); await espera(80); await pg.ev(() => { window.__pad.buttons[1].pressed = false; }); await espera(120);
-    confere("B volta para a pausa", (await pg.ev(() => Telas.atual)) === "pausa");
+    confere("Start do controle pausa -> gameplayStop", (await telaAtual(pg)) === "pausa" && log[log.length - 1] === "gameplayStop", log.slice(-3).join(","));
+    const tp = await B(pg, "B.tBatalha"); await espera(300);
+    confere("na pausa a batalha para", (await B(pg, "B.tBatalha")) === tp);
+    await pad(pg, 13); await pad(pg, 0);
+    confere("controle navega nos menus (abriu configurações)", (await telaAtual(pg)) === "config");
+    await pad(pg, 1);
+    confere("B volta para a pausa", (await telaAtual(pg)) === "pausa");
     await pg.ev(() => Telas.acao("continuar")); await espera(150);
-    // durante o anúncio: tudo parado e mudo, entrada desligada
     const noAnuncio = await pg.ev(() => ({ aberto: Poki.anuncioAberto, bloqueado: Entrada.bloqueado, calado: Som.calado }));
-    const xa = await xJogador(pg); if (tipo === "pc") { await pg.keyboard.down("ArrowLeft"); await espera(100); }
-    const xb = await xJogador(pg); if (tipo === "pc") await pg.keyboard.up("ArrowLeft");
-    confere("no anúncio: entrada desligada, som calado, jogo parado", noAnuncio.aberto && noAnuncio.bloqueado && noAnuncio.calado && Math.abs(xb - xa) < 1, JSON.stringify(noAnuncio) + " " + Math.round(xa) + "->" + Math.round(xb));
+    const ta = await B(pg, "B.tBatalha"); await espera(100); const tb = await B(pg, "B.tBatalha");
+    confere("no anúncio: entrada desligada, som calado, jogo parado", noAnuncio.aberto && noAnuncio.bloqueado && noAnuncio.calado && ta === tb, JSON.stringify(noAnuncio));
     await espera(900);
     log = await pg.log();
-    const fimLog = log.slice(log.lastIndexOf("gameplayStop"));
+    let fimLog = log.slice(log.lastIndexOf("gameplayStop"));
     confere("continuar: gameplayStop -> commercialBreak -> gameplayStart", fimLog.join(",") === "gameplayStop,commercialBreak,adStart,adEnd,gameplayStart", fimLog.join(","));
-    // ---- fim de jogo, continuar com vídeo, jogar de novo ----
-    const morrer = () => pg.ev(() => { const j = Jogo._estado; j.invencivel = 0; j.inimigos.push({ x: j.x, y: j.y, vx: 0, vy: 0, r: 30 }); });
-    await morrer(); await espera(200);
-    confere("bateu -> tela de fim e gameplayStop", (await pg.ev(() => Telas.atual)) === "fim" && (await pg.log()).slice(-1)[0] === "gameplayStop");
-    const botao = await pg.ev(() => { const p = el("t-fim").querySelector(".premiado"), n = el("t-fim").querySelector('[data-acao="denovo"]'); const a = p.getBoundingClientRect(), b = n.getBoundingClientRect();
-      return { visivel: !p.classList.contains("escondido"), cor: getComputedStyle(p).backgroundColor, video: !!p.querySelector(".ico-video"), normalMaior: b.width >= a.width - 1 && b.height >= a.height - 1, normalAntes: b.top < a.top - 1 || (Math.abs(b.top - a.top) < 2 && b.left <= a.left) }; });
-    const verde = (c) => { const m = c.match(/\d+/g).map(Number); return m[1] > m[0] + 30 && m[1] > m[2] + 30; };
+    // ---- derrota, continuar com vídeo, tentar de novo ----
+    await perder(pg);
+    confere("muralha caiu -> tela de resultado e gameplayStop", (await esperaTela(pg, "resultado")) && (await pg.log()).slice(-1)[0] === "gameplayStop");
+    let botao = await botaoPremiado(pg, "t-resultado", '[data-acao="denovo"]');
     confere("botão premiado: visível, com ícone de vídeo, não verde; normal do mesmo tamanho, ao lado/acima", botao.visivel && botao.video && !verde(botao.cor) && botao.normalMaior && botao.normalAntes, JSON.stringify(botao));
-    await pg.ev(() => Telas.acao("reviver", el("t-fim").querySelector(".premiado"))); await espera(1000);
+    await pg.ev(() => Telas.acao("reviver", el("t-resultado").querySelector(".premiado"))); await espera(1000);
     log = await pg.log();
     const rev = log.slice(log.lastIndexOf("rewardedBreak") - 1);
-    confere("reviver: gameplayStop -> rewardedBreak -> gameplayStart (sem intervalo comercial)", rev.join(",") === "gameplayStop,rewardedBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Telas.atual)) === "jogo", rev.join(","));
-    await morrer(); await pg.ev(() => { Jogo._estado.invencivel = 0; }); await espera(50); await morrer(); await espera(200);
-    confere("só dá para reviver uma vez por partida", (await pg.ev(() => Telas.atual)) === "fim" && await pg.ev(() => el("t-fim").querySelector(".premiado").classList.contains("escondido")));
+    confere("continuar com vídeo: gameplayStop -> rewardedBreak -> gameplayStart (sem intervalo comercial) e o muro volta", rev.join(",") === "gameplayStop,rewardedBreak,adStart,adEnd,gameplayStart" && (await telaAtual(pg)) === "jogo" && (await B(pg, "B.estado")) === "batalha", rev.join(","));
+    await perder(pg); await esperaTela(pg, "resultado");
+    confere("só dá para continuar uma vez por batalha", (await telaAtual(pg)) === "resultado" && await pg.ev(() => el("t-resultado").querySelector(".premiado").classList.contains("escondido")));
     await pg.ev(() => Telas.acao("denovo")); await espera(1000);
     log = await pg.log();
-    confere("jogar de novo: commercialBreak -> gameplayStart", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart", log.slice(-4).join(","));
+    confere("tentar de novo: commercialBreak -> gameplayStart", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart" && (await B(pg, "B.estado")) === "preparando", log.slice(-4).join(","));
+    // ---- vitória, caixa de cartas, próxima fase ----
+    await pg.ev(() => { Jogo.jogar("fuzileiros"); Jogo.acao("iniciar"); }); await espera(200); await vencer(pg);
+    confere("vitória -> resultado com 3 estrelas e gameplayStop", (await esperaTela(pg, "resultado")) && (await pg.ev(() => el("resEstrelas").querySelectorAll(".cheia").length)) === 3 && (await pg.log()).slice(-1)[0] === "gameplayStop");
+    confere("vitória salva: fase 2 liberada, moedas e 1 caixa", await pg.ev(() => Save.dados.fase === 2 && Save.dados.moedas > 0 && Save.dados.caixas === 1 && Save.dados.estrelas[1] === 3));
+    c = await centro(pg, '#t-resultado [data-acao="caixa"]'); await toca(pg, tipo, c[0], c[1]); await espera(900);
+    const cx = await pg.ev(() => ({ tela: Telas.atual, premios: el("caixaPremios").children.length, caixas: Save.dados.caixas, fora: [...document.querySelectorAll("#t-caixa .premio, #t-caixa .btn")].filter((e) => { const r = e.getBoundingClientRect(), k = el("t-caixa").querySelector(".caixa").getBoundingClientRect(); return e.offsetParent && (r.left < k.left - 1 || r.right > k.right + 1 || r.bottom > innerHeight + 1); }).length }));
+    confere("caixa aberta: 3 prêmios, tudo dentro da tela", cx.tela === "caixa" && cx.premios === 3 && cx.caixas === 0 && cx.fora === 0, JSON.stringify(cx));
+    botao = await botaoPremiado(pg, "t-caixa", '[data-acao="seguir"]');
+    confere("caixa extra por vídeo: botão premiado certo e o normal ao lado/acima", botao.visivel && botao.video && !verde(botao.cor) && botao.normalMaior && botao.normalAntes, JSON.stringify(botao));
+    await pg.ev(() => Telas.acao("maisUma", el("caixaMais"))); await espera(1000);
+    log = await pg.log();
+    confere("caixa extra: rewardedBreak sem gameplayStart, mais 3 prêmios e o botão some", log.slice(-3).join(",") === "rewardedBreak,adStart,adEnd" && (await telaAtual(pg)) === "caixa" && await pg.ev(() => el("caixaPremios").children.length === 3 && el("caixaMais").classList.contains("escondido")), log.slice(-3).join(","));
+    await pg.ev(() => Telas.acao("seguir")); await espera(1000);
+    log = await pg.log();
+    confere("próxima fase: commercialBreak -> gameplayStart na fase 2", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 2, log.slice(-4).join(","));
+    // ---- mapa e cartas ----
+    await pad(pg, 9); await pg.ev(() => Telas.acao("mapa")); await espera(150);
+    const mp = await pg.ev(() => ({ tela: Telas.atual, fases: el("mapaFases").children.length, abertas: el("mapaFases").querySelectorAll(".fase:not(.trancada)").length }));
+    confere("mapa: 10 fases, 2 abertas", mp.tela === "mapa" && mp.fases === 10 && mp.abertas === 2, JSON.stringify(mp));
+    await pg.ev(() => Telas.acao("deck")); await espera(150);
+    const dk = await pg.ev(() => { const antes = Save.dados.deck.length; el("deckCartas").querySelector(".carta.sel").click(); const meio = Save.dados.deck.length; el("deckCartas").querySelector(".carta:not(.sel):not(.trancada)").click();
+      return { tela: Telas.atual, cartas: el("deckCartas").children.length, sups: el("deckSups").children.length, antes: antes, meio: meio, depois: Save.dados.deck.length, cabe: el("t-deck").querySelector(".caixa").getBoundingClientRect().bottom <= innerHeight + 1 }; });
+    confere("cartas: 15 cartas e 5 suportes; tocar tira e põe no deck", dk.tela === "deck" && dk.cartas === 15 && dk.sups === 5 && dk.meio === dk.antes - 1 && dk.depois === dk.antes && dk.cabe, JSON.stringify(dk));
+    await pg.ev(() => { Telas.acao("voltar"); }); await espera(100);
+    await pg.ev(() => { el("mapaFases").children[0].click(); }); await espera(1000);
+    log = await pg.log();
+    confere("mapa -> fase 1: commercialBreak -> gameplayStart (o mapa não mostra anúncio sozinho)", log.slice(-5).join(",") === "gameplayStop,commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 1, log.slice(-5).join(","));
     log = await pg.ev(() => window.__poki.log);
     confere("gameplayStart/Stop nunca repetem seguidos", semRepetir(log));
     confere("nenhum evento durante anúncio (nem Game Events)", nadaNoAnuncio(log));
     confere("Game Events de sessão mandados", log.some((n) => /^measure:session\/(first-visit|returning)/.test(n)) && log.some((n) => /^measure:session\/lang-/.test(n)));
     // ---- idiomas: nenhum texto faltando nem estourando o botão ----
-    if (nome === "PC 16:9" || nome === "celular em pé") {
-      await pg.ev(() => { Poki.jogando(false); Telas.ir("pausa"); Telas.abrir("config"); });
+    if (nome === "PC 16:9" || nome === "celular em pé" || nome === "quadro do Poki 836x470") {
+      await pg.ev(() => { Poki.jogando(false); Telas.ir("mapa"); TelasJogo.deck(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); TelasJogo.caixa(Progresso.abrirCaixa(), { proxima: 2 }); });
       const ruins = [];
       for (const id of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) {
         await pg.ev((i) => trocarIdioma(i), id); await espera(60);
-        for (const t of ["config", "pausa", "fim"]) {
+        await pg.ev(() => { TelasJogo.mapa(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); });
+        for (const tt of ["config", "pausa", "resultado", "caixa", "mapa", "deck", "jogo"]) {
           const r = await pg.ev((tt) => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + tt));
             const faltando = [...document.querySelectorAll("#t-" + tt + " [data-t]")].filter((e) => e.textContent === e.dataset.t || !e.textContent).map((e) => e.dataset.t);
-            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
-            return faltando.concat(estoura); }, t);
-          if (r.length) ruins.push(id + "/" + t + ": " + r.join("|"));
+            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
+            const fora = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .dica")].filter((e) => { if (!e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => "fora:" + e.textContent.trim().slice(0, 20));
+            return faltando.concat(estoura, fora); }, tt);
+          if (r.length) ruins.push(id + "/" + tt + ": " + r.join("|"));
         }
       }
       await pg.ev(() => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + Telas.atual)); trocarIdioma("en"); });
-      confere("15 idiomas sem texto faltando ou cortado", !ruins.length, ruins.slice(0, 4).join(" ; "));
+      confere("15 idiomas sem texto faltando, cortado ou fora da tela", !ruins.length, ruins.slice(0, 6).join(" ; "));
     }
     confere("sem erro de JavaScript", pg.erros.length === 0, pg.erros.join(" | "));
     await pg.context().close();
@@ -171,9 +216,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log("== situações especiais");
   // salvar e recarregar
   let pg = await abrir({ viewport: { width: 1280, height: 720 } });
-  await pg.ev(() => { Save.config.volMusica = 35; Save.dados.recorde = 12; Save.salvar(); });
+  await pg.ev(() => { Save.config.volMusica = 35; Save.dados.moedas = 12; Save.salvar(); });
   await pg.reload(); await pg.waitForFunction(() => typeof Telas !== "undefined" && Telas.atual !== "carregando");
-  confere("configuração e recorde ficam salvos ao recarregar", await pg.ev(() => Save.config.volMusica === 35 && Save.dados.recorde === 12 && Save.visitas === 2));
+  confere("configuração e progresso ficam salvos ao recarregar", await pg.ev(() => Save.config.volMusica === 35 && Save.dados.moedas === 12 && Save.visitas === 2));
   await pg.context().close();
   // aba anônima (localStorage bloqueado): joga normal e avisa que não salva
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { init: 'Object.defineProperty(window, "localStorage", { get: function() { throw new Error("bloqueado"); } });' });
@@ -184,15 +229,15 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   // bloqueador de anúncio: joga normal, sem botão premiado, sem mensagem nossa
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { poki: { adblock: true } });
   await pg.mouse.click(640, 300); await espera(200);
-  await pg.ev(() => { const j = Jogo._estado; j.inimigos.push({ x: j.x, y: j.y, vx: 0, vy: 0, r: 30 }); }); await espera(200);
-  confere("com bloqueador: jogo roda, fim sem botão premiado", (await pg.ev(() => Telas.atual === "fim" && el("t-fim").querySelector(".premiado").classList.contains("escondido"))) && pg.erros.length === 0);
+  await perder(pg); await esperaTela(pg, "resultado");
+  confere("com bloqueador: jogo roda, derrota sem botão premiado", (await pg.ev(() => Telas.atual === "resultado" && el("t-resultado").querySelector(".premiado").classList.contains("escondido"))) && pg.erros.length === 0);
   await pg.context().close();
   // vídeo premiado não assistido até o fim: sem prêmio
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { poki: { premio: false } });
   await pg.mouse.click(640, 300); await espera(200);
-  await pg.ev(() => { const j = Jogo._estado; j.inimigos.push({ x: j.x, y: j.y, vx: 0, vy: 0, r: 30 }); }); await espera(200);
-  await pg.ev(() => Telas.acao("reviver", el("t-fim").querySelector(".premiado"))); await espera(1000);
-  confere("anúncio premiado sem sucesso: não revive", await pg.ev(() => Telas.atual === "fim" && !Jogo.vivo));
+  await perder(pg); await esperaTela(pg, "resultado");
+  await pg.ev(() => Telas.acao("reviver", el("t-resultado").querySelector(".premiado"))); await espera(1000);
+  confere("anúncio premiado sem sucesso: não revive", await pg.ev(() => Telas.atual === "resultado" && !Jogo.vivo));
   await pg.context().close();
   // jogo que exige deitado: celular em pé vê "gire o aparelho"
   trocaConfig = [/orientacao:\s*"ambas"/, 'orientacao: "deitado"'];

@@ -19,7 +19,7 @@ def brilho(im, raio=5, forca=.5):
     mx = h[:, :, :3].max(2, keepdims=True); h[:, :, :3] = np.where(mx > 0, h[:, :, :3] * 255.0 / np.maximum(mx, 1), 0)
     out = im.copy(); out.alpha_composite(Image.fromarray(h.astype(np.uint8), "RGBA")); o = np.array(out); o[em] = a[em]; return Image.fromarray(o, "RGBA")
 
-def ceu(W=1120):
+def ceu(W=1120, extra=380):
     C = Tela(W, CH + 2); rnd = random.Random(11); lim = B4[C.Y % 4, C.X % 4]; C.a[:, :, 3] = 255
     fx = [(0, '#2a1a66'), (40, '#4a2488'), (82, '#8a2c96'), (124, '#d63c86'), (164, '#ff6a5a'), (202, '#ff9a48'), (CH + 2, '#ffd870')]
     for (y0, c0), (y1, c1) in zip(fx, fx[1:]):
@@ -34,7 +34,17 @@ def ceu(W=1120):
         m = C.elipse(x, y, rx, 4) | C.elipse(x + rx * .3, y - 4, rx * .5, 3.4) | C.elipse(x - rx * .4, y + 3, rx * .4, 2.4)
         C.cor(m, hexa('#6a2470')); C.cor(C.faixa(m, 0, 1, 2), hexa('#c8456a')); C.cor(C.faixa(m, 0, 1, 1), hexa('#ff8a5c')); C.cor(C.faixa(m, 0, -1, 1), hexa('#4a1c62'))
     for bx_, by_ in ((90, 70), (104, 76), (300, 40), (410, 100), (690, 58)): C.px(bx_, by_, hexa('#1c1034'), 2, 1); C.px(bx_ - 2, by_ - 1, hexa('#1c1034'), 2, 1); C.px(bx_ + 2, by_ - 1, hexa('#1c1034'), 2, 1)
-    return C.img()
+    base = C.img()
+    # céu alto (celular em pé mostra muito mais céu): noite com estrelas por cima do pôr do sol
+    A = Tela(W, extra); A.a[:, :, 3] = 255; lim = B4[A.Y % 4, A.X % 4]
+    fx = [(0, '#0e0830'), (extra * .45, '#190e48'), (extra, '#2a1a66')]
+    for (y0, c0), (y1, c1) in zip(fx, fx[1:]):
+        r = (A.Y >= y0) & (A.Y < y1); t = np.round((A.Y - y0) / (y1 - y0) * 8) / 8; A.a[r & (t <= lim), :3] = hexa(c0); A.a[r & (t > lim), :3] = hexa(c1)
+    for _ in range(W * extra // 900):
+        x, y = rnd.randint(1, W - 2), rnd.randint(1, extra - 2); A.px(x, y, hexa(rnd.choice(('#d8c8ff', '#8a7ac8', '#ffffff', '#6a5aa8', '#6a5aa8'))))
+        if rnd.random() < .07: A.px(x - 1, y, hexa('#8a7ac8'), 3, 1); A.px(x, y - 1, hexa('#8a7ac8'), 1, 3); A.px(x, y, hexa('#ffffff'))
+    out = Image.new("RGBA", (W, extra + base.height)); out.paste(A.img(), (0, 0)); out.paste(base, (0, extra))
+    return out
 
 def predio(C, x, w, h, cor, luzc, nivel, sem, base):
     rnd = random.Random(sem); W = C.w; cb, cl = hexa(cor), hexa(luzc); esc = mist(cb, NOITE, .35); top = base - h; m = C.ret(x, top, w, h + 2)
@@ -217,7 +227,7 @@ def gerar(pasta):
     for i in range(3): p.crop((i * 1000, 0, i * 1000 + 1000, p.height)).save(os.path.join(pasta, 'perto%d.png' % i), optimize=True)
     return r, cones
 def amostra(r, cam, W=640):
-    T = VH - RUA - SUBH; v = Image.new("RGBA", (W, VH), (0, 0, 0, 255)); v.alpha_composite(r['ceu'].crop((240, CH + 2 - T, 240 + W, CH + 2)))
+    T = VH - RUA - SUBH; v = Image.new("RGBA", (W, VH), (0, 0, 0, 255)); hc = r['ceu'].height; v.alpha_composite(r['ceu'].crop((240, hc - T, 240 + W, hc)))
     for nome, par in (('longe', .15), ('meio', .4)):
         im = r[nome]; off = int(cam * par) % im.width
         for k in (0, 1): v.alpha_composite(im, (k * im.width - off, T - im.height)) if k * im.width - off < W else None
