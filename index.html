@@ -21,27 +21,26 @@
       </div>
     </section>
 
-    <section class="tela" id="t-menu">
-      <div class="caixa">
-        <h1 data-t="titulo"></h1>
-        <button class="btn grande" data-acao="jogar" data-t="jogar"></button>
-        <button class="btn" data-acao="config" data-t="configuracoes"></button>
-      </div>
-    </section>
-
     <section class="tela vazada" id="t-jogo">
       <div id="hud">
-        <div class="placar"><span data-t="pontos_rotulo"></span> <b id="hudPontos">0</b></div>
-        <button class="btn icone" id="btnPausa" data-acao="pausar" aria-label="pause"><i class="ico-pausa"></i></button>
-      </div>
-      <div id="dicaInicio" class="dica"></div>
-      <!-- controles de toque (celular e tablet): joystick à esquerda, botões à direita -->
-      <div id="toque">
-        <div id="joy"><i id="joyPino"></i></div>
-        <div id="botoesToque">
-          <button class="btnToque" data-botao="acao2">B</button>
-          <button class="btnToque" data-botao="acao1">A</button>
+        <div class="hudLado">
+          <div class="chip"><i class="ico-minerio"></i><b id="hudRec">0</b></div>
+          <div class="chip fino" id="hudFase"></div>
         </div>
+        <div class="ondas"><i id="hudOnda"></i><span id="hudOndaTxt"></span><em class="ico-zumbi"></em></div>
+        <div class="hudLado dir">
+          <button class="btn icone" id="btnVel" data-acao="velocidade">x1</button>
+          <button class="btn icone" id="btnPausa" data-acao="pausar" aria-label="pause"><i class="ico-pausa"></i></button>
+        </div>
+      </div>
+      <div id="dica" class="dica"></div>
+      <div id="painel">
+        <div id="acoes">
+          <button class="btn grande" id="btnIniciar" data-acao="iniciar" data-t="iniciar"></button>
+          <div id="suportes"></div>
+          <button class="sup fab" id="btnFabrica" data-acao="fabrica"><i class="ico-fabrica"></i><span class="custo" id="fabCusto"></span><span class="tecla">F</span></button>
+        </div>
+        <div id="cartas"></div>
       </div>
     </section>
 
@@ -50,21 +49,63 @@
         <h2 data-t="pausado"></h2>
         <button class="btn grande" data-acao="continuar" data-t="continuar"></button>
         <button class="btn" data-acao="config" data-t="configuracoes"></button>
-        <button class="btn" data-acao="menu" data-t="menu_principal"></button>
+        <button class="btn" data-acao="mapa" data-t="sair_mapa"></button>
       </div>
     </section>
 
-    <section class="tela" id="t-fim">
+    <section class="tela" id="t-resultado">
       <div class="caixa">
-        <h2 data-t="fim_titulo"></h2>
-        <p class="destaque"><span data-t="pontos_rotulo"></span> <b id="fimPontos">0</b></p>
-        <p class="fraco"><span data-t="recorde"></span> <b id="fimRecorde">0</b></p>
+        <h2 id="resTitulo"></h2>
+        <div class="estrelas" id="resEstrelas"><i></i><i></i><i></i></div>
+        <p class="destaque" id="resMoedas"><i class="ico-moeda"></i><b id="resMoedasN">0</b></p>
+        <p class="fraco" id="resTexto"></p>
         <!-- regra do Poki: o botão normal vem junto, do mesmo tamanho (ou maior) e ao lado/acima do premiado -->
-        <div class="linha">
-          <button class="btn grande" data-acao="denovo" data-t="jogar_denovo"></button>
+        <div class="linha" id="resVitoria">
+          <button class="btn grande" data-acao="caixa" data-t="abrir_caixa"></button>
+        </div>
+        <div class="linha" id="resDerrota">
+          <button class="btn grande" data-acao="denovo" data-t="tentar_denovo"></button>
           <button class="btn grande premiado" data-acao="reviver"><i class="ico-video"></i><span data-t="continuar_video"></span></button>
         </div>
-        <button class="btn" data-acao="menu" data-t="menu_principal"></button>
+        <button class="btn" data-acao="mapa" data-t="mapa"></button>
+      </div>
+    </section>
+
+    <section class="tela" id="t-caixa">
+      <div class="caixa larga">
+        <h2 data-t="caixa_titulo"></h2>
+        <div id="caixaPremios" class="premios"></div>
+        <div class="linha">
+          <button class="btn grande" data-acao="seguir" id="caixaSeguir"></button>
+          <button class="btn grande premiado" data-acao="maisUma" id="caixaMais"><i class="ico-video"></i><span data-t="mais_caixa"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-mapa">
+      <div class="caixa larga">
+        <div class="topoMapa">
+          <h2 data-t="mapa"></h2>
+          <div class="chip"><i class="ico-moeda"></i><b id="mapaMoedas">0</b></div>
+          <div class="chip"><i class="ico-estrela"></i><b id="mapaEstrelas">0</b></div>
+        </div>
+        <div id="mapaFases" class="fases"></div>
+        <div class="linha">
+          <button class="btn" data-acao="deck" data-t="deck"></button>
+          <button class="btn" data-acao="comprar" id="mapaComprar"></button>
+          <button class="btn" data-acao="config" data-t="configuracoes"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-deck">
+      <div class="caixa larga">
+        <h2><span data-t="deck"></span> <small id="deckConta"></small></h2>
+        <p class="fraco" id="deckInfo"></p>
+        <div id="deckCartas" class="grade"></div>
+        <h2><span data-t="suportes"></span> <small id="supConta"></small></h2>
+        <div id="deckSups" class="grade"></div>
+        <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
       </div>
     </section>
 
@@ -113,7 +154,16 @@
   <script src="js/sistemas/entrada.js"></script>
   <script src="js/interface/telas.js"></script>
   <script src="js/interface/config_tela.js"></script>
+  <script src="js/jogo/dados/cartas.js"></script>
+  <script src="js/jogo/dados/zumbis.js"></script>
+  <script src="js/jogo/dados/fases.js"></script>
+  <script src="js/jogo/motor/batalha.js"></script>
+  <script src="js/jogo/arte/atlas.js"></script>
+  <script src="js/jogo/arte/cena.js"></script>
+  <script src="js/jogo/progresso.js"></script>
+  <script src="js/jogo/sons.js"></script>
   <script src="js/jogo/jogo.js"></script>
+  <script src="js/jogo/telas_jogo.js"></script>
   <script src="js/nucleo/main.js"></script>
 </body>
 </html>

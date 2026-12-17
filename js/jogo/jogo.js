@@ -1,85 +1,203 @@
 "use strict";
 
 // =========================
-// JOGO DE EXEMPLO (troque este arquivo pela ideia nova; mantenha a mesma "cara" para o main.js):
-//   Jogo.carregar(progresso) -> Promise (baixar imagens/sons; progresso(0..1) enche a barra)
-//   Jogo.nova()  Jogo.passo(dt)  Jogo.desenhar(ctx)  Jogo.reviver()
-//   Jogo.vivo, Jogo.pontos, Jogo.podeReviver
-//   Avisos.avisar("pontos", n) atualiza o placar; Avisos.avisar("fimDeJogo") abre a tela de fim.
-// O exemplo: pegue as estrelas e fuja das bolas vermelhas. Mexe com setas/WASD, analógico do controle, joystick de
-// toque ou arrastando o mouse/dedo; acao1 (Espaço, A, botão A) dá um impulso. Serve para testar a base inteira.
+// JOGO: a batalha (uma fase). Liga o motor (Batalha), o desenho (Cena) e os botões da tela (cartas, suportes...).
+//   Jogo.carregar(progresso) -> Promise;  Jogo.iniciarFase(n);  Jogo.passo(dt);  Jogo.quadro();  Jogo.desenhar(ctx)
+//   Jogo.acao(nome, botão) = botões da tela de jogo (carta, suporte, iniciar, fabrica, velocidade)
+//   No fim avisa Avisos.avisar("fimBatalha", { vitoria, estrelas, fase, ... }).
+// Controles: clicar/tocar numa carta e depois num círculo do chão; arrastar um esquadrão muda ele de lugar;
+// arrastar o chão rola a câmera. Teclado: 1-9/0 cartas, Espaço/Enter põe na melhor vaga (ou começa),
+// A/D ou setas rolam, Q/E/R suportes, F fábrica, V velocidade. Controle: ↑↓ escolhe carta, A põe, X suporte.
 // =========================
 const Jogo = (function() {
-  const j = { vivo: false, pontos: 0, podeReviver: false, tempo: 0, x: 0, y: 0, vx: 0, vy: 0, impulso: 0, recarga: 0, invencivel: 0,
-    estrelas: [], inimigos: [], proxInimigo: 0 };
-  const RAIO = 26, VEL = 420;
+  const j = { fase: 1, ativo: false, vivo: false, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0,
+    pressionado: false, moveu: false, pego: null, arrastando: false, px0: 0, py0: 0, pxAnt: 0, selI: -1 };
+  let B = null, cache = {};
 
-  function carregar(progresso) {
-    // aqui entram as imagens e sons do jogo novo (Promise.all de Som.carregar, imagens etc.)
-    progresso(1);
-    return Promise.resolve();
-  }
-  function centro() { const s = Visor.seguro; return { x: s.x + s.w / 2, y: s.y + s.h / 2 }; }
-  function novaEstrela() { const s = Visor.seguro; j.estrelas.push({ x: aleatorio(s.x + 60, s.x + s.w - 60), y: aleatorio(s.y + 110, s.y + s.h - 60), fase: Math.random() * 6 }); }
-  function novoInimigo() {
-    const lado = Math.floor(Math.random() * 4), L = Visor.largura, A = Visor.altura;
-    const x = lado === 0 ? -30 : lado === 1 ? L + 30 : aleatorio(0, L), y = lado === 2 ? -30 : lado === 3 ? A + 30 : aleatorio(0, A);
-    const a = Math.atan2(j.y - y, j.x - x) + aleatorio(-0.5, 0.5), v = 150 + Math.min(260, j.tempo * 4);
-    j.inimigos.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: aleatorio(16, 30) });
-  }
-  function nova() {
-    const c = centro();
-    Object.assign(j, { vivo: true, pontos: 0, podeReviver: true, tempo: 0, x: c.x, y: c.y, vx: 0, vy: 0, impulso: 0, recarga: 0, invencivel: 0, estrelas: [], inimigos: [], proxInimigo: 2 });
-    for (let k = 0; k < 3; k++) novaEstrela();
-    Avisos.avisar("pontos", 0);
-  }
-  function reviver() { j.vivo = true; j.podeReviver = false; j.invencivel = 3; j.inimigos.length = 0; j.proxInimigo = 2; }
+  function carregar(progresso) { Progresso.garantir(); return Cena.carregar(progresso); }
 
+  // ---------- ícones (um quadro do atlas num <canvas>) ----------
+  function quadroCarta(id) {
+    const c = CARTA[id];
+    return c.tipo === "soldado" ? "s_" + id + "_m" : c.tipo === "veiculo" ? "v_" + id + "_0" : id === "torreta" ? "d_torreta_0" : "d_" + id;
+  }
+  function quadroSuporte(id) { return { artilharia: "obus", missil: "missil", helicoptero: "heli_0", bombardeio: "bombardeiro", suprimentos: "caixa_p" }[id]; }
+  function icone(nome) {
+    const f = ATLAS.q[nome], cv = document.createElement("canvas"); cv.className = "ico";
+    if (!f || !Cena.IMG.folhas[f[0]]) return cv;
+    cv.width = f[3]; cv.height = f[4]; cv.getContext("2d").drawImage(Cena.IMG.folhas[f[0]], f[1], f[2], f[3], f[4], 0, 0, f[3], f[4]);
+    return cv;
+  }
+
+  // ---------- começo de uma fase ----------
+  function iniciarFase(n) {
+    Progresso.garantir();
+    const s = Progresso.d;
+    j.fase = limitar(n || s.fase, 1, FASES.length);
+    B = Batalha.iniciar(j.fase, s.deck, s.supDeck, Progresso.niveis());
+    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, pressionado: false, pego: null, arrastando: false, selI: -1 });
+    Cena.limparEfeitos(); Cena.marcarVagas = null; Cena.cam.auto = true; Cena.olhar(Batalha.muroFrente().x, true);
+    montarHud();
+    Poki.medir("fase", "f" + j.fase, "start");
+  }
+  function montarHud() {
+    cache = {};
+    const cs = el("cartas"); cs.textContent = "";
+    B.deck.forEach(function(id, i) {
+      const c = CARTA[id], b = document.createElement("button"); b.className = "carta " + c.tipo; b.dataset.acao = "carta"; b.dataset.id = id;
+      b.appendChild(icone(quadroCarta(id)));
+      const custo = document.createElement("span"); custo.className = "custo"; custo.textContent = c.custo; b.appendChild(custo);
+      const tecla = document.createElement("span"); tecla.className = "tecla"; tecla.textContent = i < 9 ? i + 1 : 0; b.appendChild(tecla);
+      const nv = Progresso.nivel(id); if (nv > 1) { const e = document.createElement("span"); e.className = "nivel"; e.textContent = nv; b.appendChild(e); }
+      cs.appendChild(b);
+    });
+    const ss = el("suportes"); ss.textContent = "";
+    B.suportes.forEach(function(s, i) {
+      const b = document.createElement("button"); b.className = "sup"; b.dataset.acao = "suporte"; b.dataset.i = i;
+      b.appendChild(icone(quadroSuporte(s.id)));
+      const r = document.createElement("i"); r.className = "recarga"; b.appendChild(r);
+      const tecla = document.createElement("span"); tecla.className = "tecla"; tecla.textContent = "QER"[i] || ""; b.appendChild(tecla);
+      ss.appendChild(b);
+    });
+    el("hudFase").textContent = t("fase_n", j.fase);
+    hud();
+  }
+  function poe(id, prop, v) { const k = id + "." + prop; if (cache[k] === v) return; cache[k] = v; const e = typeof id === "string" ? el(id) : id; if (e) e[prop] = v; }
+  function classe(e, nome, sim, chave) { const k = chave + "." + nome; if (cache[k] === sim) return; cache[k] = sim; e.classList.toggle(nome, sim); }
+  function hud() {
+    if (!B) return;
+    poe("hudRec", "textContent", fmt(Math.floor(B.recursos)));
+    const vivos = B.zumbis.length, falta = B.fila.length + vivos, k = B.total ? 1 - falta / B.total : 0;
+    const pw = Math.round(limitar(k, 0, 1) * 100); if (cache.onda !== pw) { cache.onda = pw; el("hudOnda").style.width = pw + "%"; }
+    poe("hudOndaTxt", "textContent", falta > 0 ? String(falta) : "");
+    classe(el("btnIniciar"), "escondido", B.estado !== "preparando", "ini");
+    classe(el("btnIniciar"), "chama", B.estado === "preparando" && B.esquadroes.length > 0, "ini");
+    poe("btnVel", "textContent", "x" + j.vel);
+    const custoF = Batalha.custoFabrica(), bf = el("btnFabrica");
+    classe(bf, "escondido", custoF === null, "fab"); if (custoF !== null) { poe("fabCusto", "textContent", String(custoF)); classe(bf, "cara", B.recursos < custoF, "fab"); }
+    const cs = el("cartas").children;
+    for (let i = 0; i < cs.length; i++) { const id = cs[i].dataset.id; classe(cs[i], "cara", B.recursos < CARTA[id].custo, "c" + i); classe(cs[i], "sel", j.sel === id, "c" + i); }
+    const ss = el("suportes").children;
+    for (let i = 0; i < ss.length; i++) {
+      const s = B.suportes[i], d = SUPORTE[s.id], pronto = Batalha.suportePronto(s), usado = d.porCamada && s.usadoCamada;
+      classe(ss[i], "pronto", pronto, "s" + i);
+      const h = B.estado !== "batalha" || usado ? 100 : Math.round(limitar(s.cd / d.recarga, 0, 1) * 100);
+      if (cache["sh" + i] !== h) { cache["sh" + i] = h; ss[i].querySelector(".recarga").style.height = h + "%"; }
+    }
+    // dica / aviso
+    let txt = "";
+    if (j.tAviso > 0) txt = j.aviso;
+    else if (Progresso.d.vitorias < 2 && j.vivo) {
+      if (B.estado === "preparando") txt = j.sel ? t("guia_vaga") : B.esquadroes.length ? t("guia_iniciar") : t("guia_carta");
+      else if (B.estado === "batalha" && j.sel) txt = t("guia_vaga");
+    }
+    poe("dica", "textContent", txt);
+  }
+  function aviso(txt) { j.aviso = txt; j.tAviso = 1.6; }
+
+  // ---------- ações ----------
+  function selecionar(id) {
+    j.sel = id && j.sel !== id ? id : null; j.selI = j.sel ? B.deck.indexOf(j.sel) : -1;
+    Cena.marcarVagas = j.sel ? CARTA[j.sel].lugar : null;
+    if (Cena.marcarVagas === "muro") Cena.marcarVagas = null;
+  }
+  function jogar(id, x, faixa) {
+    if (!B || !j.vivo) return false;
+    const r = Batalha.jogarCarta(id, x, faixa);
+    if (typeof r === "string") { if (r !== "estado") { aviso(t(r === "recurso" ? "sem_recurso" : "sem_vaga")); Som.tocar("erro"); } return false; }
+    if (B.recursos < CARTA[id].custo && j.sel === id) selecionar(null);
+    return true;
+  }
+  function acao(nome, origem) {
+    if (!B || !j.vivo) return;
+    if (nome === "carta") {
+      const id = origem.dataset.id, c = CARTA[id];
+      if (B.recursos < c.custo) { aviso(t("sem_recurso")); Som.tocar("erro"); return; }
+      if (c.lugar === "muro") { jogar(id); return; }
+      selecionar(id);
+    } else if (nome === "suporte") {
+      const i = +origem.dataset.i;
+      if (!Batalha.usarSuporte(i)) { Som.tocar("erro"); if (B.estado === "preparando") aviso(t("guia_iniciar")); }
+    } else if (nome === "iniciar") { if (B.estado === "preparando") { Batalha.comecar(); selecionar(null); Som.tocar("inicio"); Medidas.marco("batalha-1"); } }
+    else if (nome === "fabrica") { if (!Batalha.construirFabrica()) { aviso(t("sem_recurso")); Som.tocar("erro"); } }
+    else if (nome === "velocidade") { j.vel = j.vel === 1 ? 2 : 1; }
+  }
+  window.addEventListener("keydown", function(e) {
+    if (!B || !j.vivo || Telas.atual !== "jogo" || Entrada.bloqueado || e.repeat) return;
+    const c = e.code; let n = -1;
+    if (/^Digit\d$/.test(c)) n = +c.slice(5); else if (/^Numpad\d$/.test(c)) n = +c.slice(6);
+    if (n >= 0) { const b = el("cartas").children[n === 0 ? 9 : n - 1]; if (b) acao("carta", b); }
+    else if (c === "KeyQ" || c === "KeyE" || c === "KeyR") { const b = el("suportes").children["QER".indexOf(c.slice(3))]; if (b) acao("suporte", b); }
+    else if (c === "KeyF") acao("fabrica"); else if (c === "KeyV") acao("velocidade");
+  });
+
+  // ---------- entrada no campo (todo quadro) ----------
+  function quadro(dt) {
+    if (!B || !j.ativo) return;
+    const p = Entrada.ponteiro;
+    if (j.vivo) {
+      if (p.apertou) { j.pressionado = true; j.moveu = false; j.px0 = j.pxAnt = p.x; j.py0 = p.y; j.pego = j.sel ? null : Cena.esquadraoEm(p.x, p.y); j.arrastando = false; }
+      if (j.pressionado && p.baixo) {
+        if (Math.abs(p.x - j.px0) + Math.abs(p.y - j.py0) > 14) j.moveu = true;
+        if (j.pego) { if (j.moveu && !j.arrastando) { j.arrastando = true; Cena.marcarVagas = j.pego.lugar; } }
+        else if (j.moveu) Cena.rolar(j.pxAnt - p.x);
+        j.pxAnt = p.x;
+      } else if (j.pressionado) {
+        j.pressionado = false;
+        if (j.pego && j.arrastando) { const v = Cena.vagaPerto(j.pego.lugar, p.x, p.y); if (v && Batalha.mover(j.pego, v.x, v.faixa)) Som.tocar("carta"); Cena.marcarVagas = null; }
+        else if (!j.moveu) {
+          if (j.sel) { const v = Cena.vagaPerto(CARTA[j.sel].lugar, j.px0, j.py0); if (v) jogar(j.sel, v.x, v.faixa); else selecionar(null); }
+          else { const f = Cena.fabricaEm(j.px0, j.py0); if (f && !f.viva) acao("fabrica"); }
+        }
+        j.pego = null; j.arrastando = false;
+      }
+      const e = Entrada.eixo(); if (Math.abs(e.x) > 0.2 && !Entrada.bloqueado) Cena.rolar(e.x * 900 * dt);
+      if (Entrada.apertou("cima") || Entrada.apertou("baixo")) {
+        const n = B.deck.length, d = Entrada.apertou("baixo") ? 1 : -1; j.selI = ((j.selI < 0 ? (d > 0 ? -1 : 0) : j.selI) + d + n) % n;
+        const id = B.deck[j.selI]; j.sel = null; if (CARTA[id].lugar !== "muro") selecionar(id); else j.sel = id;
+      }
+      if (Entrada.apertou("confirmar")) { if (j.sel) jogar(j.sel); else if (B.estado === "preparando" && B.esquadroes.length) acao("iniciar"); }
+      if (Entrada.apertou("acao2")) { const i = B.suportes.findIndex(function(s) { return Batalha.suportePronto(s); }); if (i >= 0) Batalha.usarSuporte(i); else if (j.sel) selecionar(null); }
+    }
+    if (j.tAviso > 0) j.tAviso -= dt;
+    hud();
+  }
+
+  // ---------- relógio ----------
   function passo(dt) {
-    if (!j.vivo) return;
-    j.tempo += dt; j.recarga = Math.max(0, j.recarga - dt); j.impulso = Math.max(0, j.impulso - dt); j.invencivel = Math.max(0, j.invencivel - dt);
-    let e = Entrada.eixo(); const p = Entrada.ponteiro;
-    if (p.baixo && Math.hypot(e.x, e.y) < 0.1) {   // mouse/dedo segurando: vai até o ponteiro
-      const dx = p.x - j.x, dy = p.y - j.y, d = Math.hypot(dx, dy);
-      e = d > 8 ? { x: dx / Math.max(d, 60), y: dy / Math.max(d, 60) } : { x: 0, y: 0 };
-    }
-    if (Entrada.apertou("acao1") && j.recarga <= 0) { j.impulso = 0.18; j.recarga = 0.8; Som.tocar("confirmar"); }
-    const v = VEL * (j.impulso > 0 ? 2.6 : 1);
-    j.vx = lerp(j.vx, e.x * v, Math.min(1, dt * 14)); j.vy = lerp(j.vy, e.y * v, Math.min(1, dt * 14));
-    j.x = limitar(j.x + j.vx * dt, RAIO, Visor.largura - RAIO); j.y = limitar(j.y + j.vy * dt, RAIO, Visor.altura - RAIO);
-    for (let i = j.estrelas.length - 1; i >= 0; i--) {
-      const s = j.estrelas[i];
-      if (Math.hypot(s.x - j.x, s.y - j.y) < RAIO + 22) { j.estrelas.splice(i, 1); novaEstrela(); j.pontos++; Avisos.avisar("pontos", j.pontos); Som.tocar("moeda"); vibrar(8); }
-    }
-    j.proxInimigo -= dt;
-    if (j.proxInimigo <= 0) { novoInimigo(); j.proxInimigo = Math.max(0.45, 1.8 - j.tempo * 0.02); }
-    for (let i = j.inimigos.length - 1; i >= 0; i--) {
-      const m = j.inimigos[i]; m.x += m.vx * dt; m.y += m.vy * dt;
-      if (m.x < -80 || m.y < -80 || m.x > Visor.largura + 80 || m.y > Visor.altura + 80) { j.inimigos.splice(i, 1); continue; }
-      if (j.invencivel <= 0 && Math.hypot(m.x - j.x, m.y - j.y) < RAIO + m.r - 4) {
-        j.vivo = false; Som.tocar("fim"); vibrar(120);
-        const d = Save.dados; d.partidas++; if (j.pontos > d.recorde) d.recorde = j.pontos; Save.salvar();
-        Avisos.avisar("fimDeJogo", { pontos: j.pontos });
-        return;
+    if (!B || !j.ativo) return;
+    for (let k = 0; k < j.vel; k++) Batalha.passo(dt);
+    if (j.vivo && (B.estado === "vitoria" || B.estado === "derrota")) {
+      j.tFim += dt;
+      if (!j.avisou) { j.avisou = true; selecionar(null); Som.tocar(B.estado === "vitoria" ? "vitoria" : "derrota"); }
+      if (j.tFim > (B.estado === "vitoria" ? 2.4 : 1.8)) {
+        j.vivo = false;
+        const vit = B.estado === "vitoria", est = Batalha.estrelas(), res = vit ? Progresso.venceu(j.fase, est) : null;
+        Poki.medir("fase", "f" + j.fase, vit ? "complete" : "fail");
+        Avisos.avisar("fimBatalha", { vitoria: vit, estrelas: est, fase: j.fase, moedas: res ? res.moedas : 0, mortos: B.mortos, podeReviver: !vit && !j.reviveu });
       }
     }
   }
+  // continuar depois da derrota (anúncio premiado): o último muro volta e chega reforço
+  function reviver() {
+    if (!B || B.estado !== "derrota") return;
+    const m = B.muros[2]; m.vivo = true; m.vida = m.max * 0.7; B.camada = 2; B.estado = "batalha"; B.recursos += 1200;
+    B.suportes.forEach(function(s) { s.cd = 0; s.usadoCamada = false; });
+    B.zumbis.forEach(function(z) { if (z.x < m.x + 60 && !z.sub) z.x = m.x + 60 + Math.random() * 80; });
+    Object.assign(j, { vivo: true, reviveu: true, tFim: 0, avisou: false });
+  }
 
   function desenhar(g) {
-    const L = Visor.largura, A = Visor.altura;
-    g.fillStyle = "#1b1530"; g.fillRect(0, 0, L, A);
-    g.strokeStyle = "rgba(255,255,255,0.05)"; g.lineWidth = 2;
-    for (let x = 0; x < L; x += 80) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, A); g.stroke(); }
-    for (let y = 0; y < A; y += 80) { g.beginPath(); g.moveTo(0, y); g.lineTo(L, y); g.stroke(); }
-    const t = performance.now() / 1000;
-    j.estrelas.forEach(function(s) { g.fillStyle = "#ffcc33"; g.beginPath(); g.arc(s.x, s.y + Math.sin(t * 3 + s.fase) * 5, 16, 0, Math.PI * 2); g.fill(); });
-    j.inimigos.forEach(function(m) { g.fillStyle = "#ff4d5e"; g.beginPath(); g.arc(m.x, m.y, m.r, 0, Math.PI * 2); g.fill(); });
-    if (j.vivo || j.pontos || j.tempo) {
-      g.globalAlpha = j.invencivel > 0 && Math.floor(t * 10) % 2 ? 0.4 : 1;
-      g.fillStyle = j.impulso > 0 ? "#ffffff" : "#4da3ff"; g.beginPath(); g.arc(j.x, j.y, RAIO, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 1;
-    }
+    const L = Visor.largura, A = Visor.altura, painel = el("painel");
+    const hp = Telas.atual === "jogo" && painel ? painel.offsetHeight / Visor.escala : 0;
+    Cena.cam.area = { x: 0, y: 0, w: L, h: Math.max(200, A - hp) };
+    g.fillStyle = "#150e2a"; g.fillRect(0, 0, L, A);
+    Cena.desenhar(g, B, Math.min(0.05, relogio()));
   }
-  return { carregar: carregar, nova: nova, passo: passo, desenhar: desenhar, reviver: reviver,
-    get vivo() { return j.vivo; }, get pontos() { return j.pontos; }, get podeReviver() { return j.podeReviver; }, _estado: j };
+  let antes = 0;
+  function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return Telas.atual === "jogo" && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) : d * 0.0001; }
+
+  return { carregar: carregar, iniciarFase: iniciarFase, passo: passo, quadro: quadro, desenhar: desenhar, reviver: reviver, acao: acao, icone: icone,
+    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, jogar: jogar,
+    get vivo() { return j.vivo; }, get ativo() { return j.ativo; }, get fase() { return j.fase; }, get B() { return B; }, _estado: j };
 })();

@@ -48,18 +48,22 @@ const Batalha = (function() {
     for (let x = MUNDO.vagaInicio; x <= lim; x += MUNDO.vagaPasso) l.push(Math.round(x));
     return l;
   }
+  function entradaX() { const m = muroFrente(); return m.x + MUNDO.entrada[Math.min(MUNDO.entrada.length - 1, B.muros.indexOf(m) < 0 ? 0 : B.muros.indexOf(m))]; }
   function vagasFrente() { const m = muroFrente().x, l = []; for (let k = 0; k < 6; k++) l.push(m + 80 + k * 85); return l; }
-  function ocupada(x, lugar, exceto) { return B.esquadroes.some(function(e) { return e !== exceto && e.lugar === lugar && Math.abs(e.alvoX - x) < 10; }); }
+  // 2.5D: cada vaga tem 2 faixas de profundidade (0 = fundo, 1 = perto da tela): cabem 2 esquadrões no mesmo x
+  // (o soldado na frente do tanque). A faixa só muda o desenho e a lotação; o combate continua pelo x.
+  function ocupada(x, lugar, exceto, faixa) { return B.esquadroes.some(function(e) { return e !== exceto && e.lugar === lugar && (faixa === undefined || e.faixa === faixa) && Math.abs(e.alvoX - x) < 10; }); }
   function vagaLivre(lugar) {
-    // a mais à frente que estiver livre (perto do muro); na frente: a mais perto do muro
-    if (lugar === "frente") { const l = vagasFrente(); for (let i = 0; i < l.length; i++) if (!ocupada(l[i], "frente")) return l[i]; return null; }
-    const l = vagasAtras(); for (let i = l.length - 1; i >= 0; i--) if (!ocupada(l[i], "atras")) return l[i];
+    // a mais à frente que estiver livre (perto do muro); em cada x enche a faixa de perto e depois a do fundo
+    const l = lugar === "frente" ? vagasFrente() : vagasAtras().reverse();
+    for (let i = 0; i < l.length; i++) for (let f = 1; f >= 0; f--) if (!ocupada(l[i], lugar, null, f)) return { x: l[i], faixa: f };
     return null;
   }
+  function profundidade(faixa, k, veiculo) { return veiculo ? (faixa ? 7 : -8) : (faixa ? 3 : -12) + [1, 7, 4, 9][k % 4]; }
 
   // ---------- cartas ----------
   // devolve o esquadrão criado, ou um texto com o motivo ("recurso", "vaga", "estado")
-  function jogarCarta(id, xPedido) {
+  function jogarCarta(id, xPedido, faixaPedida) {
     if (!B || (B.estado !== "preparando" && B.estado !== "batalha")) return "estado";
     const c = CARTA[id]; if (!c) return "estado";
     if (B.recursos < c.custo) return "recurso";
@@ -68,13 +72,19 @@ const Batalha = (function() {
       const m = muroFrente(); m.vida = Math.min(m.max * 1.3, m.vida + c.arma.dano * fn);
       B.recursos -= c.custo; B.gastou += c.custo; B.cartasJogadas++; ev({ t: "reforco", x: m.x }); return { carta: c, reforco: true };
     }
-    let x = xPedido !== undefined && validaVaga(c.lugar, xPedido) && !ocupada(xPedido, c.lugar) ? xPedido : vagaLivre(c.lugar);
-    if (x === null || x === undefined) return "vaga";
+    let vaga = null;
+    if (xPedido !== undefined && xPedido !== null && validaVaga(c.lugar, xPedido)) {
+      const ordem = faixaPedida === 0 ? [0, 1] : [1, 0];
+      for (let i = 0; i < 2 && !vaga; i++) if (!ocupada(xPedido, c.lugar, null, ordem[i])) vaga = { x: xPedido, faixa: ordem[i] };
+    }
+    if (!vaga) vaga = vagaLivre(c.lugar);
+    if (!vaga) return "vaga";
+    const x = vaga.x;
     B.recursos -= c.custo; B.gastou += c.custo; B.cartasJogadas++;
-    const e = { uid: B.seq++, carta: c, id: id, nivel: nivel, lugar: c.lugar, tipo: c.tipo, x: x, alvoX: x, membros: [], virado: 1 };
+    const e = { uid: B.seq++, carta: c, id: id, nivel: nivel, lugar: c.lugar, tipo: c.tipo, x: x, alvoX: x, faixa: vaga.faixa, membros: [], virado: 1 };
     const n = c.membros;
     for (let k = 0; k < n; k++) {
-      const m = { dx: c.tipo === "veiculo" ? 0 : (k - (n - 1) / 2) * (c.arma.tipo === "mina" ? 95 : 22), p: c.tipo === "veiculo" ? 2 : [-8, 6, -2, 9][k % 4],
+      const m = { dx: c.tipo === "veiculo" ? 0 : (k - (n - 1) / 2) * (c.arma.tipo === "mina" ? 95 : 22), p: profundidade(vaga.faixa, k, c.tipo === "veiculo"),
         vida: c.vida * fn, max: c.vida * fn, cd: rnd(0, 0.5), pente: c.arma.pente || 0, recarga: 0, calor: 0, quente: 0, anima: 0, recuo: 0, mira: 0, vivo: true, abaixa: 0, comemora: 0, k: k };
       e.membros.push(m);
     }
@@ -87,13 +97,15 @@ const Batalha = (function() {
     return l.some(function(v) { return Math.abs(v - x) < 1; });
   }
   // arrastar um esquadrão para outra vaga (troca de lugar se ocupada)
-  function mover(e, x) {
+  function mover(e, x, faixa) {
     if (!e || !validaVaga(e.lugar, x)) return false;
-    const outro = B.esquadroes.filter(function(o) { return o !== e && o.lugar === e.lugar && Math.abs(o.alvoX - x) < 10; })[0];
-    if (outro) outro.alvoX = e.alvoX;
-    e.alvoX = x;
+    if (faixa === undefined) faixa = !ocupada(x, e.lugar, e, e.faixa) ? e.faixa : !ocupada(x, e.lugar, e, 1 - e.faixa) ? 1 - e.faixa : e.faixa;
+    const outro = B.esquadroes.filter(function(o) { return o !== e && o.lugar === e.lugar && o.faixa === faixa && Math.abs(o.alvoX - x) < 10; })[0];
+    if (outro) { outro.alvoX = e.alvoX; mudaFaixa(outro, e.faixa); }
+    e.alvoX = x; mudaFaixa(e, faixa);
     return true;
   }
+  function mudaFaixa(e, faixa) { e.faixa = faixa; e.membros.forEach(function(m) { m.p = profundidade(faixa, m.k, e.tipo === "veiculo"); }); }
   // fábrica nova no subsolo
   function custoFabrica() { const n = B.fabricas.filter(function(f) { return f.viva; }).length; return n >= B.fabricas.length ? null : MUNDO.custoFabrica[Math.min(n, MUNDO.custoFabrica.length - 1)] || 1000; }
   function construirFabrica() {
@@ -128,7 +140,7 @@ const Batalha = (function() {
   // ---------- zumbis ----------
   function criarZumbi(id, x, y, voo) {
     const d = ZUMBI[id], chefe = d.comp === "chefe", forca = B.fase.forca * (chefe ? 0.7 : 1);   // chefe já é forte: cresce menos
-    const z = { uid: B.seq++, id: id, d: d, x: x, y: d.comp === "escavador" ? ESC_Y : 0, p: rnd(-12, 12), vida: d.vida * forca, max: d.vida * forca,
+    const z = { uid: B.seq++, id: id, d: d, x: x, y: d.comp === "escavador" ? ESC_Y : 0, p: rnd(-13, 13), vida: d.vida * forca, max: d.vida * forca,
       vivo: true, sub: d.comp === "escavador", cd: rnd(0.2, 1), anima: rnd(0, 6), queima: 0, buff: 0, lento: 0, poder: rnd(4, 8), chefe: chefe,
       voando: false, vx: 0, vy: 0, giro: 0, girov: 0, batendo: false, pisca: 0 };
     if (voo) { z.voando = true; z.x = voo.x; z.y = voo.y; z.vx = voo.vx; z.vy = voo.vy; z.girov = voo.girov || 0; }
@@ -202,8 +214,8 @@ const Batalha = (function() {
     // quem ficou na frente do novo muro recua para trás dele
     const frente = muroFrente().x;
     B.esquadroes.forEach(function(e) {
-      if (e.lugar === "atras" && e.alvoX > frente - 50) { const v = vagaLivre("atras"); e.alvoX = v !== null ? v : frente - 60 - Math.random() * 60; e.recuando = true; }
-      if (e.lugar === "frente" && e.tipo === "veiculo") { const v = vagaLivre("frente"); if (v !== null) e.alvoX = v; }
+      if (e.lugar === "atras" && e.alvoX > frente - 50) { const v = vagaLivre("atras"); if (v) { e.alvoX = v.x; mudaFaixa(e, v.faixa); } else e.alvoX = frente - 60 - Math.random() * 60; e.recuando = true; }
+      if (e.lugar === "frente" && e.tipo === "veiculo") { const v = vagaLivre("frente"); if (v) { e.alvoX = v.x; mudaFaixa(e, v.faixa); } }
     });
     fala(null, "fala_recua");
   }
@@ -428,7 +440,7 @@ const Batalha = (function() {
     // zumbis novos (sem campo vazio: se todo mundo morreu e a próxima onda demora, ela vem antes)
     const vivos = B.zumbis.some(function(z) { return z.vivo; });
     if (!vivos && B.fila.length && B.fila[0].t - B.tBatalha > 4) { const adianta = B.fila[0].t - B.tBatalha - 4; B.fila.forEach(function(f) { f.t -= adianta; }); }
-    while (B.fila.length && B.fila[0].t <= B.tBatalha) { const f = B.fila.shift(); criarZumbi(f.id, MUNDO.comprimento + rnd(0, 90), 0); }
+    while (B.fila.length && B.fila[0].t <= B.tBatalha) { const f = B.fila.shift(); criarZumbi(f.id, Math.min(MUNDO.comprimento, entradaX()) + rnd(0, 90), 0); }
     B.zumbis.forEach(function(z) { if (z.vivo) passoZumbi(z, dt); });
     B.zumbis = B.zumbis.filter(function(z) { return z.vivo; });
     passoVoos(dt); passoAereos(dt);
@@ -441,6 +453,6 @@ const Batalha = (function() {
 
   return { iniciar: iniciar, comecar: comecar, passo: passo, jogarCarta: jogarCarta, mover: mover, usarSuporte: usarSuporte,
     construirFabrica: construirFabrica, custoFabrica: custoFabrica, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
-    vagasAtras: vagasAtras, vagasFrente: vagasFrente, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
+    vagasAtras: vagasAtras, vagasFrente: vagasFrente, ocupada: ocupada, vagaLivre: vagaLivre, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
     get B() { return B; }, FAB_Y: FAB_Y, ESC_Y: ESC_Y };
 })();

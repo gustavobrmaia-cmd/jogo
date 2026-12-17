@@ -46,9 +46,9 @@ const Telas = (function() {
 
   // navegação por teclado/controle (chamado a cada quadro pelo main.js)
   function passo() {
-    const def = telas[atual]; if (!def) return;
+    const def = telas[atual], era = atual; if (!def) return;
     if (def.passo) def.passo();
-    if (atual === "jogo" || Entrada.bloqueado) return;
+    if (atual !== era || atual === "jogo" || Entrada.bloqueado) return;   // a tela trocou neste quadro: a mesma tecla não vale de novo na tela nova
     const lista = focaveis(); if (!lista.length) return;
     let i = lista.indexOf(document.activeElement);
     const foco = lista[i], ajusta = foco && (foco.tagName === "SELECT" || foco.type === "range");

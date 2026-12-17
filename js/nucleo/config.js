@@ -4,7 +4,7 @@
 // CONFIGURAÇÃO GERAL DO JOGO (o que muda de um jogo para outro fica aqui)
 // =========================
 const CONFIG = {
-  nome: "base",                // usado na chave do save; troque para cada jogo novo
+  nome: "muralha",                // usado na chave do save; troque para cada jogo novo
   versaoSave: 1,               // suba quando mudar o formato do save (save.js migrar() converte o antigo)
   usarPoki: true,              // SDK do Poki (anúncios, gameplayStart/Stop, Game Events). Sem SDK tudo funciona igual
   debugEventos: false,         // true: mostra no console cada evento mandado ao Poki

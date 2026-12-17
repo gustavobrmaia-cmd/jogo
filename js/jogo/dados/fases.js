@@ -12,12 +12,13 @@ const MUNDO = {
   vidaMuro: [1300, 1600, 1900],
   vagaInicio: 270,            // primeira vaga atrás (perto da base)
   vagaPasso: 74,              // distância entre vagas
-  fabricasX: [150, 360, 570, 780],   // vagas de fábrica no subsolo
+  fabricasX: [1290, 1140, 990, 840], // vagas de fábrica no subsolo (a 1ª fica logo atrás do 1º muro: aparece na tela)
   custoFabrica: [0, 450, 700, 1000], // a 1ª já vem pronta
   rendaFabrica: 6,            // recurso por segundo por fábrica
   bonusCamada: 1500,          // quando um muro cai
   bonusFabricaCamada: 200,    // + isto por fábrica viva quando um muro cai
   recursoInicial: 1500,
+  entrada: [640, 900, 1150],  // os zumbis entram a esta distância do muro da frente (1º muro: logo fora da tela; depois, mais fôlego)
   premioZumbi: 0.5            // recurso por zumbi derrubado = premio do zumbi x isto
 };
 const FASES = [
@@ -66,7 +67,7 @@ const FASES = [
     { pausa: 14, grupos: [["z_pedra", 1, 1], ["z_choque", 8, 2.2], ["z_acido", 6, 3]] },
     { pausa: 15, grupos: [["z_mergulhador", 5, 4], ["z_lenhador", 4, 5], ["z_minerador", 6, 3.5], ["z_gritador", 3, 6]] },
     { pausa: 16, grupos: [["z_pedra", 2, 12], ["z_gigante", 2, 12], ["z_atleta", 16, 1], ["z_barril", 4, 5], ["z_banshee", 4, 5]] }] },
-  { forca: 3.2, muro: 1.4, moedas: 450, ondas: [
+  { forca: 2.75, muro: 1.4, moedas: 450, ondas: [
     { pausa: 6, grupos: [["z_soldado", 10, 1.8], ["z_cavaleiro", 4, 4], ["z_lobo", 8, 1.6]] },
     { pausa: 14, grupos: [["z_lutador", 5, 4], ["z_choque", 8, 2], ["z_acido", 6, 3], ["z_minerador", 5, 4]] },
     { pausa: 15, grupos: [["z_pedra", 2, 10], ["z_mergulhador", 6, 3], ["z_banshee", 4, 5], ["z_barril", 5, 4], ["z_carteiro", 14, 1.2]] },

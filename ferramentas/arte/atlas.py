@@ -32,8 +32,8 @@ def tudo():
     for tp in (1, 2, 3):
         for d in (0, 1, 2): poeT('muro%d_%d' % (tp, d), M.muro(tp, d))
         poeT('entulho%d' % tp, M.entulho(tp))
-    for i in range(8): poeT('fab_%d' % i, M.fabrica(i / 8.0))
-    poeT('fab_q', M.fabrica(0, True))
+    for i in range(8): poeT('fab_%d' % i, M.fabrica(i / 8.0, k=1))
+    poeT('fab_q', M.fabrica(0, True, k=1))
     for i in (0, 1): poeT('heli_%d' % i, M.helicoptero(i))
     for nome, fn in (('bombardeiro', M.bombardeiro), ('bomba', M.bomba), ('obus', M.obus), ('missil', M.missil), ('foguete', M.foguete), ('granada', M.granada), ('cuspe', M.cuspe), ('poca', M.poca), ('buraco', M.buraco)): poeT(nome, fn(), luz=nome in ('bombardeiro',))
     poeT('caixa_p', M.caixa_sup(True)); poeT('caixa', M.caixa_sup(False))
@@ -60,5 +60,5 @@ if __name__ == "__main__":
         q = f.quantize(256, method=2, dither=Image.NONE) if '--cores' in sys.argv else f; q.save(p, optimize=True); arqs.append("img/atlas%d.png" % i); print(p, f.size, os.path.getsize(p) // 1024, "KB")
     _, cones = CE.gerar(os.path.join(RAIZ, "img", "cena"))
     js = "\"use strict\";\n// GERADO por ferramentas/arte/atlas.py — não editar à mão.\n// q[nome] = [folha, x, y, largura, altura, âncoraX, âncoraY] (âncora = pé do desenho)\n"
-    js += "const ATLAS = {\n  folhas: %s,\n  cena: { ch: %d, rua: %d, vh: %d, postes: %s },\n  q: %s\n};\n" % (json.dumps(arqs), CE.CH, CE.RUA, CE.VH, json.dumps([[int(a), int(b)] for a, b in cones]), json.dumps(idx, separators=(',', ':')))
+    js += "const ATLAS = {\n  folhas: %s,\n  cena: { ceu: %d, rua: %d, sub: %d, piso: %d, postes: %s },\n  q: %s\n};\n" % (json.dumps(arqs), CE.CH + 2, CE.RUA, CE.SUBH, CE.RUA + CE.SUBH - 12, json.dumps([[int(a), int(b)] for a, b in cones]), json.dumps(idx, separators=(',', ':')))
     open(os.path.join(RAIZ, "js", "jogo", "arte", "atlas.js"), "w", encoding="utf8").write(js); print(len(idx), "quadros;", "atlas.js", len(js) // 1024, "KB")

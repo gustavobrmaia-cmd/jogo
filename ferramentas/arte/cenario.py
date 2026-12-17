@@ -6,6 +6,7 @@ from maquinas import TIJ, ACO, MAD, AMA
 CH = 238            # linha onde começa a calçada
 VH = 360            # altura da vista
 RUA = 56            # calçada + asfalto (faixa de profundidade do 2.5D)
+SUBH = 128          # subsolo: terra + galeria das fábricas + lodo
 ESC = hexa('#150e2a')
 B4 = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + .5) / 16
 def veu(C, m, c, t):  # mistura cor: onde já tem tinta mistura; onde está vazio vira tinta meio transparente
@@ -18,18 +19,18 @@ def brilho(im, raio=5, forca=.5):
     mx = h[:, :, :3].max(2, keepdims=True); h[:, :, :3] = np.where(mx > 0, h[:, :, :3] * 255.0 / np.maximum(mx, 1), 0)
     out = im.copy(); out.alpha_composite(Image.fromarray(h.astype(np.uint8), "RGBA")); o = np.array(out); o[em] = a[em]; return Image.fromarray(o, "RGBA")
 
-def ceu(W=800):
+def ceu(W=1120):
     C = Tela(W, CH + 2); rnd = random.Random(11); lim = B4[C.Y % 4, C.X % 4]; C.a[:, :, 3] = 255
     fx = [(0, '#2a1a66'), (40, '#4a2488'), (82, '#8a2c96'), (124, '#d63c86'), (164, '#ff6a5a'), (202, '#ff9a48'), (CH + 2, '#ffd870')]
     for (y0, c0), (y1, c1) in zip(fx, fx[1:]):
         r = (C.Y >= y0) & (C.Y < y1); t = np.round((C.Y - y0) / (y1 - y0) * 8) / 8; C.a[r & (t <= lim), :3] = hexa(c0); C.a[r & (t > lim), :3] = hexa(c1)
-    for _ in range(140):
+    for _ in range(W * 140 // 800):
         x, y = rnd.randint(0, W - 1), rnd.randint(0, 92); C.px(x, y, hexa(rnd.choice(('#d8c8ff', '#8a7ac8', '#ffffff', '#6a5aa8'))))
         if rnd.random() < .08: C.px(x - 1, y, hexa('#8a7ac8'), 3, 1); C.px(x, y - 1, hexa('#8a7ac8'), 1, 3); C.px(x, y, hexa('#ffffff'))
     sx, sy = W * .5, 196
     C.cor(C.elipse(sx, sy, 84, 84), hexa('#ffb866')); C.cor(C.elipse(sx, sy, 78, 78), hexa('#ffdf8a')); C.cor(C.elipse(sx, sy, 68, 68), hexa('#fff3c0'))
     for i, y in enumerate(range(int(sy) - 20, int(sy) + 60, 10)): C.cor(C.elipse(sx, sy, 84, 84) & (C.Y >= y) & (C.Y < y + 1 + i // 2), hexa('#ff8548'))
-    for x, y, rx in ((120, 116, 84), (330, 90, 62), (450, 146, 96), (50, 162, 60), (600, 110, 54), (250, 156, 50), (560, 60, 40), (180, 50, 46), (720, 136, 70), (760, 76, 44)):
+    for x, y, rx in ((120, 116, 84), (330, 90, 62), (450, 146, 96), (50, 162, 60), (600, 110, 54), (250, 156, 50), (560, 60, 40), (180, 50, 46), (720, 136, 70), (760, 76, 44), (870, 112, 76), (950, 58, 48), (1020, 152, 84), (1085, 94, 52)):
         m = C.elipse(x, y, rx, 4) | C.elipse(x + rx * .3, y - 4, rx * .5, 3.4) | C.elipse(x - rx * .4, y + 3, rx * .4, 2.4)
         C.cor(m, hexa('#6a2470')); C.cor(C.faixa(m, 0, 1, 2), hexa('#c8456a')); C.cor(C.faixa(m, 0, 1, 1), hexa('#ff8a5c')); C.cor(C.faixa(m, 0, -1, 1), hexa('#4a1c62'))
     for bx_, by_ in ((90, 70), (104, 76), (300, 40), (410, 100), (690, 58)): C.px(bx_, by_, hexa('#1c1034'), 2, 1); C.px(bx_ - 2, by_ - 1, hexa('#1c1034'), 2, 1); C.px(bx_ + 2, by_ - 1, hexa('#1c1034'), 2, 1)
@@ -160,7 +161,7 @@ def perto(W=3000):
     return C2.img(), cones
 
 def chao(W=640):
-    H = VH - CH; C = Tela(W, H); rnd = random.Random(4); C.a[:, :, 3] = 255; S = RUA; T2 = 2 * pi / W
+    H = RUA + SUBH; C = Tela(W, H); rnd = random.Random(4); C.a[:, :, 3] = 255; S = RUA; T2 = 2 * pi / W
     # calçada e asfalto
     C.cor(C.Y >= 0, hexa('#5a4488')); C.cor(C.Y == 0, hexa('#ff9d72')); C.cor(C.Y == 1, hexa('#a85a7a')); C.cor(C.Y == 2, hexa('#55386a'))
     C.cor((C.Y >= 3) & (C.Y < 8) & (C.X % 16 == 0), hexa('#2b2045')); C.cor(C.Y == 8, hexa('#241a3c')); C.cor(C.Y == 9, hexa('#7a5a9a'))
@@ -177,30 +178,37 @@ def chao(W=640):
         m = C.elipse(x, y, rx, 2.8) | C.elipse(x + rx * .5, y + 1, rx * .5, 2); C.cor(m, hexa('#7a60b4')); C.cor(C.faixa(m, 0, 1, 1), hexa('#241a3c')); C.cor(C.faixa(m, 0, -1, 1) & (C.X % 3 == 0), hexa('#c8a0e0'))
     for _ in range(34):
         x, y = rnd.randint(0, W - 6), rnd.randint(11, S - 3); w = rnd.randint(2, 5); C.px(x, y, hexa('#1c1432'), w, 2); C.px(x, y, hexa('#6a4a7a'), w, 1)
-    # subsolo: terra, galeria de tijolo, cano e lodo
-    C.cor(C.Y >= S, hexa('#120b22')); C.cor(C.Y >= S + 3, hexa('#5a3a5a')); C.xad((C.Y >= S + 3) & (C.Y < S + 8), hexa('#74506a')); C.cor(C.Y >= S + 8 + np.round(1.6 * np.sin(C.X * T2 * 8)), hexa('#4e3252'))
-    C.cor(C.Y >= S + 16 + np.round(2 * np.sin(C.X * T2 * 6)), hexa('#42294a'))
-    for _ in range(30):
-        x, y = rnd.randint(6, W - 8), rnd.randint(S + 9, S + 20); r = rnd.randint(2, 4); P(C, C.elipse(x, y, r * 1.4, r), rampa(['#1a1228', '#2e2240', '#4a3a60', '#6f5c88', '#9a88b0']), esf=(x + r * .5, y - r * .7, r * 1.4))
-    for x in range(20, W, 80):
-        for k in range(3): C.cor(C.linha(x + k * 9, S + 3, x + k * 9 + rnd.randint(-5, 5), S + rnd.randint(9, 18)), hexa('#4a2c3a'))
-    T0 = S + 23; tun = C.Y >= T0; C.cor(tun, hexa('#5c3a70')); C.cor(tun & ((C.Y - T0) % 5 == 0), hexa('#2e1c48'))
-    for row in range(10):
-        for bx_ in range(-10 + (5 if row % 2 else 0), W, 10):
-            C.px(bx_, T0 + row * 5 + 1, hexa('#2e1c48'), 1, 4)
-            if rnd.random() < .2 and 0 <= bx_ < W - 10: C.px(bx_ + 1, T0 + row * 5 + 1, hexa(rnd.choice(('#6e4884', '#4a2c60', '#7a4c80'))), 9, 4)
-    C.cor((C.Y >= T0) & (C.Y < T0 + 3), hexa('#1c1230')); C.cor(C.Y == T0 + 3, hexa('#6a4a7a'))
-    vao = (C.Y >= T0 + 8) & (C.Y < H - 8); C.cor(vao, hexa('#2a1a44')); C.xad((C.Y >= T0 + 6) & (C.Y < T0 + 10), hexa('#2a1a44'))
-    for x in range(40, W, 160): C.px(x, T0 + 3, hexa('#2a1a3a'), 10, H - T0); C.px(x, T0 + 3, hexa('#4a3058'), 2, H - T0); C.px(x + 2, T0 + 8, hexa('#1c1230'), 1, 24)
-    CN = rampa(['#0f2230', '#1c4450', '#2f6e74', '#4fa39a', '#8fd8c0']); cn = C.ret(0, T0 + 11, W, 8); P(C, cn, CN, nl=2, ns=3); C.cor(cn & (C.Y == T0 + 12), CN[4])
-    for x in range(30, W, 80): P(C, C.ret(x, T0 + 9, 6, 12, 1), CN, nl=2, ns=3); C.px(x + 2, T0 + 11, CN[4], 1, 1); C.px(x + 2, T0 + 18, CN[0], 1, 1)
-    for gx in (150, 470): P(C, C.ret(gx - 4, S + 1, 8, T0 - S + 10, 1), CN, nl=1, ns=2, luz=(1, 0)); C.px(gx - 5, T0 + 7, CN[1], 10, 3)
-    C.px(236, T0 + 17, CN[0], 6, 3); C.px(238, T0 + 20, GOSMA, 2, 6); C.px(239, T0 + 27, GOSMA, 1, 3)
-    lodo = C.Y >= H - 8; C.cor(lodo, hexa('#1f5a3a')); C.cor(C.Y == H - 8, GOSMA); C.cor((C.Y == H - 7) & ((C.X // 3 + C.X // 7) % 3 == 0), hexa('#d8ffe0')); C.xad((C.Y >= H - 6) & (C.Y < H - 3), hexa('#2f7a4a')); C.cor(C.elipse(239, H - 8, 8, 2), hexa('#d8ffe0'))
+    # subsolo: terra e uma galeria grande de tijolo (onde ficam as fábricas), cano, lâmpadas e lodo
+    C.cor(C.Y >= S, hexa('#120b22')); C.cor(C.Y >= S + 3, hexa('#5a3a5a')); C.xad((C.Y >= S + 3) & (C.Y < S + 7), hexa('#74506a')); C.cor(C.Y >= S + 8 + np.round(1.6 * np.sin(C.X * T2 * 8)), hexa('#4e3252'))
+    for _ in range(26):
+        x, y = rnd.randint(6, W - 8), rnd.randint(S + 7, S + 12); r = rnd.randint(2, 3); P(C, C.elipse(x, y, r * 1.4, r), rampa(['#1a1228', '#2e2240', '#4a3a60', '#6f5c88', '#9a88b0']), esf=(x + r * .5, y - r * .7, r * 1.4))
+    G0 = S + 15; G1 = H - 11; gal = (C.Y >= G0) & (C.Y < G1); C.cor(gal, hexa('#3c2858')); C.cor(gal & ((C.Y - G0) % 6 == 0), hexa('#241640'))
+    for row in range((G1 - G0) // 6 + 1):
+        for bx_ in range(-12 + (6 if row % 2 else 0), W, 12):
+            C.cor(gal & C.ret(bx_, G0 + row * 6 + 1, 1, 5), hexa('#241640'))
+            if rnd.random() < .22 and 0 <= bx_ < W - 12: C.cor(gal & C.ret(bx_ + 1, G0 + row * 6 + 1, 11, 5), hexa(rnd.choice(('#46306a', '#342050', '#4c3470', '#30204a'))))
+    C.xad(gal & (C.Y < G0 + 26), hexa('#241640')); C.cor(gal & (C.Y < G0 + 10) & ((C.X + C.Y) % 2 == 0), hexa('#1c1230'))
+    for x in range(0, W, 160):   # pilares
+        pl = C.ret(x + 2, G0, 12, G1 - G0, 0); C.cor(pl, hexa('#4a3466')); C.cor(pl & (C.X == x + 2), hexa('#241640')); C.cor(pl & (C.X == x + 13), hexa('#7a5a9a')); C.cor(pl & (C.X == x + 12), hexa('#5c4480'))
+        for yy in range(G0 + 8, G1, 12): C.cor(pl & (C.Y == yy), hexa('#342050'))
+        C.px(x, G0 + 6, hexa('#5c4480'), 16, 3); C.px(x, G1 - 5, hexa('#5c4480'), 16, 5); C.px(x, G1 - 5, hexa('#7a5a9a'), 16, 1)
+    vg = C.ret(0, G0, W, 6, 0); P(C, vg, ACO, nl=1, ns=2)
+    for x in range(4, W, 16): C.px(x, G0 + 2, ACO[0], 1, 1); C.px(x + 1, G0 + 2, ACO[4], 1, 1)
+    CN = rampa(['#0f2230', '#1c4450', '#2f6e74', '#4fa39a', '#8fd8c0']); cn = C.ret(0, G0 + 9, W, 6); P(C, cn, CN, nl=1, ns=2); C.cor(cn & (C.Y == G0 + 10), CN[4])
+    for x in range(30, W, 80): P(C, C.ret(x, G0 + 7, 5, 10, 1), CN, nl=1, ns=2); C.px(x + 2, G0 + 9, CN[4], 1, 1)
+    for gx in (150, 470): P(C, C.ret(gx - 4, S + 1, 8, G0 - S + 9, 1), CN, nl=1, ns=2, luz=(1, 0)); C.px(gx - 5, G0 + 6, CN[1], 10, 3)
+    C.px(236, G0 + 15, CN[0], 6, 2); C.px(238, G0 + 17, GOSMA, 2, 5); C.px(239, G0 + 24, GOSMA, 1, 3)
+    C.cor((C.Y >= G1 - 3) & (C.Y < G1), hexa('#6a5a8a')); C.cor(C.Y == G1 - 3, hexa('#a898c8')); C.cor((C.Y >= G1) & (C.Y < G1 + 3), hexa('#2a1c44')); C.cor((C.Y == G1 - 1) & (C.X % 24 == 0), hexa('#3c2858'))
+    for x in range(8, W, 32): C.px(x, G1 + 1, hexa('#4a3466'), 14, 1)
+    lodo = C.Y >= H - 8; C.cor(lodo, hexa('#1f5a3a')); C.cor(C.Y == H - 8, GOSMA); C.cor((C.Y == H - 7) & ((C.X // 3 + C.X // 7) % 3 == 0), hexa('#d8ffe0')); C.xad((C.Y >= H - 6) & (C.Y < H - 3), hexa('#2f7a4a'))
     for x in (80, 300, 420, 590): C.cor(C.elipse(x, H - 5, 4, 2), hexa('#3a9a5a')); C.px(x, H - 7, hexa('#d8ffe0'), 2, 1)
-    ossos = hexa('#cfc2d8'); C.px(456, S + 13, ossos, 9, 1); C.px(455, S + 12, ossos, 2, 3); C.px(464, S + 12, ossos, 2, 3)
-    C.px(336, T0 + 8, hexa('#4a3a50'), 7, 3); C.px(342, T0 + 7, hexa('#4a3a50'), 3, 3); C.px(344, T0 + 8, LED, 1, 1); C.cor(C.linha(336, T0 + 10, 330, T0 + 9), hexa('#8a6a7a'))
-    return brilho(C.img(), 4, .4)
+    C.px(336, G0 + 6, hexa('#6a5a70'), 7, 3); C.px(342, G0 + 5, hexa('#6a5a70'), 3, 3); C.px(344, G0 + 6, LED, 1, 1); C.cor(C.linha(336, G0 + 8, 330, G0 + 7), hexa('#8a6a7a'))
+    im = brilho(C.img(), 4, .4); C2 = Tela(W, H); C2.a = np.array(im)
+    for x in range(80, W, 160):   # lâmpadas penduradas com cone de luz
+        C2.px(x, G0 + 6, ESC, 1, 12); C2.px(x - 4, G0 + 18, ESC, 9, 3); C2.px(x - 3, G0 + 21, LAMP, 7, 2)
+        C2.a[C2.poli([(x - 4, G0 + 23), (x + 4, G0 + 23), (x + 50, G1 - 3), (x - 50, G1 - 3)]) & gal, :3] = (C2.a[C2.poli([(x - 4, G0 + 23), (x + 4, G0 + 23), (x + 50, G1 - 3), (x - 50, G1 - 3)]) & gal, :3] * .88 + np.array(hexa('#ffe9a0')) * .12).astype(np.uint8)
+        C2.a[C2.poli([(x - 3, G0 + 23), (x + 3, G0 + 23), (x + 24, G1 - 3), (x - 24, G1 - 3)]) & gal, :3] = (C2.a[C2.poli([(x - 3, G0 + 23), (x + 3, G0 + 23), (x + 24, G1 - 3), (x - 24, G1 - 3)]) & gal, :3] * .9 + np.array(hexa('#ffe9a0')) * .1).astype(np.uint8)
+    return brilho(C2.img(), 4, .35)
 
 def gerar(pasta):
     os.makedirs(pasta, exist_ok=True); r = {}
@@ -209,12 +217,12 @@ def gerar(pasta):
     for i in range(3): p.crop((i * 1000, 0, i * 1000 + 1000, p.height)).save(os.path.join(pasta, 'perto%d.png' % i), optimize=True)
     return r, cones
 def amostra(r, cam, W=640):
-    v = Image.new("RGBA", (W, VH), (0, 0, 0, 255)); v.alpha_composite(r['ceu'].crop((80, 0, 80 + W, CH + 2)))
-    for nome, par, base in (('longe', .15, CH), ('meio', .4, CH)):
+    T = VH - RUA - SUBH; v = Image.new("RGBA", (W, VH), (0, 0, 0, 255)); v.alpha_composite(r['ceu'].crop((240, CH + 2 - T, 240 + W, CH + 2)))
+    for nome, par in (('longe', .15), ('meio', .4)):
         im = r[nome]; off = int(cam * par) % im.width
-        for k in (-1, 0, 1): v.alpha_composite(im, (k * im.width - off + im.width if k * im.width - off + im.width < W and k * im.width - off + im.width > -im.width else -9999, base - im.height)) if -im.width < k * im.width - off + im.width < W else None
-    v.alpha_composite(r['perto'].crop((cam, 0, cam + W, r['perto'].height)), (0, CH - r['perto'].height)); off = cam % 640
-    for k in (0, 1): v.alpha_composite(r['chao'], (k * 640 - off, CH))
+        for k in (0, 1): v.alpha_composite(im, (k * im.width - off, T - im.height)) if k * im.width - off < W else None
+    v.alpha_composite(r['perto'].crop((cam, r['perto'].height - T, cam + W, r['perto'].height)), (0, 0)); off = cam % 640
+    for k in (0, 1): v.alpha_composite(r['chao'], (k * 640 - off, T))
     return v
 if __name__ == "__main__":
     r, cones = gerar(sys.argv[1])

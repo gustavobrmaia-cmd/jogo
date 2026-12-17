@@ -2,84 +2,122 @@
 
 // =========================
 // COMEÇO E LAÇO PRINCIPAL. Fluxo das telas e dos eventos do Poki (ordem pedida pela documentação):
-//   carregando -> gameLoadingFinished -> jogo (espera o 1º toque) -> gameplayStart
+//   carregando -> gameLoadingFinished -> batalha da fase atual (gameplayStart no 1º toque/tecla)
 //   pausa (botão, Esc/P, Start, aba escondida): gameplayStop -> [continuar] commercialBreak -> gameplayStart
-//   fim de jogo: gameplayStop -> [jogar de novo] commercialBreak -> gameplayStart
-//                              -> [continuar com vídeo] rewardedBreak -> gameplayStart (só se assistiu)
-//   menu: gameplayStop (o menu NÃO chama commercialBreak; só a volta para o jogo chama)
-// Nenhum anúncio na 1ª partida da sessão (lição dos jogos anteriores: não espantar quem acabou de chegar).
+//   fim da batalha: gameplayStop -> resultado -> caixa -> [próxima fase] commercialBreak -> gameplayStart
+//                                 derrota -> [continuar com vídeo] rewardedBreak -> gameplayStart (só se assistiu)
+//   mapa/deck: sem gameplay (o mapa NÃO chama commercialBreak; só a volta para a batalha chama)
+// Nenhum anúncio na 1ª batalha da sessão (lição dos jogos anteriores: não espantar quem acabou de chegar).
 // =========================
 (function() {
-  let rodando = false, esperandoInicio = false, acumulado = 0, antes = 0, partidasSessao = 0;
+  let rodando = false, esperandoInicio = false, acumulado = 0, antes = 0, batalhas = 0, ultimo = null, ganhouExtra = false;
+
+  function interagiu() { if (!esperandoInicio) return; esperandoInicio = false; Poki.jogando(true); Medidas.marco("partida-1"); }
+  function noJogo(nome) { return function(b) { interagiu(); Jogo.acao(nome, b); }; }
 
   // ---------- telas ----------
   Telas.registrar("carregando", {});
-  Telas.registrar("menu", { acoes: {
-    jogar: function() { Telas.ir("jogo", { novo: true }); },
-    config: function() { Telas.abrir("config"); }
-  } });
-  function dicaInicio() {
-    const d = Entrada.dispositivo;
-    el("dicaInicio").textContent = esperandoInicio ? t(d === "toque" ? "dica_toque" : d === "controle" ? "dica_controle" : d === "teclado" ? "dica_teclado" : "dica_mouse") : "";
-  }
-  Avisos.ao("dispositivo", function() { if (Telas.atual === "jogo") dicaInicio(); });
-  Avisos.ao("idioma", function() { dicaInicio(); el("hudPontos").textContent = Jogo.pontos; });
   Telas.registrar("jogo", {
     entrar: function(d) {
       if (d.voltou) d = { retomar: true };
-      if (d.novo) {
-        Jogo.nova(); partidasSessao++;
-        if (partidasSessao === 1) { rodando = false; esperandoInicio = true; dicaInicio(); return; }   // 1ª: sem anúncio, espera o toque
+      if (d.fase) {
+        Jogo.iniciarFase(d.fase); batalhas++;
+        if (batalhas === 1) { rodando = true; esperandoInicio = true; return; }   // 1ª: sem anúncio; gameplayStart no 1º toque
       }
       if (d.revive) { rodando = true; Poki.jogando(true); return; }   // voltou do anúncio premiado: sem intervalo comercial
-      rodando = false; esperandoInicio = false; dicaInicio();
+      rodando = false; esperandoInicio = false;
       Poki.voltarAoJogo().then(function() { if (Telas.atual === "jogo") rodando = true; else Poki.jogando(false); });
     },
-    sair: function() { rodando = false; esperandoInicio = false; dicaInicio(); },
+    sair: function() { rodando = false; esperandoInicio = false; },
     passo: function() {
-      if (esperandoInicio && (Entrada.ACOES.some(Entrada.apertou) || Entrada.ponteiro.apertou)) {
-        esperandoInicio = false; rodando = true; dicaInicio(); Poki.jogando(true); Medidas.marco("partida-1");
-      }
+      if (esperandoInicio && (Entrada.ACOES.some(Entrada.apertou) || Entrada.ponteiro.apertou)) interagiu();
       if (Entrada.apertou("pausa")) pausar();
     },
-    acoes: { pausar: function() { pausar(); } },
+    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), velocidade: noJogo("velocidade") },
     voltar: function() { pausar(); }
   });
   function pausar() {
-    if (Telas.atual !== "jogo" || !Jogo.vivo || Poki.anuncioAberto || (esperandoInicio && !rodando)) return;   // esperando o 1º toque: nada roda, nada a pausar
+    if (Telas.atual !== "jogo" || !Jogo.vivo || Poki.anuncioAberto) return;
     Poki.jogando(false); Telas.ir("pausa");
   }
   Telas.registrar("pausa", {
     acoes: {
       continuar: function() { Telas.ir("jogo", { retomar: true }); },
       config: function() { Telas.abrir("config"); },
-      menu: function() { Telas.ir("menu"); }
+      mapa: function() { Telas.ir("mapa"); }
     },
     passo: function() { if (Entrada.apertou("pausa") && !Entrada.apertou("voltar")) Telas.ir("jogo", { retomar: true }); },
     voltar: function() { Telas.ir("jogo", { retomar: true }); }
   });
-  Telas.registrar("fim", {
-    entrar: function(d) {
-      el("fimPontos").textContent = fmt(d.pontos || 0); el("fimRecorde").textContent = fmt(Save.dados.recorde);
-      // sem anúncio disponível (sem SDK ou com bloqueador) o botão premiado some: nada de mensagem nossa
-      el("t-fim").querySelector(".premiado").classList.toggle("escondido", !(Jogo.podeReviver && Poki.premiadoDisponivel()));
-    },
+  Telas.registrar("resultado", {
+    entrar: function(d) { if (d.voltou) return; ultimo = d; ganhouExtra = false; TelasJogo.resultado(d); },
     acoes: {
-      denovo: function() { Telas.ir("jogo", { novo: true }); },
+      caixa: function() { Telas.ir("caixa", { premios: Progresso.pegarCaixa() }); },
+      denovo: function() { Telas.ir("jogo", { fase: ultimo.fase }); },
       reviver: function(b) {
         if (b) b.disabled = true;
         Poki.premiado().then(function(assistiu) {
           if (b) b.disabled = false;
-          if (assistiu && Telas.atual === "fim") { Jogo.reviver(); Som.tocar("confirmar"); Telas.ir("jogo", { revive: true }); }
+          if (assistiu && Telas.atual === "resultado") { Jogo.reviver(); Som.tocar("confirmar"); Poki.medir("premiado", "reviver", "f" + ultimo.fase); Telas.ir("jogo", { revive: true }); }
         });
       },
-      menu: function() { Telas.ir("menu"); }
+      mapa: function() { if (ultimo && ultimo.vitoria) Progresso.pegarCaixa(); Telas.ir("mapa"); }
     },
-    voltar: function() { Telas.ir("menu"); }
+    voltar: function() { Telas.ir("mapa"); }
+  });
+  function proximaFase() { return ultimo && ultimo.vitoria && ultimo.fase < FASES.length ? ultimo.fase + 1 : 0; }
+  Telas.registrar("caixa", {
+    entrar: function(d) {
+      if (d.voltou) return;
+      this.comprada = !!d.comprada;
+      TelasJogo.caixa(d.premios, { comprada: d.comprada, proxima: proximaFase(), jaGanhou: ganhouExtra });
+      Poki.medir("caixa", d.comprada ? "comprada" : "vitoria", "aberta");
+    },
+    acoes: {
+      seguir: function() { const p = proximaFase(); if (this.comprada || !p) Telas.ir("mapa"); else Telas.ir("jogo", { fase: p }); },
+      maisUma: function(b) {
+        if (b) b.disabled = true;
+        Poki.premiado().then(function(assistiu) {
+          if (b) b.disabled = false;
+          if (assistiu && Telas.atual === "caixa") { ganhouExtra = true; Poki.medir("premiado", "caixa", "aberta"); TelasJogo.caixa(Progresso.abrirCaixa(), { proxima: proximaFase(), jaGanhou: true }); }
+        });
+      }
+    },
+    voltar: function() { Telas.ir("mapa"); }
+  });
+  Telas.registrar("mapa", {
+    entrar: function() { TelasJogo.mapa(); },
+    acoes: {
+      fase: function(b) { const n = +b.dataset.n; if (n <= Progresso.d.fase) Telas.ir("jogo", { fase: n }); },
+      deck: function() { Telas.abrir("deck"); },
+      config: function() { Telas.abrir("config"); },
+      comprar: function() { const p = Progresso.comprarCaixa(); if (!p) { Som.tocar("erro"); return; } ultimo = null; Telas.ir("caixa", { premios: p, comprada: true }); }
+    },
+    voltar: function() { Telas.ir("jogo", { fase: Math.min(Progresso.d.fase, FASES.length) }); }
+  });
+  Telas.registrar("deck", {
+    entrar: function() { TelasJogo.deck(); TelasJogo.infoDeck(); },
+    acoes: {
+      carta: function(b) {
+        const id = b.dataset.id;
+        if (!Progresso.tem(id)) { TelasJogo.infoDeck(t("c_" + id) + " · " + t("carta_trancada")); Som.tocar("erro"); return; }
+        if (!Progresso.alternarDeck(id)) Som.tocar("erro");
+        TelasJogo.deck(); TelasJogo.infoDeck(t("c_" + id) + " · " + t("nivel_n", Progresso.nivel(id)));
+      },
+      suporte: function(b) {
+        const id = b.dataset.id;
+        if (Progresso.d.sups.indexOf(id) < 0) { TelasJogo.infoDeck(t("s_" + id) + " · " + t("carta_trancada")); Som.tocar("erro"); return; }
+        if (!Progresso.alternarSuporte(id)) Som.tocar("erro");
+        TelasJogo.deck(); TelasJogo.infoDeck(t("s_" + id));
+      },
+      voltar: function() { Telas.voltar(); }
+    },
+    voltar: null
   });
   Telas.registrar("girar", {});
-  Avisos.ao("fimDeJogo", function(d) { rodando = false; Poki.jogando(false); Telas.ir("fim", d); });
-  Avisos.ao("pontos", function(n) { el("hudPontos").textContent = fmt(n); });
+  Avisos.ao("fimBatalha", function(d) { rodando = false; Poki.jogando(false); Telas.ir("resultado", d); });
+  Avisos.ao("progressoApagado", function() { Progresso.garantir(); batalhas = 0; Telas.ir("jogo", { fase: 1 }); });
+  Avisos.ao("idioma", function() { if (Jogo.ativo) el("hudFase").textContent = t("fase_n", Jogo.fase); if (Telas.atual === "mapa") TelasJogo.mapa(); });
   Avisos.ao("girar", function(sim) {
     if (sim) { pausar(); Telas.abrir("girar"); }
     else if (Telas.atual === "girar") Telas.voltar();
@@ -94,11 +132,13 @@
     Entrada.atualizar();
     if (!Poki.anuncioAberto) Telas.passo();
     if (rodando && Telas.atual === "jogo" && !Poki.anuncioAberto && !document.hidden) {
+      Jogo.quadro(dt);
       acumulado += dt; let n = 0;
-      while (acumulado >= CONFIG.passoFixo && n < 6) { Jogo.passo(CONFIG.passoFixo); acumulado -= CONFIG.passoFixo; if (n === 0) Entrada.consumir(); n++; }
+      while (acumulado >= CONFIG.passoFixo && n < 6) { Jogo.passo(CONFIG.passoFixo); acumulado -= CONFIG.passoFixo; n++; }
       if (n === 6) acumulado = 0;
       Medidas.passo(dt);
     } else acumulado = 0;
+    Entrada.consumir();
     Jogo.desenhar(Visor.comecar());
   }
 
@@ -111,7 +151,7 @@
     .then(function() {
       Save.config.idioma = IDIOMA; Save.salvarLogo(); traduzirDom();
       Poki.carregou(); Medidas.sessao();
-      Telas.ir(CONFIG.irDiretoParaJogo ? "jogo" : "menu", { novo: true });
+      Telas.ir("jogo", { fase: Math.min(Progresso.d.fase, FASES.length) });
       if (Visor.girar) { pausar(); Telas.abrir("girar"); }
     });
   requestAnimationFrame(laco);
