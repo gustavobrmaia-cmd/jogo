@@ -1,0 +1,76 @@
+"use strict";
+
+// =========================
+// FASES (mundo 1: Campo, 10 fases). Cada fase = ondas; cada onda = grupos [zumbi, quantos, segundos entre um e outro]
+// e "pausa" = segundos antes da onda começar (a 1ª conta a partir do Iniciar). Os grupos de uma onda saem juntos.
+// forca: multiplica a vida dos zumbis. muro: multiplica a vida dos 3 muros. moedas: prêmio da vitória (+ estrelas).
+// Ajustado com ferramentas/sim/fases.js (cada fase ~3 a 4 min, vencível com o deck da época).
+// =========================
+const MUNDO = {
+  comprimento: 3000,          // tamanho do campo (unidades lógicas)
+  muros: [1380, 1010, 640],   // x das camadas 1 (mais longe da base), 2 e 3
+  vidaMuro: [1300, 1600, 1900],
+  vagaInicio: 270,            // primeira vaga atrás (perto da base)
+  vagaPasso: 74,              // distância entre vagas
+  fabricasX: [150, 360, 570, 780],   // vagas de fábrica no subsolo
+  custoFabrica: [0, 450, 700, 1000], // a 1ª já vem pronta
+  rendaFabrica: 6,            // recurso por segundo por fábrica
+  bonusCamada: 1500,          // quando um muro cai
+  bonusFabricaCamada: 200,    // + isto por fábrica viva quando um muro cai
+  recursoInicial: 1500,
+  premioZumbi: 0.5            // recurso por zumbi derrubado = premio do zumbi x isto
+};
+const FASES = [
+  { forca: 1.0, muro: 1, moedas: 120, ondas: [
+    { pausa: 6, grupos: [["z_civil", 6, 3.2]] },
+    { pausa: 14, grupos: [["z_civil", 8, 2.2], ["z_fazendeiro", 3, 5]] },
+    { pausa: 16, grupos: [["z_civil", 10, 1.6], ["z_fazendeiro", 6, 2.8]] },
+    { pausa: 16, grupos: [["z_fazendeiro", 10, 1.5], ["z_corredor", 4, 4], ["z_civil", 8, 1.8]] }] },
+  { forca: 1.25, muro: 1, moedas: 150, ondas: [
+    { pausa: 6, grupos: [["z_civil", 8, 2.5], ["z_corredor", 3, 6]] },
+    { pausa: 14, grupos: [["z_fazendeiro", 8, 2], ["z_operario", 4, 4]] },
+    { pausa: 15, grupos: [["z_corredor", 8, 1.8], ["z_civil", 10, 1.5], ["z_operario", 5, 3]] },
+    { pausa: 18, grupos: [["b_acougueiro", 1, 1], ["z_civil", 12, 1.6], ["z_corredor", 6, 3]] }] },
+  { forca: 1.6, muro: 1.05, moedas: 180, ondas: [
+    { pausa: 6, grupos: [["z_civil", 8, 2], ["z_cao", 4, 3]] },
+    { pausa: 14, grupos: [["z_rastejante", 8, 2], ["z_cuspidor", 3, 5], ["z_fazendeiro", 6, 2.5]] },
+    { pausa: 15, grupos: [["z_toupeira", 3, 6], ["z_operario", 8, 2], ["z_cao", 6, 2]] },
+    { pausa: 16, grupos: [["z_cuspidor", 5, 3.5], ["z_corredor", 10, 1.6], ["z_rastejante", 10, 1.8], ["z_toupeira", 2, 8]] }] },
+  { forca: 1.9, muro: 1.1, moedas: 210, ondas: [
+    { pausa: 6, grupos: [["z_operario", 8, 2], ["z_porta", 3, 5]] },
+    { pausa: 14, grupos: [["z_bruto", 2, 8], ["z_civil", 12, 1.4], ["z_inchado", 2, 9]] },
+    { pausa: 15, grupos: [["z_cuspidor", 6, 3], ["z_porta", 5, 3], ["z_cao", 8, 1.6], ["z_toupeira", 3, 6]] },
+    { pausa: 18, grupos: [["b_rainha", 1, 1], ["z_bruto", 3, 7], ["z_corredor", 12, 1.4], ["z_inchado", 3, 6]] }] },
+  { forca: 2.2, muro: 1.15, moedas: 240, ondas: [
+    { pausa: 6, grupos: [["z_policial", 6, 2.4], ["z_atleta", 4, 3]] },
+    { pausa: 14, grupos: [["z_gritador", 2, 8], ["z_gosmento", 8, 2], ["z_corredor", 8, 1.6]] },
+    { pausa: 15, grupos: [["z_minerador", 3, 6], ["z_bruto", 3, 6], ["z_policial", 8, 1.8], ["z_cuspidor", 4, 4]] },
+    { pausa: 16, grupos: [["z_gritador", 3, 6], ["z_atleta", 10, 1.4], ["z_inchado", 3, 6], ["z_porta", 6, 2.6], ["z_gigante", 1, 1]] }] },
+  { forca: 2.3, muro: 1.2, moedas: 270, ondas: [
+    { pausa: 6, grupos: [["z_lenhador", 2, 6], ["z_policial", 8, 2], ["z_cao", 6, 2]] },
+    { pausa: 14, grupos: [["z_choque", 5, 3], ["z_acido", 4, 4], ["z_barril", 2, 8]] },
+    { pausa: 15, grupos: [["z_minerador", 4, 5], ["z_bruto", 4, 5], ["z_atleta", 10, 1.4], ["z_gritador", 2, 8]] },
+    { pausa: 18, grupos: [["b_tanque", 1, 1], ["z_choque", 6, 3], ["z_lenhador", 3, 6], ["z_corredor", 14, 1.2], ["z_barril", 3, 6]] }] },
+  { forca: 2.7, muro: 1.25, moedas: 300, ondas: [
+    { pausa: 6, grupos: [["z_bombeiro", 6, 2.5], ["z_lobo", 4, 3]] },
+    { pausa: 14, grupos: [["z_cavaleiro", 4, 4], ["z_banshee", 2, 8], ["z_acido", 5, 3]] },
+    { pausa: 15, grupos: [["z_gigante", 1, 1], ["z_lobo", 8, 1.6], ["z_minerador", 4, 5], ["z_bombeiro", 8, 2]] },
+    { pausa: 16, grupos: [["z_cavaleiro", 6, 3], ["z_banshee", 3, 6], ["z_inchado", 4, 5], ["z_choque", 6, 2.6], ["z_gigante", 2, 14]] }] },
+  { forca: 2.9, muro: 1.3, moedas: 340, ondas: [
+    { pausa: 6, grupos: [["z_soldado", 6, 2.4], ["z_carteiro", 6, 2]] },
+    { pausa: 14, grupos: [["z_lutador", 3, 6], ["z_mergulhador", 3, 6], ["z_acido", 5, 3]] },
+    { pausa: 15, grupos: [["z_minerador", 5, 4], ["z_soldado", 8, 2], ["z_banshee", 3, 6], ["z_barril", 3, 6]] },
+    { pausa: 18, grupos: [["b_necro", 1, 1], ["z_lutador", 4, 5], ["z_carteiro", 12, 1.3], ["z_mergulhador", 4, 5], ["z_gigante", 1, 1]] }] },
+  { forca: 3.0, muro: 1.35, moedas: 380, ondas: [
+    { pausa: 6, grupos: [["z_soldado", 8, 2], ["z_lobo", 8, 1.5]] },
+    { pausa: 14, grupos: [["z_pedra", 1, 1], ["z_choque", 8, 2.2], ["z_acido", 6, 3]] },
+    { pausa: 15, grupos: [["z_mergulhador", 5, 4], ["z_lenhador", 4, 5], ["z_minerador", 6, 3.5], ["z_gritador", 3, 6]] },
+    { pausa: 16, grupos: [["z_pedra", 2, 12], ["z_gigante", 2, 12], ["z_atleta", 16, 1], ["z_barril", 4, 5], ["z_banshee", 4, 5]] }] },
+  { forca: 3.2, muro: 1.4, moedas: 450, ondas: [
+    { pausa: 6, grupos: [["z_soldado", 10, 1.8], ["z_cavaleiro", 4, 4], ["z_lobo", 8, 1.6]] },
+    { pausa: 14, grupos: [["z_lutador", 5, 4], ["z_choque", 8, 2], ["z_acido", 6, 3], ["z_minerador", 5, 4]] },
+    { pausa: 15, grupos: [["z_pedra", 2, 10], ["z_mergulhador", 6, 3], ["z_banshee", 4, 5], ["z_barril", 5, 4], ["z_carteiro", 14, 1.2]] },
+    { pausa: 20, grupos: [["b_colosso", 1, 1], ["z_gigante", 3, 10], ["z_soldado", 14, 1.4], ["z_inchado", 5, 4], ["z_gritador", 4, 5]] }] }
+];
+FASES.forEach(function(f, i) { f.n = i + 1; f.chefe = f.ondas.some(function(o) { return o.grupos.some(function(g) { return /^b_/.test(g[0]); }); }); });
+function totalZumbis(f) { return f.ondas.reduce(function(s, o) { return s + o.grupos.reduce(function(a, g) { return a + g[1]; }, 0); }, 0); }
