@@ -1,5 +1,7 @@
 // Textos em it. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.it = {
+  jogar: "Gioca",
+  menu: "Menu",
   titulo: "Last Wall",
   iniciar: "Via!",
   fase_n: "Livello {0}",
@@ -8,7 +10,6 @@ TEXTOS.it = {
   guia_iniciar: "Pronto? Premi Via!",
   sem_recurso: "Minerale insufficiente",
   sem_vaga: "Nessun posto libero",
-  sair_mapa: "Esci alla mappa",
   mapa: "Mappa",
   deck: "Carte",
   suportes: "Supporti",

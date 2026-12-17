@@ -158,7 +158,7 @@ const Batalha = (function() {
   function matar(z) {
     z.vivo = false; B.mortos++;
     B.recursos += z.d.premio * MUNDO.premioZumbi;
-    ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe });
+    ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe, premio: Math.round(z.d.premio * MUNDO.premioZumbi) });
     if (z.d.comp === "explosivo") explodir(z.x, z.y, z.d.raio, 60, "zumbis");   // o inchado estoura e machuca os vizinhos
     if (z.chefe) fala(null, "fala_vitoria_chefe");
   }
@@ -355,7 +355,7 @@ const Batalha = (function() {
       if (a.tipo === "bala") {
         m.cd = 1 / a.cadencia * rnd(0.9, 1.1);
         dano(z, a.dano * fn, false);
-        ev({ t: "tiro", x: x0, p: m.p, x2: z.x, y2: -z.d.tam * 28, veiculo: e.tipo === "veiculo", id: e.id, forte: a.dano > 40 });
+        ev({ t: "tiro", x: x0, p: m.p, x2: z.x, p2: z.p, tam: z.d.tam, y2: -z.d.tam * 28, veiculo: e.tipo === "veiculo", id: e.id, forte: a.dano > 40 });
         if (a.calor) { m.calor += a.calor; if (m.calor >= 1) { m.quente = a.superaquece; ev({ t: "superaqueceu", x: x0 }); if (Math.random() < 0.6) fala(e, "fala_quente"); } }
       } else if (a.tipo === "foguete" || a.tipo === "canhao" || a.tipo === "granada") {
         m.cd = 1 / a.cadencia * rnd(0.9, 1.1);

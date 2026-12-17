@@ -1,5 +1,7 @@
 // Textos em id. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.id = {
+  jogar: "Main",
+  menu: "Menu",
   titulo: "Last Wall",
   iniciar: "Mulai!",
   fase_n: "Level {0}",
@@ -8,7 +10,6 @@ TEXTOS.id = {
   guia_iniciar: "Siap? Tekan Mulai!",
   sem_recurso: "Bijih kurang",
   sem_vaga: "Tidak ada tempat kosong",
-  sair_mapa: "Keluar ke peta",
   mapa: "Peta",
   deck: "Kartu",
   suportes: "Bantuan",

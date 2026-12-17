@@ -21,6 +21,22 @@
       </div>
     </section>
 
+    <section class="tela vazada" id="t-menu">
+      <div class="menuCx">
+        <h1 class="logo" data-t="titulo"></h1>
+        <button class="btn grande jogar" data-acao="jogar"><span data-t="jogar"></span><small id="menuFase"></small></button>
+        <div class="linha">
+          <button class="btn" data-acao="mapa" data-t="mapa"></button>
+          <button class="btn" data-acao="deck" data-t="deck"></button>
+          <button class="btn icone" data-acao="config" aria-label="settings"><i class="ico-config"></i></button>
+        </div>
+        <div class="linha">
+          <div class="chip"><i class="ico-moeda"></i><b id="menuMoedas">0</b></div>
+          <div class="chip"><i class="ico-estrela"></i><b id="menuEstrelas">0</b></div>
+        </div>
+      </div>
+    </section>
+
     <section class="tela vazada" id="t-jogo">
       <div id="hud">
         <div class="hudLado">
@@ -49,7 +65,7 @@
         <h2 data-t="pausado"></h2>
         <button class="btn grande" data-acao="continuar" data-t="continuar"></button>
         <button class="btn" data-acao="config" data-t="configuracoes"></button>
-        <button class="btn" data-acao="mapa" data-t="sair_mapa"></button>
+        <button class="btn" data-acao="menu" data-t="menu"></button>
       </div>
     </section>
 
@@ -67,7 +83,7 @@
           <button class="btn grande" data-acao="denovo" data-t="tentar_denovo"></button>
           <button class="btn grande premiado" data-acao="reviver"><i class="ico-video"></i><span data-t="continuar_video"></span></button>
         </div>
-        <button class="btn" data-acao="mapa" data-t="mapa"></button>
+        <button class="btn" data-acao="menu" data-t="menu"></button>
       </div>
     </section>
 
@@ -93,7 +109,7 @@
         <div class="linha">
           <button class="btn" data-acao="deck" data-t="deck"></button>
           <button class="btn" data-acao="comprar" id="mapaComprar"></button>
-          <button class="btn" data-acao="config" data-t="configuracoes"></button>
+          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
         </div>
       </div>
     </section>

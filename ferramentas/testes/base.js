@@ -89,18 +89,23 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("canvas cobre a tela inteira e a página não rola", tela.cobre && !tela.rola, JSON.stringify(tela));
     confere("unidades lógicas (lado menor = 720)", tela.ladoMenor === 720, tela.ladoMenor);
     confere(tipo === "toque" ? "aparelho de toque detectado" + (nome === "tablet" ? " (tablet)" : "") : "PC detectado (sem toque)", tipo === "toque" ? tela.toque && (nome !== "tablet" || tela.tablet) : !tela.toque);
-    const cabe = await pg.ev(() => { const fora = [...document.querySelectorAll("#hud .chip, #hud .btn, #painel .carta, #painel .sup, #btnIniciar")].filter((e) => { if (!e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; });
-      const cs = [...document.querySelectorAll("#painel .carta")].map((e) => e.getBoundingClientRect()); return { fora: fora.length, cartas: cs.length, menor: Math.round(Math.min.apply(null, cs.map((r) => Math.min(r.width, r.height)))), campo: Math.round(Cena.cam.area.h / Visor.altura * 100) }; });
-    confere("HUD e cartas cabem na tela; cartas com tamanho de dedo; campo com mais da metade da tela", cabe.fora === 0 && cabe.cartas === 6 && cabe.menor >= (tipo === "toque" ? 40 : 34) && cabe.campo >= 55, JSON.stringify(cabe));
     // ---- SDK: ordem no começo ----
     await espera(700);
     let log = await pg.log();
-    confere("init -> gameLoadingFinished e nada de gameplayStart antes do 1º toque", log[0] === "init" && log[1] === "gameLoadingFinished" && !log.includes("gameplayStart"), log.join(","));
-    confere("cai direto na fase 1, com a dica de escolher uma carta", (await B(pg, "B.estado")) === "preparando" && (await pg.ev(() => el("dica").textContent)).length > 0);
-    // ---- montar o exército: carta + lugar marcado ----
-    let c = await centro(pg, "#cartas .carta"); await toca(pg, tipo, c[0], c[1]);
+    confere("init -> gameLoadingFinished e nada de gameplayStart no menu", log[0] === "init" && log[1] === "gameLoadingFinished" && !log.includes("gameplayStart"), log.join(","));
+    const mn = await pg.ev(() => { const fora = [...document.querySelectorAll("#t-menu .logo, #t-menu .btn, #t-menu .chip")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; });
+      return { tela: Telas.atual, fora: fora.length, guarda: Batalha.B.esquadroes.length, fase: el("menuFase").textContent, fonte: document.fonts.check('700 20px "Jersey 15"') }; });
+    confere("abre no menu: logo e botões dentro da tela, muralha de guarda no fundo, fonte em pixel carregada", mn.tela === "menu" && mn.fora === 0 && mn.guarda === 3 && mn.fase.length > 0 && mn.fonte, JSON.stringify(mn));
+    let c = await centro(pg, "#t-menu .jogar"); await toca(pg, tipo, c[0], c[1]); await espera(250);
     log = await pg.log();
-    confere("1º toque/clique (numa carta) -> gameplayStart e carta escolhida", log[log.length - 1] === "gameplayStart" && (await pg.ev(() => Jogo._estado.sel)) === "fuzileiros", log.join(","));
+    confere("Jogar -> fase 1 sem anúncio, gameplayStart e a dica de escolher uma carta", (await telaAtual(pg)) === "jogo" && log.join(",") === "init,gameLoadingFinished,gameplayStart" && (await B(pg, "B.estado")) === "preparando" && (await B(pg, "B.esquadroes.length")) === 0 && (await pg.ev(() => el("dica").textContent)).length > 0, log.join(","));
+    const cabe = await pg.ev(() => { const fora = [...document.querySelectorAll("#hud .chip, #hud .btn, #painel .carta, #painel .sup, #btnIniciar")].filter((e) => { if (!e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; });
+      const cs = [...document.querySelectorAll("#painel .carta")].map((e) => e.getBoundingClientRect()); return { fora: fora.length, cartas: cs.length, menor: Math.round(Math.min.apply(null, cs.map((r) => Math.min(r.width, r.height)))), campo: Math.round(Cena.cam.area.h / Visor.altura * 100) }; });
+    confere("HUD e cartas cabem na tela; cartas com tamanho de dedo; campo com mais da metade da tela", cabe.fora === 0 && cabe.cartas === 6 && cabe.menor >= (tipo === "toque" ? 40 : 34) && cabe.campo >= 55, JSON.stringify(cabe));
+    // ---- montar o exército: carta + lugar marcado ----
+    c = await centro(pg, "#cartas .carta"); await toca(pg, tipo, c[0], c[1]);
+    log = await pg.log();
+    confere("toque numa carta escolhe a carta", log[log.length - 1] === "gameplayStart" && (await pg.ev(() => Jogo._estado.sel)) === "fuzileiros", log.join(","));
     let v = await vaga(pg); await toca(pg, tipo, v[0], v[1]);
     confere("toque no lugar marcado põe o esquadrão", (await B(pg, "B.esquadroes.length")) === 1 && (await B(pg, "B.recursos")) === 1300, await B(pg, "B.esquadroes.length + '/' + B.recursos"));
     await pg.ev(() => Jogo.acao("carta", el("cartas").children[0])); await espera(60);   // solta a carta
@@ -175,7 +180,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     log = await pg.log();
     confere("próxima fase: commercialBreak -> gameplayStart na fase 2", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 2, log.slice(-4).join(","));
     // ---- mapa e cartas ----
-    await pad(pg, 9); await pg.ev(() => Telas.acao("mapa")); await espera(150);
+    await pad(pg, 9); await pg.ev(() => Telas.acao("menu")); await espera(150);
+    confere("pausa -> menu (sem anúncio)", (await telaAtual(pg)) === "menu" && (await pg.log()).slice(-1)[0] === "gameplayStop");
+    await pg.ev(() => Telas.acao("mapa")); await espera(150);
     const mp = await pg.ev(() => ({ tela: Telas.atual, fases: el("mapaFases").children.length, abertas: el("mapaFases").querySelectorAll(".fase:not(.trancada)").length }));
     confere("mapa: 10 fases, 2 abertas", mp.tela === "mapa" && mp.fases === 10 && mp.abertas === 2, JSON.stringify(mp));
     await pg.ev(() => Telas.acao("deck")); await espera(150);
@@ -197,7 +204,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       for (const id of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) {
         await pg.ev((i) => trocarIdioma(i), id); await espera(60);
         await pg.ev(() => { TelasJogo.mapa(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); });
-        for (const tt of ["config", "pausa", "resultado", "caixa", "mapa", "deck", "jogo"]) {
+        for (const tt of ["menu", "config", "pausa", "resultado", "caixa", "mapa", "deck", "jogo"]) {
           const r = await pg.ev((tt) => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + tt));
             const faltando = [...document.querySelectorAll("#t-" + tt + " [data-t]")].filter((e) => e.textContent === e.dataset.t || !e.textContent).map((e) => e.dataset.t);
             const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
@@ -229,13 +236,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   // bloqueador de anúncio: joga normal, sem botão premiado, sem mensagem nossa
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { poki: { adblock: true } });
   await pg.mouse.click(640, 300); await espera(200);
-  await perder(pg); await esperaTela(pg, "resultado");
+  await pg.ev(() => Telas.acao("jogar")); await espera(250); await perder(pg); await esperaTela(pg, "resultado");
   confere("com bloqueador: jogo roda, derrota sem botão premiado", (await pg.ev(() => Telas.atual === "resultado" && el("t-resultado").querySelector(".premiado").classList.contains("escondido"))) && pg.erros.length === 0);
   await pg.context().close();
   // vídeo premiado não assistido até o fim: sem prêmio
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { poki: { premio: false } });
   await pg.mouse.click(640, 300); await espera(200);
-  await perder(pg); await esperaTela(pg, "resultado");
+  await pg.ev(() => Telas.acao("jogar")); await espera(250); await perder(pg); await esperaTela(pg, "resultado");
   await pg.ev(() => Telas.acao("reviver", el("t-resultado").querySelector(".premiado"))); await espera(1000);
   confere("anúncio premiado sem sucesso: não revive", await pg.ev(() => Telas.atual === "resultado" && !Jogo.vivo));
   await pg.context().close();

@@ -1,5 +1,7 @@
 // Textos em ru. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.ru = {
+  jogar: "Играть",
+  menu: "Меню",
   titulo: "Last Wall",
   iniciar: "Начать!",
   fase_n: "Уровень {0}",
@@ -8,7 +10,6 @@ TEXTOS.ru = {
   guia_iniciar: "Готов? Жми «Начать»!",
   sem_recurso: "Не хватает руды",
   sem_vaga: "Нет свободного места",
-  sair_mapa: "Выйти на карту",
   mapa: "Карта",
   deck: "Карты",
   suportes: "Поддержка",

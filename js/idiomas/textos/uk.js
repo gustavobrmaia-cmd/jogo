@@ -1,5 +1,7 @@
 // Textos em uk. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.uk = {
+  jogar: "Грати",
+  menu: "Меню",
   titulo: "Last Wall",
   iniciar: "Почати!",
   fase_n: "Рівень {0}",
@@ -8,7 +10,6 @@ TEXTOS.uk = {
   guia_iniciar: "Готовий? Тисни «Почати»!",
   sem_recurso: "Не вистачає руди",
   sem_vaga: "Немає вільного місця",
-  sair_mapa: "Вийти на карту",
   mapa: "Карта",
   deck: "Карти",
   suportes: "Підтримка",

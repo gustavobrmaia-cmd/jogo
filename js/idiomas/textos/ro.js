@@ -1,5 +1,7 @@
 // Textos em ro. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.ro = {
+  jogar: "Joacă",
+  menu: "Meniu",
   titulo: "Last Wall",
   iniciar: "Start!",
   fase_n: "Nivelul {0}",
@@ -8,7 +10,6 @@ TEXTOS.ro = {
   guia_iniciar: "Gata? Apasă Start!",
   sem_recurso: "Nu ai destul minereu",
   sem_vaga: "Niciun loc liber",
-  sair_mapa: "Ieși la hartă",
   mapa: "Hartă",
   deck: "Cărți",
   suportes: "Sprijin",

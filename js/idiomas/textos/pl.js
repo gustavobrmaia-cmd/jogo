@@ -1,5 +1,7 @@
 // Textos em pl. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.pl = {
+  jogar: "Graj",
+  menu: "Menu",
   titulo: "Last Wall",
   iniciar: "Start!",
   fase_n: "Poziom {0}",
@@ -8,7 +10,6 @@ TEXTOS.pl = {
   guia_iniciar: "Gotowy? Naciśnij Start!",
   sem_recurso: "Za mało rudy",
   sem_vaga: "Brak wolnego miejsca",
-  sair_mapa: "Wyjdź do mapy",
   mapa: "Mapa",
   deck: "Karty",
   suportes: "Wsparcie",

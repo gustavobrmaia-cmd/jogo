@@ -1,5 +1,7 @@
 // Textos em nl. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.nl = {
+  jogar: "Spelen",
+  menu: "Menu",
   titulo: "Last Wall",
   iniciar: "Start!",
   fase_n: "Level {0}",
@@ -8,7 +10,6 @@ TEXTOS.nl = {
   guia_iniciar: "Klaar? Druk op Start!",
   sem_recurso: "Te weinig erts",
   sem_vaga: "Geen plek vrij",
-  sair_mapa: "Naar de kaart",
   mapa: "Kaart",
   deck: "Kaarten",
   suportes: "Ondersteuning",

@@ -1,5 +1,7 @@
 // Textos em pt. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.pt = {
+  jogar: "Jogar",
+  menu: "Menu",
   titulo: "Última Muralha",
   iniciar: "Começar!",
   fase_n: "Fase {0}",
@@ -8,7 +10,6 @@ TEXTOS.pt = {
   guia_iniciar: "Pronto? Aperte Começar!",
   sem_recurso: "Falta minério",
   sem_vaga: "Sem lugar livre",
-  sair_mapa: "Sair para o mapa",
   mapa: "Mapa",
   deck: "Cartas",
   suportes: "Suportes",

@@ -14,7 +14,11 @@ const Jogo = (function() {
     pressionado: false, moveu: false, pego: null, arrastando: false, px0: 0, py0: 0, pxAnt: 0, selI: -1 };
   let B = null, cache = {};
 
-  function carregar(progresso) { Progresso.garantir(); return Cena.carregar(progresso); }
+  function carregar(progresso) {
+    Progresso.garantir();
+    const fonte = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('700 20px "Jersey 15"'), new Promise(function(ok) { setTimeout(ok, 2500); })]).catch(function() {}) : Promise.resolve();
+    return Promise.all([Cena.carregar(progresso), fonte]);
+  }
 
   // ---------- ícones (um quadro do atlas num <canvas>) ----------
   function quadroCarta(id) {
@@ -22,12 +26,15 @@ const Jogo = (function() {
     return c.tipo === "soldado" ? "s_" + id + "_m" : c.tipo === "veiculo" ? "v_" + id + "_0" : id === "torreta" ? "d_torreta_0" : "d_" + id;
   }
   function quadroSuporte(id) { return { artilharia: "obus", missil: "missil", helicoptero: "heli_0", bombardeio: "bombardeiro", suprimentos: "caixa_p" }[id]; }
-  function icone(nome) {
+  // retrato = só a parte de cima do boneco (cabeça, tronco e arma), para aparecer grande na carta
+  function icone(nome, retrato) {
     const f = ATLAS.q[nome], cv = document.createElement("canvas"); cv.className = "ico";
     if (!f || !Cena.IMG.folhas[f[0]]) return cv;
-    cv.width = f[3]; cv.height = f[4]; cv.getContext("2d").drawImage(Cena.IMG.folhas[f[0]], f[1], f[2], f[3], f[4], 0, 0, f[3], f[4]);
+    const h = retrato ? Math.round(f[4] * 0.56) : f[4], w = retrato ? Math.min(f[3], Math.round(h * 1.05)) : f[3], x0 = retrato ? Math.max(0, Math.min(f[3] - w, f[5] - Math.round(w * 0.42))) : 0;
+    cv.width = w; cv.height = h; cv.getContext("2d").drawImage(Cena.IMG.folhas[f[0]], f[1] + x0, f[2], w, h, 0, 0, w, h);
     return cv;
   }
+  function iconeCarta(id) { return icone(quadroCarta(id), CARTA[id].tipo === "soldado"); }
 
   // ---------- começo de uma fase ----------
   function iniciarFase(n) {
@@ -37,15 +44,23 @@ const Jogo = (function() {
     B = Batalha.iniciar(j.fase, s.deck, s.supDeck, Progresso.niveis());
     Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, pressionado: false, pego: null, arrastando: false, selI: -1 });
     Cena.limparEfeitos(); Cena.marcarVagas = null; Cena.cam.auto = true; Cena.olhar(Batalha.muroFrente().x, true);
+    Cena.cam.foco = null;
     montarHud();
-    Poki.medir("fase", "f" + j.fase, "start");
+    if (!vitrineOn) Poki.medir("fase", "f" + j.fase, "start");
+  }
+  // fundo do menu: a fase atual montada com um esquadrão de guarda (ninguém joga; é só a vista)
+  let vitrineOn = false;
+  function vitrine() {
+    vitrineOn = true; iniciarFase(Math.min(Progresso.d.fase, FASES.length)); vitrineOn = false;
+    ["fuzileiros", "metralhadora", "atiradores"].forEach(function(id) { if (B.deck.indexOf(id) >= 0) Batalha.jogarCarta(id); });
+    B.eventos.length = 0; j.vivo = false; Cena.cam.foco = Visor.empe ? 0.5 : 0.7;
   }
   function montarHud() {
     cache = {};
     const cs = el("cartas"); cs.textContent = "";
     B.deck.forEach(function(id, i) {
       const c = CARTA[id], b = document.createElement("button"); b.className = "carta " + c.tipo; b.dataset.acao = "carta"; b.dataset.id = id;
-      b.appendChild(icone(quadroCarta(id)));
+      b.appendChild(iconeCarta(id));
       const custo = document.createElement("span"); custo.className = "custo"; custo.textContent = c.custo; b.appendChild(custo);
       const tecla = document.createElement("span"); tecla.className = "tecla"; tecla.textContent = i < 9 ? i + 1 : 0; b.appendChild(tecla);
       const nv = Progresso.nivel(id); if (nv > 1) { const e = document.createElement("span"); e.className = "nivel"; e.textContent = nv; b.appendChild(e); }
@@ -195,9 +210,9 @@ const Jogo = (function() {
     Cena.desenhar(g, B, Math.min(0.05, relogio()));
   }
   let antes = 0;
-  function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return Telas.atual === "jogo" && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) : d * 0.0001; }
+  function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return (Telas.atual === "jogo" || Telas.atual === "menu") && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) : d * 0.0001; }
 
   return { carregar: carregar, iniciarFase: iniciarFase, passo: passo, quadro: quadro, desenhar: desenhar, reviver: reviver, acao: acao, icone: icone,
-    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, jogar: jogar,
+    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, vitrine: vitrine, jogar: jogar,
     get vivo() { return j.vivo; }, get ativo() { return j.ativo; }, get fase() { return j.fase; }, get B() { return B; }, _estado: j };
 })();

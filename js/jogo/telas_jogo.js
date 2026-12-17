@@ -29,14 +29,14 @@ const TelasJogo = (function() {
       c.style.animationDelay = (i * 0.18) + "s";
       if (p.tipo === "moedas") { c.appendChild(novo("i", "ico-moeda grande")); c.appendChild(novo("b", "", "+" + p.valor)); }
       else {
-        c.appendChild(Jogo.icone(p.tipo === "suporte" ? Jogo.quadroSuporte(p.id) : Jogo.quadroCarta(p.id)));
+        c.appendChild(p.tipo === "suporte" ? Jogo.icone(Jogo.quadroSuporte(p.id)) : Jogo.iconeCarta(p.id));
         c.appendChild(novo("b", "", nomeDe(p)));
         c.appendChild(novo("span", "etiqueta", p.nova ? t("carta_nova") : p.subiu ? t("nivel_n", p.nivel) : "+" + p.copias));
       }
       lista.appendChild(c);
     });
     const prox = d.proxima;
-    el("caixaSeguir").textContent = d.comprada ? t("voltar") : prox ? t("proxima_fase") : t("mapa");
+    el("caixaSeguir").textContent = d.comprada ? t("voltar") : prox ? t("proxima_fase") : t("menu");
     el("caixaMais").classList.toggle("escondido", !!d.comprada || !!d.jaGanhou || !Poki.premiadoDisponivel());
     Som.tocar("caixa");
   }
@@ -62,7 +62,7 @@ const TelasJogo = (function() {
     CARTAS.forEach(function(c) {
       const tem = Progresso.tem(c.id), b = novo("button", "carta grande " + c.tipo + (tem ? "" : " trancada") + (s.deck.indexOf(c.id) >= 0 ? " sel" : ""));
       b.dataset.acao = "carta"; b.dataset.id = c.id;
-      b.appendChild(Jogo.icone(Jogo.quadroCarta(c.id)));
+      b.appendChild(Jogo.iconeCarta(c.id));
       b.appendChild(novo("span", "custo", String(c.custo)));
       if (tem) {
         const nv = Progresso.nivel(c.id), falta = Progresso.faltam(c.id), precisa = nv < Progresso.NIVEL_MAX ? copiasParaNivel(nv + 1) : 0;
@@ -76,6 +76,11 @@ const TelasJogo = (function() {
       b.dataset.acao = "suporte"; b.dataset.id = x.id; b.appendChild(Jogo.icone(Jogo.quadroSuporte(x.id))); gs.appendChild(b);
     });
   }
+  function menu() {
+    const s = Progresso.d;
+    el("menuFase").textContent = t("fase_n", Math.min(s.fase, FASES.length)); el("menuMoedas").textContent = fmt(s.moedas);
+    el("menuEstrelas").textContent = Progresso.totalEstrelas() + "/" + FASES.length * 3;
+  }
   function infoDeck(texto) { el("deckInfo").textContent = texto || t("deck_dica"); }
-  return { resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, nomeDe: nomeDe };
+  return { menu: menu, resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, nomeDe: nomeDe };
 })();

@@ -1,5 +1,7 @@
 // Textos em de. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.de = {
+  jogar: "Spielen",
+  menu: "Menü",
   titulo: "Last Wall",
   iniciar: "Los!",
   fase_n: "Level {0}",
@@ -8,7 +10,6 @@ TEXTOS.de = {
   guia_iniciar: "Bereit? Drück auf Los!",
   sem_recurso: "Zu wenig Erz",
   sem_vaga: "Kein Platz frei",
-  sair_mapa: "Zur Karte",
   mapa: "Karte",
   deck: "Karten",
   suportes: "Unterstützung",

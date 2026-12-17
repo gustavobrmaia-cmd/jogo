@@ -1,5 +1,7 @@
 // Textos em ja. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.ja = {
+  jogar: "プレイ",
+  menu: "メニュー",
   titulo: "Last Wall",
   iniciar: "スタート！",
   fase_n: "ステージ {0}",
@@ -8,7 +10,6 @@ TEXTOS.ja = {
   guia_iniciar: "準備OK？スタートを押そう！",
   sem_recurso: "鉱石が足りない",
   sem_vaga: "空きがない",
-  sair_mapa: "マップに戻る",
   mapa: "マップ",
   deck: "カード",
   suportes: "サポート",

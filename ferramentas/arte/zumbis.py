@@ -113,8 +113,9 @@ def humano(z, f=0.0, bate=False, k=None):
     if ex == 'papo': pp = T.elipse(x(40.6 + inc), 24.6 + by, 4.6, 4.4); P(T, pp, rampa('#c8e85a'), esf=(x(43 + inc), 22 + by, 6)); T.px(x(41 + inc), 23.6 + by, GOSMA, 1.6, 1.6); T.px(x(39 + inc), 26 + by, hexa('#8ab83a'), 1, 1)
     zperna(T, (x(27), 40 + by), (K1[0] + 2.4, K1[1]), A1, J, cal)
     # cabeça
-    hx, hy = x(41 + inc), 14.6 + by
-    P(T, T.capsula(x(36.4 + inc * .6), 23.4 + by, x(39 + inc), 20.6 + by, 1.8, 1.6), escura(Z))
+    hb = by + (1 if .25 < (f % .5) < .5 else 0)   # a cabeça balança um pixel atrasada do corpo
+    hx, hy = x(37.4 + inc), 14.2 + hb   # cabeça assentada em cima dos ombros (antes ficava jogada para a frente: parecia torcicolo)
+    P(T, T.capsula(x(35.6 + inc), 23.6 + by, x(36.4 + inc), 20.4 + hb, 2.2, 2.0), escura(Z))
     if ch not in ('elmo_cavaleiro', 'escafandro'):
         cabeca(T, hx, hy, Z, bate, ex == 'boca')
         if not ch and ex != 'cabelo': cabelo(T, hx, hy, H, sd % 3)

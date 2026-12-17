@@ -91,6 +91,10 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   caber dois esquadrões no mesmo x (o "2.5D"). Zumbis entram a `MUNDO.entrada` do muro da frente. Fábricas ficam na galeria do subsolo.
 - **Desenho** (`js/jogo/arte/cena.js`): 1 unidade do mundo = 1 pixel de arte; vista de 420 px de altura (deitado) ou 480 de largura (em pé),
   desenhada num canvas pequeno em múltiplo inteiro e esticada para a tela.
-- **Fluxo** (`js/nucleo/main.js`): cai direto na fase atual -> resultado -> caixa de cartas -> próxima fase; mapa e cartas pela pausa.
+- **Fluxo** (`js/nucleo/main.js`): menu (a fase atual de fundo, com um esquadrão de guarda) -> Jogar -> batalha -> resultado -> caixa de cartas -> próxima fase.
+  Mapa e cartas pelo menu. A 1ª batalha da sessão entra sem anúncio.
+- **Interface em pixel** (`estilo.css`): fonte Jersey 15 (latim) e Pixelify Sans (cirílico), as duas OFL e dentro de `fonte/`; vietnamita e japonês usam a
+  fonte do sistema. Cantos em degrau (`--canto`). Os dígitos da Pixelify são ruins de ler (5 parece S): por isso o latim é Jersey.
+- **Muro com volume**: `volume()` em `ferramentas/arte/atlas.py` estica a face do muro até o fundo da rua. **Balas**: `bala()` em `cena.js` (só visual; o dano é do motor).
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

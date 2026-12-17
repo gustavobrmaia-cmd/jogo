@@ -1,5 +1,7 @@
 // Textos em vi. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.vi = {
+  jogar: "Chơi",
+  menu: "Menu",
   titulo: "Last Wall",
   iniciar: "Bắt đầu!",
   fase_n: "Màn {0}",
@@ -8,7 +10,6 @@ TEXTOS.vi = {
   guia_iniciar: "Sẵn sàng chưa? Bấm Bắt đầu!",
   sem_recurso: "Không đủ quặng",
   sem_vaga: "Hết chỗ trống",
-  sair_mapa: "Ra bản đồ",
   mapa: "Bản đồ",
   deck: "Lá bài",
   suportes: "Hỗ trợ",

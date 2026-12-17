@@ -52,9 +52,9 @@ const Cena = (function() {
   function telaY(y) { return C.ry + y * C.esc; }                 // y em pixels de arte (da vista)
   function mundoX(sx) { return (sx - C.rx) / C.esc + C.x; }
   function arteY(sy) { return (sy - C.ry) / C.esc; }
-  function faixaY(p) { return C.topo + 34 + p * 1.35; }           // pé de quem está na rua, pela profundidade
+  function faixaY(p) { return C.topo + A.rua * 0.58 + p * A.rua * 0.026; }           // pé de quem está na rua, pela profundidade
   function pisoSub() { return C.topo + A.piso; }                  // pé de quem está na galeria
-  function ceuY(y) { return C.topo + 34 + y * AY; }               // altura de voo -> pixel
+  function ceuY(y) { return C.topo + A.rua * 0.58 + y * AY; }               // altura de voo -> pixel
   function olhar(x, rapido) { layout(); C.alvoX = x - C.vw * 0.5; limitarX(); if (rapido) C.x = C.alvoX; C.livre = 0; }
   function rolar(dx) { C.alvoX += dx / C.esc; C.x = C.alvoX; limitarX(); C.livre = 4; }
 
@@ -102,15 +102,14 @@ const Cena = (function() {
   function muros(B, lista) {
     B.muros.forEach(function(m) {
       const x = m.x - C.x; if (x < -80 || x > C.vw + 80) return;
-      const y = C.topo + 55, k = m.vida / m.max, tp = m.i + 1;
+      const y = C.topo + A.rua - 5, k = m.vida / m.max, tp = m.i + 1;
       lista.push({ y: y + 40, f: function() {
-        if (!m.vivo) { spr("entulho" + tp, x, y - 4); return; }
+        if (!m.vivo) { spr("entulho" + tp, x, y - 2); return; }
         const tre = m.golpe > 0 ? (Math.random() < 0.5 ? 1 : -1) : 0;
-        sombra(x + 4, y, 26);
         spr("muro" + tp + "_" + (k > 0.66 ? 0 : k > 0.33 ? 1 : 2), x + tre, y);
         if (k > 1.001) spr("d_reforco", x + tre, y, false, 0.92);
         if (m.golpe > 0) clarear("muro" + tp + "_0", x + tre, y, false, 0.35);
-        if (m === Batalha.muroFrente() || k < 1) barra(x, y - 134, 40, k, k > 0.5 ? "#5dffb0" : k > 0.25 ? "#ffd23f" : "#ff4f6a");
+        if (m === Batalha.muroFrente() || k < 1) barra(x + 10, y - 184, 46, k, k > 0.5 ? "#5dffb0" : k > 0.25 ? "#ffd23f" : "#ff4f6a");
       } });
     });
   }
@@ -169,6 +168,7 @@ const Cena = (function() {
       else if (m.recarga > 0) nome = "s_" + id + "_r";
       else if (m.atirando ? Math.floor(tempo * 14) % 3 !== 0 : (m.mira > 0.31 || m.recuo > 0.6)) nome = "s_" + id + "_t";
       if (m.abaixa > 0) dy = 3;
+      else if (!e.andando && nome.slice(-2) === "_m") dy = Math.floor(tempo * 1.7 + m.k * 0.6 + e.uid * 0.37) % 2;   // respiração: parado não é estátua
       if (m.comemora > 0) dy = -Math.abs(Math.sin(tempo * 9 + m.k * 1.3)) * 7;
       sombra(x - 2, y + 1, 14);
       spr(nome, x - (m.recuo > 0 ? Math.round(m.recuo * 2) : 0), y + dy, vira, 1);
@@ -235,13 +235,34 @@ const Cena = (function() {
   function poeira(x, y, n) { for (let k = 0; k < n; k++) grao(x + aleatorio(-8, 8), y, aleatorio(-30, 30), -aleatorio(8, 40), CORES_PO[k % 3], aleatorio(0.3, 0.7), 2, 60); }
   function gosma(x, y, n) { for (let k = 0; k < n; k++) grao(x, y, aleatorio(-70, 70), -aleatorio(30, 130), CORES_GOSMA[k % 3], aleatorio(0.3, 0.7), k % 2 + 1, 380, k % 3 === 0); }
   function pedacos(x, y, n, cores) { for (let k = 0; k < n; k++) grao(x + aleatorio(-12, 12), y - Math.random() * 70, aleatorio(-90, 90), -aleatorio(40, 160), cores[k % cores.length], aleatorio(0.6, 1.1), 2 + (k % 2), 420); }
+  // bala visível: sai da boca da arma, voa até o alvo e estoura em gosma (o dano já foi contado pelo motor; isto é só o que se vê)
+  function bala(x, y, x2, y2, tipo) {
+    const d = Math.hypot(x2 - x, y2 - y) || 1, vel = tipo === 2 ? 2100 : 1500;
+    fx.push({ k: "bala", x: x, y: y, x0: x, y0: y, vx: (x2 - x) / d * vel, vy: (y2 - y) / d * vel, t: 0, vida: Math.max(0.04, d / vel), tipo: tipo });
+  }
+  function impacto(x, y, forte) {
+    for (let k = 0; k < (forte ? 7 : 4); k++) grao(x, y, aleatorio(-40, 90), -aleatorio(10, 120), CORES_GOSMA[k % 3], aleatorio(0.25, 0.5), k % 2 + 1, 520);
+    grao(x, y, 0, 0, "#ffffff", 0.06, forte ? 5 : 3, 0, true); luz(x - C.x, y, forte ? 22 : 13, "190,255,200", 0.7);
+    if (forte) quadros("gos_", 4, x, y, 0.3, 0.7);
+  }
   function texto(wx, ay, txt, cor, tam, vida) { textos.push({ x: wx, y: ay, txt: txt, cor: cor || "#ffe066", tam: tam || 30, t: 0, vida: vida || 1.2 }); }
 
   function efeitos(dt) {
     for (let i = fx.length - 1; i >= 0; i--) {
       const e = fx[i]; e.t += dt; if (e.t >= e.vida) { fx.splice(i, 1); continue; }
       const k = e.t / e.vida, x = e.x - C.x;
-      if (e.k === "p") {
+      if (e.k === "bala") {
+        e.x += e.vx * dt; e.y += e.vy * dt;
+        if (e.t + dt >= e.vida) { impacto(e.x, e.y, e.tipo === 2); }
+        const L = e.tipo === 2 ? 26 : 16, n = Math.hypot(e.vx, e.vy), ux = e.vx / n, uy = e.vy / n, bx = e.x - C.x;
+        const comp = Math.min(L, Math.hypot(e.x - e.x0, e.y - e.y0));
+        g.globalCompositeOperation = "lighter"; g.lineCap = "butt";
+        g.strokeStyle = "rgba(255,150,40,0.45)"; g.lineWidth = e.tipo === 2 ? 3 : 2; g.beginPath(); g.moveTo(R(bx - ux * comp * 1.9), R(e.y - uy * comp * 1.9)); g.lineTo(R(bx), R(e.y)); g.stroke();
+        g.globalCompositeOperation = "source-over";
+        g.strokeStyle = e.tipo === 2 ? "#ffffff" : "#ffe45c"; g.lineWidth = e.tipo === 2 ? 2 : 1; g.beginPath(); g.moveTo(R(bx - ux * comp), R(e.y - uy * comp)); g.lineTo(R(bx), R(e.y)); g.stroke();
+        px(bx - 1, e.y - 1, e.tipo === 2 ? 3 : 2, 2, "#ffffff");
+        luz(bx, e.y, e.tipo === 2 ? 16 : 9, "255,210,120", 0.6);
+      } else if (e.k === "p") {
         e.vy += e.grav * dt; e.x += e.vx * dt; e.y += e.vy * dt;
         if (e.brilha) g.globalCompositeOperation = "lighter";
         g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; px(x, e.y, e.tam, e.tam, e.cor); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
@@ -285,9 +306,12 @@ const Cena = (function() {
     l.forEach(function(wx) {
       for (let f = 0; f < 2; f++) {
         const livre = !Batalha.ocupada(wx, lugar, null, f), x = wx - C.x, y = faixaY(f ? 9 : -8);
-        g.strokeStyle = livre ? "rgba(255,230,102," + pisca.toFixed(2) + ")" : "rgba(255,255,255,0.12)"; g.lineWidth = 1;
-        g.beginPath(); g.ellipse(R(x), R(y), 26, 5, 0, 0, 6.3); g.stroke();
-        if (livre) { g.fillStyle = "rgba(255,230,102,0.12)"; g.fill(); }
+        if (!livre) continue;
+        g.fillStyle = "rgba(255,230,102,0.16)"; g.beginPath(); g.ellipse(R(x), R(y), 30, 8, 0, 0, 6.3); g.fill();
+        g.strokeStyle = "rgba(255,230,102," + pisca.toFixed(2) + ")"; g.lineWidth = 2; g.setLineDash([6, 4]); g.lineDashOffset = -tempo * 14; g.stroke(); g.setLineDash([]);
+        const sy = y - 16 - Math.abs(Math.sin(tempo * 5 + wx * 0.05)) * 5;   // setinha pulando em cima de cada lugar livre
+        g.fillStyle = "#150e2a"; g.fillRect(R(x - 4), R(sy - 9), 8, 7); g.fillRect(R(x - 7), R(sy - 3), 14, 3); g.fillRect(R(x - 5), R(sy), 10, 2); g.fillRect(R(x - 3), R(sy + 2), 6, 2); g.fillRect(R(x - 1), R(sy + 4), 2, 2);
+        g.fillStyle = "#ffe066"; g.fillRect(R(x - 2), R(sy - 8), 4, 6); g.fillRect(R(x - 5), R(sy - 2), 10, 2); g.fillRect(R(x - 3), R(sy), 6, 2); g.fillRect(R(x - 1), R(sy + 2), 2, 2);
       }
     });
   }
@@ -299,12 +323,13 @@ const Cena = (function() {
       switch (e.t) {
         case "tiro": {
           const b = BOCA[e.id] || [50, 57], y = faixaY(e.p || 0) - b[1];
-          fx.push({ k: "rastro", x: e.x + b[0], y: y, x2: e.x2, y2: yRua + e.y2 * 0.9 + aleatorio(-5, 5), t: 0, vida: 0.08, cor: e.forte ? "#ffffff" : "#ffe9a0", forte: e.forte });
-          grao(e.x + b[0] - 30, y - 3, -aleatorio(20, 60), -aleatorio(60, 110), "#ffd23f", 0.5, 1, 420);
-          if (Math.random() < 0.6) faiscas(e.x2 + aleatorio(-4, 4), yRua + e.y2 * 0.9, 2, true);
+          const tam = e.tam || 1, y2 = faixaY(e.p2 === undefined ? 0 : e.p2) - (30 + Math.random() * 34) * tam;
+          bala(e.x + b[0], y, e.x2 - 8 * tam + aleatorio(-4, 4), y2, e.forte ? 2 : e.veiculo ? 1 : 0);
+          grao(e.x + b[0] - 28, y - 2, -aleatorio(25, 70), -aleatorio(70, 130), "#ffd23f", 0.6, 2, 520);   // cápsula pulando da arma
+          if (Math.random() < 0.3) fumaca(e.x + b[0] + 4, y - 2, true);
           Som.tocar(e.forte ? "tiroForte" : e.veiculo ? "metralha" : "tiro"); break;
         }
-        case "tiroHeli": fx.push({ k: "rastro", x: e.x + 30, y: Math.max(74, ceuY(e.y)) - 22, x2: e.x2, y2: yRua - 20, t: 0, vida: 0.07, cor: "#ffe9a0" }); Som.tocar("metralha"); break;
+        case "tiroHeli": bala(e.x + 30, Math.max(74, ceuY(e.y)) - 22, e.x2 + aleatorio(-6, 6), yRua - aleatorio(20, 50), 1); Som.tocar("metralha"); break;
         case "canhao": for (let k = 0; k < 4; k++) fumaca(e.x + 190 + k * 8, faixaY(e.p || 0) - 78 - k * 3); poeira(e.x, faixaY(e.p || 0), 6); C.tremor = Math.max(C.tremor, 0.25); Som.tocar("canhao"); break;
         case "foguete": fumaca(e.x - 30, faixaY(e.p || 0) - 62); Som.tocar("foguete"); break;
         case "salva": fumaca(e.x - 10, yRua - 104); fumaca(e.x - 22, yRua - 96); Som.tocar("foguete"); break;
@@ -326,6 +351,7 @@ const Cena = (function() {
           if (!sub && pocas.length < 40) pocas.push({ x: e.x + 6, y: y + 2, t: 0 });
           if (e.chefe) { for (let k = 0; k < 6; k++) quadros("exp_", 7, e.x + aleatorio(-70, 70), y - aleatorio(20, 160), 0.5 + k * 0.08, 1.4); C.tremor = 0.8; Som.tocar("vitoria"); }
           else Som.tocar("morte");
+          if (e.premio > 0 && !sub) texto(e.x, y - 70 * e.tam, "+" + e.premio, "#ffd23f", 22, 0.9);
           break;
         }
         case "voou": fx.push({ k: "voa", nome: e.id + "_b0", x: e.x, y: yRua, yy: -30, vx: 240, vy: -620, t: 0, vida: 1.2 }); break;
@@ -367,7 +393,7 @@ const Cena = (function() {
     for (let i = textos.length - 1; i >= 0; i--) {
       const e = textos[i]; e.t += dt; if (e.t > e.vida) { textos.splice(i, 1); continue; }
       const k = e.t / e.vida, x = telaX(e.x), y = telaY(e.y) - k * 46;
-      gt.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; gt.font = "900 " + e.tam + "px system-ui, sans-serif"; gt.textAlign = "center";
+      gt.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; gt.font = "900 " + e.tam + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif"; gt.textAlign = "center";
       gt.lineWidth = 6; gt.strokeStyle = "#150e2a"; gt.lineJoin = "round"; gt.strokeText(e.txt, x, y); gt.fillStyle = e.cor; gt.fillText(e.txt, x, y);
       gt.globalAlpha = 1; gt.textAlign = "left";
     }
@@ -377,7 +403,7 @@ const Cena = (function() {
       const e = B.esquadroes.filter(function(o) { return o.uid === f.uid; })[0]; if (!e) { falas.splice(i, 1); continue; }
       const m = e.membros.filter(function(mm) { return mm.k === f.k; })[0] || e.membros[0]; if (!m) continue;
       const x = telaX(e.x + m.dx), y = telaY(faixaY(m.p) - (e.tipo === "veiculo" ? 126 : 104)), tam = 24;
-      gt.font = "800 " + tam + "px system-ui, sans-serif";
+      gt.font = "800 " + tam + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif";
       const w = gt.measureText(f.texto).width + 26, h = tam + 18, sobe = Math.min(1, f.t * 6), bx = limitar(x - w / 2, 8, Visor.largura - w - 8);
       gt.globalAlpha = f.t > 2 ? (2.4 - f.t) / 0.4 : 1;
       const by = y - h - (1 - sobe) * 10;
@@ -393,7 +419,7 @@ const Cena = (function() {
     tempo += dt; layout();
     if (!pronto) { gt.fillStyle = "#2a1a66"; gt.fillRect(0, 0, Visor.largura, Visor.altura); return; }
     if (C.livre > 0) C.livre -= dt;
-    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas) C.alvoX = Batalha.muroFrente().x - C.vw * (B.estado === "preparando" ? 0.5 : Visor.empe ? 0.34 : 0.4);
+    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas) C.alvoX = Batalha.muroFrente().x - C.vw * (C.foco ? C.foco : B.estado === "preparando" ? 0.5 : Visor.empe ? 0.34 : 0.4);
     limitarX();
     C.x += (C.alvoX - C.x) * Math.min(1, dt * 5);
     let tx = 0, ty = 0; if (C.tremor > 0) { C.tremor -= dt; tx = Math.round(aleatorio(-1, 1) * 5 * C.tremor); ty = Math.round(aleatorio(-1, 1) * 4 * C.tremor); }

@@ -5,7 +5,7 @@ from base import *
 from maquinas import TIJ, ACO, MAD, AMA
 CH = 238            # linha onde começa a calçada
 VH = 360            # altura da vista
-RUA = 56            # calçada + asfalto (faixa de profundidade do 2.5D)
+RUA = 84            # calçada + asfalto (faixa de profundidade do 2.5D)
 SUBH = 128          # subsolo: terra + galeria das fábricas + lodo
 ESC = hexa('#150e2a')
 B4 = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + .5) / 16
@@ -179,12 +179,13 @@ def chao(W=640):
     for i, c in enumerate(tons):
         y0 = 10 + i * (S - 10) // len(tons); C.cor(C.Y >= y0, hexa(c))
         if i: C.xad((C.Y >= y0 - 2) & (C.Y < y0), hexa(c))
-    for x in range(10, W, 64): C.px(x, 31, hexa('#f0d070'), 26, 2); C.xad(C.ret(x, 31, 26, 2), hexa('#544080'), 1)
+    FY = 10 + (S - 10) // 2
+    for x in range(10, W, 64): C.px(x, FY, hexa('#f0d070'), 26, 2); C.xad(C.ret(x, FY, 26, 2), hexa('#544080'), 1)
     for _ in range(110):
         x, y = rnd.randint(0, W - 14), rnd.randint(11, S - 3); C.cor(C.linha(x, y, x + rnd.randint(3, 12), y + rnd.randint(-1, 2)), hexa('#241a3c'))
     for _ in range(170): C.px(rnd.randint(0, W - 3), rnd.randint(10, S - 2), hexa(rnd.choice(('#4a3a6a', '#241a3c', '#55386a', '#6a528e'))), rnd.randint(1, 2), 1)
     for mx in (150, 470): C.cor(C.elipse(mx, 22, 12, 3), hexa('#241a3c')); C.cor(C.elipse(mx, 22, 10, 2.2), hexa('#4a3a6a')); C.px(mx - 7, 22, hexa('#241a3c'), 15, 1); C.px(mx, 20, hexa('#241a3c'), 1, 5)
-    for x, y, rx in ((90, 15, 26), (262, 44, 34), (418, 13, 24), (556, 46, 30), (330, 24, 14), (40, 40, 18)):
+    for x, y, rx in ((90, 17, 26), (262, 66, 34), (418, 15, 24), (556, 70, 30), (330, 30, 14), (40, 58, 18), (200, 34, 16), (480, 54, 20)):
         m = C.elipse(x, y, rx, 2.8) | C.elipse(x + rx * .5, y + 1, rx * .5, 2); C.cor(m, hexa('#7a60b4')); C.cor(C.faixa(m, 0, 1, 1), hexa('#241a3c')); C.cor(C.faixa(m, 0, -1, 1) & (C.X % 3 == 0), hexa('#c8a0e0'))
     for _ in range(34):
         x, y = rnd.randint(0, W - 6), rnd.randint(11, S - 3); w = rnd.randint(2, 5); C.px(x, y, hexa('#1c1432'), w, 2); C.px(x, y, hexa('#6a4a7a'), w, 1)

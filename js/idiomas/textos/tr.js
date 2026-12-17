@@ -1,5 +1,7 @@
 // Textos em tr. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.tr = {
+  jogar: "Oyna",
+  menu: "Menü",
   titulo: "Last Wall",
   iniciar: "Başla!",
   fase_n: "Bölüm {0}",
@@ -8,7 +10,6 @@ TEXTOS.tr = {
   guia_iniciar: "Hazır mısın? Başla'ya bas!",
   sem_recurso: "Cevher yetersiz",
   sem_vaga: "Boş yer yok",
-  sair_mapa: "Haritaya çık",
   mapa: "Harita",
   deck: "Kartlar",
   suportes: "Destekler",

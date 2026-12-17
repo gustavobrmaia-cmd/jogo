@@ -11,7 +11,7 @@ const MUNDO = {
   muros: [1380, 1010, 640],   // x das camadas 1 (mais longe da base), 2 e 3
   vidaMuro: [1300, 1600, 1900],
   vagaInicio: 270,            // primeira vaga atrás (perto da base)
-  vagaPasso: 74,              // distância entre vagas
+  vagaPasso: 92,              // distância entre vagas
   fabricasX: [1290, 1140, 990, 840], // vagas de fábrica no subsolo (a 1ª fica logo atrás do 1º muro: aparece na tela)
   custoFabrica: [0, 450, 700, 1000], // a 1ª já vem pronta
   rendaFabrica: 6,            // recurso por segundo por fábrica

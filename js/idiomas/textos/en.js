@@ -1,5 +1,7 @@
 // Textos em en. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.en = {
+  jogar: "Play",
+  menu: "Menu",
   titulo: "Last Wall",
   iniciar: "Start!",
   fase_n: "Stage {0}",
@@ -8,7 +10,6 @@ TEXTOS.en = {
   guia_iniciar: "Ready? Press Start!",
   sem_recurso: "Not enough ore",
   sem_vaga: "No free spot",
-  sair_mapa: "Exit to map",
   mapa: "Map",
   deck: "Cards",
   suportes: "Supports",

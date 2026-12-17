@@ -1,5 +1,7 @@
 // Textos em fr. Mesmas chaves nos 15 arquivos (confira com: node ferramentas/idiomas.js)
 TEXTOS.fr = {
+  jogar: "Jouer",
+  menu: "Menu",
   titulo: "Last Wall",
   iniciar: "C'est parti !",
   fase_n: "Niveau {0}",
@@ -8,7 +10,6 @@ TEXTOS.fr = {
   guia_iniciar: "Prêt ? Appuie sur C'est parti !",
   sem_recurso: "Pas assez de minerai",
   sem_vaga: "Aucune place libre",
-  sair_mapa: "Retour à la carte",
   mapa: "Carte",
   deck: "Cartes",
   suportes: "Soutiens",
