@@ -407,7 +407,7 @@ const Batalha = (function() {
           m.lanca -= dt;
           if (!m.jogou && m.lanca <= 0.34) {
             m.jogou = true; const dist = Math.max(80, m.alvoG - x0), dur = Math.max(0.45, Math.min(0.95, dist / 470));
-            B.voos.push({ tipo: "granada", de: { x: x0 + 16, y: -52 }, para: { x: m.alvoG, y: -6 }, t: 0, dur: dur, arco: 120, dano: g.dano * fn, raio: g.raio, empurra: g.empurra, mao: true });
+            B.voos.push({ tipo: "granada", de: { x: x0 + 16, y: -150 }, para: { x: m.alvoG, y: -6 }, t: 0, dur: dur, arco: 120, dano: g.dano * fn, raio: g.raio, empurra: g.empurra, mao: true });
             ev({ t: "lanca", x: x0, p: m.p, mao: true });
           }
           return;
@@ -433,7 +433,7 @@ const Batalha = (function() {
         if (m.cd > 0) return; m.cd = 0.5;
         let pior = null, pv = 1;
         B.esquadroes.forEach(function(o) { if (Math.abs(o.x - x0) > a.alcance) return; o.membros.forEach(function(om) { if (om.vivo && om.vida / om.max < pv && o.carta.tipo !== "defesa") { pv = om.vida / om.max; pior = om; } }); });
-        if (pior && pv < 0.98) { pior.vida = Math.min(pior.max, pior.vida + a.dano * fn * 0.5); ev({ t: "cura", x: x0 }); }
+        if (pior && pv < 0.98) { pior.vida = Math.min(pior.max, pior.vida + a.dano * fn * 0.5); ev({ t: "cura", x: x0, uid: e.uid, k: m.k }); }
         return;
       }
       if (a.tipo === "chama") {
@@ -455,7 +455,7 @@ const Batalha = (function() {
       } else if (a.tipo === "foguete" || a.tipo === "canhao" || a.tipo === "granada") {
         m.cd = 1 / a.cadencia * rnd(0.9, 1.1);
         const reto = a.tipo !== "granada", dur = Math.max(0.25, (z.x - x0) / (a.tipo === "canhao" ? 1500 : reto ? 750 : 520));
-        B.voos.push({ tipo: a.tipo, de: { x: x0 + 20, y: e.tipo === "veiculo" ? -40 : -30 }, para: { x: z.x - z.d.vel * dur * 0.8, y: -10 }, t: 0, dur: dur, arco: reto ? 0 : 140, dano: a.dano * fn, raio: a.raio, empurra: a.empurra, blindagem: a.blindagem });
+        B.voos.push({ tipo: a.tipo, de: { x: x0 + (e.tipo === "veiculo" ? 20 : 42), y: e.tipo === "veiculo" ? -40 : -122 }, para: { x: z.x - z.d.vel * dur * 0.8, y: -10 }, t: 0, dur: dur, arco: reto ? 0 : 140, dano: a.dano * fn, raio: a.raio, empurra: a.empurra, blindagem: a.blindagem });
         m.recuo = 1; if (a.tipo === "canhao") { m.fumaca = 2.2; m.carregar = true; }
         ev({ t: a.tipo === "canhao" ? "canhao" : a.tipo === "granada" ? "lanca" : "foguete", x: x0, p: m.p });
         if (a.tipo === "canhao" && Math.random() < 0.25) fala(e, "fala_fogo");
