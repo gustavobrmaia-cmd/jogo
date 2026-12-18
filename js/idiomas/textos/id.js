@@ -126,8 +126,18 @@ TEXTOS.id = {
   enxame: "KAWANAN!",
   posto_tomado: "Pos direbut!",
   posto_perdido: "Pos hilang!",
-  guia_atacar: "Ketuk SERANG atau seret pasukan ke medan: hancurkan sarangnya!",
+  guia_atacar: "Zombi tak akan habis selama sarang hidup! Bersihkan gelombang, ketuk SERANG, dan hancurkan sarang.",
   btn_atacar: "SERANG",
   btn_recuar: "MUNDUR",
-  sem_tropa: "Pasang pasukan dulu!"
+  sem_tropa: "Pasang pasukan dulu!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "MEDAN BERSIH! MAJU!",
+  prox_onda: "Gelombang berikut: {0}d",
+  forma_n: "Formasi {0}",
+  formacoes: "Formasi",
+  forma_dica: "Ketuk pasukan, lalu tempatnya. Barisan depan berjalan di muka.",
+  forma_onde: "ketuk tempatnya",
+  forma_tras: "Belakang",
+  forma_frente: "Depan",
+  forma_padrao: "Atur ulang"
 };

@@ -101,8 +101,18 @@ TEXTOS.pt = {
   enxame: "ENXAME!",
   posto_tomado: "Posto tomado!",
   posto_perdido: "Posto perdido!",
-  guia_atacar: "Toque em ATACAR ou arraste a tropa para o campo: destrua o ninho!",
+  guia_atacar: "Os zumbis não param enquanto o ninho viver! Limpe a onda, toque em ATACAR e destrua o ninho.",
   btn_atacar: "ATACAR",
   btn_recuar: "RECUAR",
-  sem_tropa: "Ponha tropas primeiro!"
+  sem_tropa: "Ponha tropas primeiro!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "CAMPO LIMPO! AVANCE!",
+  prox_onda: "Próxima onda: {0}s",
+  forma_n: "Formação {0}",
+  formacoes: "Formações",
+  forma_dica: "Toque numa tropa e depois no lugar dela. A vanguarda marcha na frente.",
+  forma_onde: "toque no lugar dela",
+  forma_tras: "Retaguarda",
+  forma_frente: "Vanguarda",
+  forma_padrao: "Restaurar"
 };

@@ -45,6 +45,7 @@ const Jogo = (function() {
     const s = Progresso.d;
     j.fase = limitar(n || s.fase, 1, FASES.length);
     B = Batalha.iniciar(j.fase, s.deck, s.supDeck, Progresso.niveis(), false, Progresso.bonusBase());   // as construções da base valem na campanha
+    Batalha.definirFormacao(Progresso.formaAtiva(), s.forma + 1); B.eventos.length = 0;   // a formação que o jogador deixou escolhida
     Cena.montarBase(s.base);
     Object.assign(j, { vs: null, ctlH: true, ctlZ: false });
     preparar();
@@ -122,7 +123,13 @@ const Jogo = (function() {
   function hud() {
     if (!B) return;
     poe("hudRec", "textContent", fmt(Math.floor(B.recursos)));
-    const vivos = B.zumbis.length, falta = B.fila.length + vivos, k = B.total ? 1 - falta / B.total : 0;
+    const vivos = B.zumbis.length, falta = B.fila.length + vivos, comNinho = !j.vs && B.ninhos.length > 0;
+    let k = B.total ? 1 - falta / B.total : 0, txtOnda = falta > 0 ? String(falta) : "";
+    if (comNinho) {   // campanha: a horda não acaba; a barra é o objetivo = o quanto dos ninhos já foi destruído (e quantos já caíram)
+      let v = 0, m = 0; B.ninhos.forEach(function(n) { v += Math.max(0, n.vida); m += n.max; });
+      k = m ? 1 - v / m : 0; txtOnda = B.ninhosMortos + "/" + B.ninhos.length;
+    }
+    classe(el("hudOnda").parentNode, "ninhos", comNinho, "hn");
     const pw = Math.round(limitar(k, 0, 1) * 100); if (!j.vs && cache.onda !== pw) { cache.onda = pw; el("hudOnda").style.width = pw + "%"; }
     if (j.vs) {
       const V = B.versus, seg = Math.max(0, Math.ceil(V.tempo)), pv = Math.round(limitar(1 - V.tempo / VERSUS.tempo, 0, 1) * 100);
@@ -137,7 +144,7 @@ const Jogo = (function() {
         if (cache["hh" + i] !== h) { cache["hh" + i] = h; hs[i].querySelector(".recarga").style.height = h + "%"; }
         const txt = tranc ? String(falta2) : ""; if (cache["ht" + i] !== txt) { cache["ht" + i] = txt; hs[i].querySelector(".tranca").textContent = txt; }
       }
-    } else poe("hudOndaTxt", "textContent", falta > 0 ? String(falta) : "");
+    } else poe("hudOndaTxt", "textContent", txtOnda);
     classe(el("btnIniciar"), "escondido", B.estado !== "preparando", "ini");
     classe(el("btnIniciar"), "chama", B.estado === "preparando" && (B.esquadroes.length > 0 || !j.ctlH), "ini");
     poe("btnVel", "textContent", "x" + j.vel);
@@ -151,6 +158,7 @@ const Jogo = (function() {
     classe(bpo, "escondido", !temCampo, "po"); classe(bpo, "atacando", atac, "po");
     classe(bpo, "chama", temCampo && !atac && B.estado === "batalha" && !B.ordens && B.esquadroes.filter(Batalha.movel).length >= 2, "po");
     poe("txtPostura", "textContent", t(atac ? "btn_recuar" : "btn_atacar"));
+    classe(el("btnForma"), "escondido", !temCampo, "fo"); poe("txtForma", "textContent", String(Progresso.d.forma + 1));
     classe(el("t-jogo"), "com-mapa", temCampo && B.estado === "batalha", "mapa");
     const custoF = Batalha.custoFabrica(), bf = el("btnFabrica");
     classe(bf, "escondido", custoF === null, "fab"); if (custoF !== null) { poe("fabCusto", "textContent", String(custoF)); classe(bf, "cara", B.recursos < custoF, "fab"); }
@@ -179,6 +187,8 @@ const Jogo = (function() {
     poe("dica", "textContent", txt); classe(el("dica"), "chama", !!j.espera, "dica");
   }
   function aviso(txt) { j.aviso = txt; j.tAviso = 1.6; }
+  // a formação escolhida mudou (botão da batalha, ou a tela de formações aberta da pausa): vale já na batalha em andamento
+  function formaMudou() { if (B && !j.vs && B === Batalha.B && (B.estado === "batalha" || B.estado === "preparando")) Batalha.definirFormacao(Progresso.formaAtiva(), Progresso.d.forma + 1); }
 
   // ---------- ações ----------
   function selecionar(id) {
@@ -212,6 +222,10 @@ const Jogo = (function() {
     if (!j.ctlH) return;   // daqui para baixo é tudo do lado dos humanos
     if (nome === "furia") { if (!j.vs && !Batalha.usarFuria()) { Som.tocar("erro"); if (B.furia.t <= 0) aviso(t("furia_dica")); } return; }
     if (nome === "coletar") { if (!Batalha.coletarProntas()) Som.tocar("erro"); return; }
+    if (nome === "forma") {   // RTS: troca para a próxima das 3 formações (a tropa que está atacando se arruma na hora)
+      if (j.vs || !B.ninhos.length) return;
+      const s = Progresso.d; Progresso.escolherForma((s.forma + 1) % s.formas.length); formaMudou(); return;
+    }
     if (nome === "postura") {   // RTS: manda toda a tropa atacar o ninho, ou chama todo mundo de volta para o muro
       if (j.vs || !B.ninhos.length || B.estado !== "batalha") return;
       if (B.postura !== "atacar" && !B.esquadroes.some(Batalha.movel)) { aviso(t("sem_tropa")); Som.tocar("erro"); return; }
@@ -237,7 +251,7 @@ const Jogo = (function() {
     if (n >= 0) { const b = el(j.ctlH ? "cartas" : "horda").children[n === 0 ? 9 : n - 1]; if (b) acao(j.ctlH ? "carta" : "horda", b); }
     else if (c === "KeyQ" || c === "KeyE" || c === "KeyR") { const b = el("suportes").children["QER".indexOf(c.slice(3))]; if (b) acao("suporte", b); }
     else if (c === "KeyF") acao("fabrica"); else if (c === "KeyV") acao("velocidade");
-    else if (c === "KeyG") acao("furia"); else if (c === "KeyC") acao("coletar"); else if (c === "KeyT") acao("postura");
+    else if (c === "KeyG") acao("furia"); else if (c === "KeyC") acao("coletar"); else if (c === "KeyT") acao("postura"); else if (c === "KeyY") acao("forma");
   });
 
   // ---------- entrada no campo (todo quadro) ----------
@@ -359,6 +373,6 @@ const Jogo = (function() {
   function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return (Telas.atual === "jogo" || Telas.atual === "menu") && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) * (B && B.lento > 0 && j.vivo ? 0.4 : 1) : d * 0.0001; }
 
   return { carregar: carregar, iniciarFase: iniciarFase, iniciarVersus: iniciarVersus, get versus() { return j.vs; }, get ctlH() { return j.ctlH; }, get ctlZ() { return j.ctlZ; }, passo: passo, quadro: quadro, desenhar: desenhar, reviver: reviver, acao: acao, icone: icone,
-    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, vitrine: vitrine, jogar: jogar,
+    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, formaMudou: formaMudou, vitrine: vitrine, jogar: jogar,
     get espera() { return !!j.espera; }, get vivo() { return j.vivo; }, get ativo() { return j.ativo; }, get fase() { return j.fase; }, get B() { return B; }, _estado: j };
 })();

@@ -139,6 +139,10 @@ h1, h2 { text-shadow: 0 calc(.6 * var(--u)) 0 var(--tinta); letter-spacing: .03e
 .ondas > i { position: absolute; left: var(--px); top: var(--px); bottom: var(--px); width: 0; max-width: calc(100% - 2 * var(--px)); background: repeating-linear-gradient(90deg, #ff5fa2 0 calc(2 * var(--u)), #ff8a5c calc(2 * var(--u)) calc(4 * var(--u))); transition: width .3s; }
 .ondas > span { position: absolute; right: calc(6 * var(--u)); top: 50%; transform: translateY(-50%); font-size: calc(3.6 * var(--u)); font-weight: 700; text-shadow: 0 calc(.4 * var(--u)) 0 #000; }
 .ondas > em { position: absolute; right: calc(-3.4 * var(--u)); top: 50%; transform: translateY(-50%); }
+/* campanha: a barra de cima é o objetivo (ninhos destruídos); o ícone vira um ninho e a barra fica verde */
+.ondas.ninhos > i { background: repeating-linear-gradient(90deg, #5dffb0 0 calc(2 * var(--u)), #2fbf8a calc(2 * var(--u)) calc(4 * var(--u))); }
+.ondas.ninhos > em.ico-zumbi { background: radial-gradient(circle at 50% 80%, #0d0820 0 20%, transparent 22%), radial-gradient(circle at 28% 40%, #7fe86c 0 12%, transparent 14%), radial-gradient(circle at 68% 30%, #7fe86c 0 10%, transparent 12%), #a04fe0; border-color: #2a1440; border-radius: 50% 50% 14% 14%; }
+.ondas.ninhos > em.ico-zumbi::before, .ondas.ninhos > em.ico-zumbi::after { display: none; }
 .dica { position: absolute; left: 50%; top: calc(16 * var(--u)); transform: translateX(-50%); font-size: calc(4.6 * var(--u)); font-weight: 700; max-width: 92vw; text-align: center;
   padding: calc(1.6 * var(--u)) calc(3.4 * var(--u)); background: #fff; color: var(--tinta); border: var(--px) solid var(--tinta); pointer-events: none !important; animation: pulsa 1.2s ease-in-out infinite; }
 .dica:empty { display: none; }
@@ -173,6 +177,11 @@ h1, h2 { text-shadow: 0 calc(.6 * var(--u)) 0 var(--tinta); letter-spacing: .03e
 #btnPostura .tecla { left: calc(1.6 * var(--px)); transform: none; }
 .ico-seta { width: calc(8.4 * var(--u)); height: calc(6 * var(--u)); background: #fff8d0; clip-path: polygon(0 0, 22% 0, 50% 50%, 22% 100%, 0 100%, 28% 50%, 0 0, 50% 0, 72% 0, 100% 50%, 72% 100%, 50% 100%, 78% 50%, 50% 0); }
 #btnPostura.atacando .ico-seta { transform: scaleX(-1); }
+/* FORMAÇÃO: troca entre as 3 formações do jogador (fica à esquerda do ATACAR; só na campanha) */
+#btnForma { position: absolute; right: calc(36 * var(--u)); bottom: calc(100% + 2.4 * var(--u)); width: calc(11.5 * var(--u)); height: calc(15 * var(--u)); flex-direction: column; gap: calc(1 * var(--u)); background: linear-gradient(#8a96ff, #3d43a8); filter: none; }
+#btnForma b { font-size: calc(4.2 * var(--u)); font-weight: 800; line-height: 1; text-shadow: 0 calc(.4 * var(--u)) 0 rgba(0, 0, 0, .45); }
+#btnForma .tecla { left: calc(1.6 * var(--px)); transform: none; }
+.ico-forma { width: calc(7.2 * var(--u)); height: calc(4.6 * var(--u)); background: linear-gradient(#fff8d0 0 0) 0 0 / 26% 40% no-repeat, linear-gradient(#fff8d0 0 0) 50% 0 / 26% 40% no-repeat, linear-gradient(#ffb347 0 0) 100% 0 / 26% 40% no-repeat, linear-gradient(#fff8d0 0 0) 0 100% / 26% 40% no-repeat, linear-gradient(#fff8d0 0 0) 50% 100% / 26% 40% no-repeat, linear-gradient(#ffb347 0 0) 100% 100% / 26% 40% no-repeat; }
 #t-jogo.com-mapa .dica { top: calc(17.6 * var(--u)); }
 @media (orientation: portrait) { #t-jogo.com-mapa .dica { top: calc(22 * var(--u)); } }   /* em pé o minimapa fica mais baixo (longe dos botões de cima) */
 
@@ -370,4 +379,32 @@ body.navegando .lugar:focus, body.navegando .amostra:focus { border-color: var(-
   .baseCorpo { display: grid; grid-template-columns: 1.35fr 1fr; align-items: start; gap: calc(2.4 * var(--u)); }
   #t-base .carta.grande { height: calc(18 * var(--u)); }
   #t-base .btn.grande { min-height: calc(10 * var(--u)); }
+}
+
+/* ---------- tela de formações: retaguarda à esquerda, vanguarda (borda laranja) à direita, 2 faixas ---------- */
+.formaAbas { display: flex; gap: calc(1.6 * var(--u)); justify-content: center; width: 100%; }
+.formaAbas .aba { flex: 1 1 0; min-width: 0; font-size: calc(3.4 * var(--u)); min-height: calc(8 * var(--u)); padding: calc(1 * var(--u)); white-space: nowrap; overflow: hidden; }
+.btn.aba.marcado { background: linear-gradient(#ffd23f, #e08a1a); color: #2a1a00; text-shadow: none; }
+.formaCampo { display: grid; grid-template-columns: 1fr 1fr; gap: calc(1 * var(--u)); width: 100%; }
+.formaLado { display: flex; align-items: center; gap: calc(1.2 * var(--u)); font-size: calc(3.2 * var(--u)); color: var(--fraco); }
+.formaLado .ico-seta { width: calc(4.2 * var(--u)); height: calc(3 * var(--u)); transform: scaleX(-1); background: currentColor; }
+.formaLado.frente { justify-content: flex-end; color: #ffb38a; }
+.formaLado em.ico-zumbi { width: calc(5 * var(--u)); height: calc(5 * var(--u)); flex: none; }
+.formaGrade { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(1.2 * var(--u)); }
+.formaCasa { min-height: calc(20.5 * var(--u)); display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(.8 * var(--u)); padding: calc(1 * var(--u)); background: rgba(13, 8, 32, .55); border: var(--px) solid #3a3478; cursor: pointer; }
+.formaCasa.vanguarda { border-color: #ff9a3c; background: rgba(70, 28, 22, .5); }
+.formaPeca, .formaAqui { width: calc(9 * var(--u)); height: calc(9 * var(--u)); padding: 0; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.formaPeca { border: var(--px) solid #150e2a; background: linear-gradient(#4b6fd6, #2a3c96); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.formaPeca.veiculo { background: linear-gradient(#5fae6a, #2f6a3c); }
+.formaPeca canvas.ico { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.formaPeca.sel { outline: calc(1.4 * var(--px)) solid #ffe066; filter: brightness(1.25); }
+.formaAqui { border: var(--px) dashed #6a64a8; background: transparent; color: #8a86c0; font-size: calc(5 * var(--u)); line-height: 1; opacity: .3; }
+.formaGrade.escolhendo .formaAqui { opacity: 1; color: #ffe066; border-color: #ffe066; animation: furia .7s steps(2) infinite; }
+#t-forma .caixa { max-height: 96vh; overflow-y: auto; overscroll-behavior: contain; gap: calc(1.4 * var(--u)); padding: calc(3 * var(--u)); max-width: 96vw; }
+@media (orientation: landscape) {
+  #t-forma .caixa { width: min(96vw, calc(150 * var(--u))); }
+  #t-forma h2 { font-size: calc(5 * var(--u)); }
+  .formaCasa { min-height: calc(12.6 * var(--u)); }
+  .formaPeca, .formaAqui { width: calc(8.4 * var(--u)); height: calc(8.4 * var(--u)); }
+  #t-forma .btn.grande { min-height: calc(9 * var(--u)); font-size: calc(4.2 * var(--u)); }
 }

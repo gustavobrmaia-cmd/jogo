@@ -153,5 +153,24 @@ const TelasJogo = (function() {
     el("menuEstrelas").textContent = Progresso.totalEstrelas() + "/" + FASES.length * 3;
   }
   function infoDeck(texto) { el("deckInfo").textContent = texto || t("deck_dica"); }
-  return { menu: menu, versus: versus, resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, base: base, infoBase: infoBase, textoObra: textoObra, nomeDe: nomeDe };
+  // ---------- Formações: 3 abas; grade de 4 fileiras (retaguarda à esquerda, vanguarda à direita, o inimigo fica à direita) x 2 faixas.
+  // Só aparecem as tropas que andam e que a pessoa já tem. sel = tropa marcada (o próximo toque numa casa leva ela para lá).
+  function infoForma(texto) { el("formaInfo").textContent = texto || t("forma_dica"); }
+  function forma(sel) {
+    const s = Progresso.d, f = Progresso.formaAtiva(), NF = MUNDO.forma.fileiras, abas = el("formaAbas"), g = el("formaGrade");
+    abas.textContent = ""; g.textContent = ""; g.classList.toggle("escolhendo", !!sel);
+    s.formas.forEach(function(x, i) { const b = novo("button", "btn aba" + (i === s.forma ? " marcado" : ""), t("forma_n", i + 1)); b.dataset.acao = "formaAba"; b.dataset.n = i; abas.appendChild(b); });
+    for (let faixa = 0; faixa < 2; faixa++) for (let fil = NF - 1; fil >= 0; fil--) {
+      const casa = novo("div", "formaCasa" + (fil === 0 ? " vanguarda" : "")); casa.dataset.acao = "formaCasa"; casa.dataset.f = fil; casa.dataset.x = faixa;
+      CARTAS.forEach(function(c) {
+        const p = f[c.id]; if (!p || p[0] !== fil || p[1] !== faixa || !Progresso.tem(c.id)) return;
+        const b = novo("button", "formaPeca " + c.tipo + (sel === c.id ? " sel" : "")); b.dataset.acao = "formaPeca"; b.dataset.id = c.id; b.setAttribute("aria-label", t("c_" + c.id));
+        b.appendChild(Jogo.iconeCarta(c.id)); casa.appendChild(b);
+      });
+      const aqui = novo("button", "formaAqui", "+"); aqui.dataset.acao = "formaCasa"; aqui.dataset.f = fil; aqui.dataset.x = faixa; aqui.setAttribute("aria-label", t("forma_frente") + " " + (NF - fil)); casa.appendChild(aqui);
+      g.appendChild(casa);
+    }
+    infoForma(sel ? t("c_" + sel) + " · " + t("forma_onde") : null);
+  }
+  return { menu: menu, versus: versus, resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, forma: forma, infoForma: infoForma, base: base, infoBase: infoBase, textoObra: textoObra, nomeDe: nomeDe };
 })();

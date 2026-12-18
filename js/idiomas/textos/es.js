@@ -126,8 +126,18 @@ TEXTOS.es = {
   enxame: "¡ENJAMBRE!",
   posto_tomado: "¡Puesto tomado!",
   posto_perdido: "¡Puesto perdido!",
-  guia_atacar: "Toca ATACAR o arrastra la tropa al campo: ¡destruye el nido!",
+  guia_atacar: "¡Los zombis no paran mientras viva el nido! Limpia la oleada, toca ATACAR y destruye el nido.",
   btn_atacar: "ATACAR",
   btn_recuar: "VOLVER",
-  sem_tropa: "¡Pon tropas primero!"
+  sem_tropa: "¡Pon tropas primero!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "¡CAMPO DESPEJADO! ¡AVANZA!",
+  prox_onda: "Próxima oleada: {0}s",
+  forma_n: "Formación {0}",
+  formacoes: "Formaciones",
+  forma_dica: "Toca una tropa y luego su lugar. La vanguardia marcha delante.",
+  forma_onde: "toca su lugar",
+  forma_tras: "Retaguardia",
+  forma_frente: "Vanguardia",
+  forma_padrao: "Restaurar"
 };

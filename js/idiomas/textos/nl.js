@@ -126,8 +126,18 @@ TEXTOS.nl = {
   enxame: "ZWERM!",
   posto_tomado: "Post veroverd!",
   posto_perdido: "Post verloren!",
-  guia_atacar: "Tik op AANVAL of sleep je troepen het veld in: vernietig het nest!",
+  guia_atacar: "De zombies stoppen niet zolang het nest leeft! Ruim de golf op, tik op AANVAL en vernietig het nest.",
   btn_atacar: "AANVAL",
   btn_recuar: "TERUG",
-  sem_tropa: "Zet eerst troepen neer!"
+  sem_tropa: "Zet eerst troepen neer!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "VELD VRIJ! OPRUKKEN!",
+  prox_onda: "Volgende golf: {0}s",
+  forma_n: "Formatie {0}",
+  formacoes: "Formaties",
+  forma_dica: "Tik op een eenheid en dan op haar plek. De voorhoede loopt voorop.",
+  forma_onde: "tik op haar plek",
+  forma_tras: "Achterhoede",
+  forma_frente: "Voorhoede",
+  forma_padrao: "Herstellen"
 };

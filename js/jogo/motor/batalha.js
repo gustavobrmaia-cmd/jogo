@@ -14,7 +14,7 @@ const Batalha = (function() {
 
   function ev(e) { if (B) B.eventos.push(e); }
   let autor = null;
-  function premio(z) { return z.d.premio * MUNDO.premioZumbi * (B.versus ? VERSUS.premio : 1); }   // minério por zumbi derrubado
+  function premio(z) { return z.d.premio * MUNDO.premioZumbi * (B.versus ? VERSUS.premio : 1) * (z.extra ? MUNDO.campo.semFim.premio : 1); }   // minério por zumbi derrubado
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   // ---------- começo ----------
@@ -38,7 +38,7 @@ const Batalha = (function() {
     });
     B.fila.sort(function(a, b) { return a.t - b.t; });
     B.total = B.fila.length;
-    B.ninhos = []; B.postos = []; B.postura = "defender"; B.ninhosMortos = 0; B.ordens = 0;
+    B.ninhos = []; B.postos = []; B.postura = "defender"; B.ninhosMortos = 0; B.ordens = 0; B.extra = 0; B.limpo = false; B.proxima = 0; B.aperto = 0; B.forma = null; B.olho = -1;
     if (!versus && MUNDO.campo) montarCampo(nFase);
     if (versus) B.versus = { praga: VERSUS.pragaInicial, tempo: VERSUS.tempo, cartas: HORDA.map(function(c) { return { id: c.id, cd: 0 }; }), enviados: 0, jogadas: 0 };
     return B;
@@ -86,14 +86,40 @@ const Batalha = (function() {
   function montarCampo(nFase) {
     const C = MUNDO.campo, n = C.porFase[Math.min(C.porFase.length, Math.max(1, nFase)) - 1], m0 = MUNDO.muros[0];
     for (let i = 0; i < n; i++) {
-      const vida = Math.round(C.vidaNinho * (1 + C.comForca * (B.fase.forca - 1)) * (1 + C.cresce * i));
+      const vida = Math.round(C.vidaNinho * (C.vidaFase ? C.vidaFase[Math.min(C.vidaFase.length, Math.max(1, nFase)) - 1] : 1) * (1 + C.comForca * (B.fase.forca - 1)) * (1 + C.cresce * i));
       B.ninhos.push({ uid: B.seq++, ninho: true, i: i, id: "ninho", x: m0 + C.ninhos[i], y: 0, p: 0, vida: vida, max: vida, vivo: true, d: NINHO_D, cd: C.cuspe.cada, marcos: 2, anima: 0, pisca: 0 });
       B.postos.push({ i: i, x: m0 + C.postos[i], dono: false, t: 0 });
     }
   }
+  // SEM FIM: as ondas marcadas da fase acabaram e ainda há ninho: ele solta mais uma (sem chefe), maior que a anterior.
+  function ondaSemFim() {
+    const S = MUNDO.campo.semFim, os = B.fase.ondas, c = B.extra++, o = os[Math.max(0, os.length - 2 + (c % 2))];
+    const mult = (S.inicio || 1) * Math.pow(1 + S.cresce, c) * Math.max(0.4, 1 - S.alivio * B.ninhosMortos), k = os.length + c, t0 = B.tBatalha + S.pausa;
+    let n = 0;
+    o.grupos.forEach(function(g) {
+      if (/^b_/.test(g[0])) return;
+      const q = Math.max(1, Math.round(g[1] * mult)), cada = g[2] * g[1] / q;   // mais zumbis no mesmo tempo: a onda sai mais cerrada
+      for (let i = 0; i < q; i++) { B.fila.push({ t: t0 + i * cada + rnd(0, 0.6), id: g[0], onda: k }); n++; }
+    });
+    B.fila.sort(function(a, b) { return a.t - b.t; }); B.total += n;
+  }
   function ninhoFrente() { let m = null; if (B) B.ninhos.forEach(function(n) { if (n.vivo && (!m || n.x < m.x)) m = n; }); return m; }
   function saidaX() { const n = ninhoFrente(); return n ? n.x - 70 + rnd(0, 50) : Math.min(MUNDO.comprimento, entradaX()) + rnd(0, 90); }   // os zumbis saem da boca do ninho da frente
-  function vistaDe(x0) { return Math.max(muroFrente().x, x0) + MUNDO.vista; }   // até onde quem está em x0 atira (atrás do muro vale a vista do muro)
+  // até onde quem está em x0 atira (atrás do muro vale a vista do muro). No campo, quem vai atrás enxerga pelo olho da tropa da frente
+  // (B.olho, medido a cada passo) se ela estiver a menos de forma.cobre: é o que deixa atirador e míssil lutarem da retaguarda.
+  function vistaDe(x0) { const mf = muroFrente().x; let v = Math.max(mf, x0); if (x0 > mf && B.olho > v && B.olho - x0 <= MUNDO.forma.cobre) v = B.olho; return v + MUNDO.vista; }
+  // FORMAÇÃO: fileira (0 = vanguarda) e faixa de cada tropa no ataque. Sem formação escolhida (ou tropa fora dela) vale o padrão:
+  // veículo e arma curta na frente, médico no fundo, o resto da infantaria logo atrás dos blindados.
+  function fileiraPadrao(e) { const a = e.carta.arma; return a.tipo === "cura" ? 3 : e.tipo === "veiculo" || (a.alcance || 300) < 300 ? 0 : 1; }
+  function fileiraDe(e) { const f = B.forma && B.forma[e.id]; return f ? f[0] : fileiraPadrao(e); }
+  function entrarEmForma(e) { const f = B.forma && B.forma[e.id]; if (f && (f[1] === 0 || f[1] === 1) && e.faixa !== f[1]) mudaFaixa(e, f[1]); }
+  function definirFormacao(mapa, n) {
+    if (!B || B.versus) return false;
+    B.forma = mapa || null; B.formaN = n || 0;
+    B.esquadroes.forEach(function(e) { if (movel(e) && e.ordem === "atacar") entrarEmForma(e); });
+    ev({ t: "formacao", n: B.formaN });
+    return true;
+  }
   function movel(e) { return !!e && (e.tipo === "soldado" || e.tipo === "veiculo") && e.lugar !== "topo" && e.membros.some(function(m) { return m.vivo; }); }
   function limiteAvanco() { const n = ninhoFrente(); return n ? n.x - 50 - MUNDO.campo.folga : MUNDO.comprimento - 80; }
   // o jogador arrasta um esquadrão para um ponto do campo: ele vai e fica lá até nova ordem
@@ -111,7 +137,7 @@ const Batalha = (function() {
     if (!B || B.versus || B.estado !== "batalha") return false;
     B.postura = p === "atacar" ? "atacar" : "defender"; B.ordens++;
     const moveis = B.esquadroes.filter(movel);
-    if (B.postura === "atacar") moveis.forEach(function(e) { e.ordem = "atacar"; e.cercado = false; e.recuando = false; });
+    if (B.postura === "atacar") moveis.forEach(function(e) { e.ordem = "atacar"; e.cercado = false; e.recuando = false; entrarEmForma(e); });
     else {
       moveis.forEach(function(e) { e.alvoX = -9999; });   // solta as vagas antes de distribuir de novo
       moveis.sort(function(a, b) { return b.x - a.x; }).forEach(function(e) {
@@ -123,23 +149,26 @@ const Batalha = (function() {
     ev({ t: "postura", p: B.postura });
     return true;
   }
-  // ATACAR: anda até ter alvo no alcance (zumbi ou ninho), para e atira; sem alvo, segue. Os médicos acompanham logo atrás.
+  // ATACAR: cada um anda até ter alvo no alcance (zumbi ou ninho), para e atira; sem alvo, segue. Tudo em FORMAÇÃO: ninguém passa da
+  // fileira que vai na frente (fica "passo" atrás do líder dela; quem já passou espera) e os da mesma fileira e faixa param escalonados.
   function marchar(e, a) {
-    const lim = limiteAvanco();
-    if (a.tipo === "cura") { let frente = -1; B.esquadroes.forEach(function(o) { if (o !== e && movel(o) && o.ordem === "atacar" && o.carta.arma.tipo !== "cura" && o.x > frente) frente = o.x; }); e.alvoX = frente < 0 ? e.x : Math.min(lim, frente - 60); return; }
-    // formação: os da mesma faixa param escalonados (não viram um bolo) e a infantaria anda atrás do blindado que estiver no ataque
-    let vez = 0, escudo = -1, temEscudo = false;
+    const lim = limiteAvanco(), F = MUNDO.forma, r = fileiraDe(e), cura = a.tipo === "cura";
+    let vez = 0, teto = 1e9, frente = -1; const lider = [];
     B.esquadroes.forEach(function(o) {
       if (o === e || !movel(o) || o.ordem !== "atacar") return;
-      if (o.faixa === e.faixa && o.uid < e.uid && o.tipo === e.tipo) vez++;
-      if (o.tipo === "veiculo" && e.tipo === "soldado" && (a.alcance || 300) >= 300) { temEscudo = true; if (o.x > escudo) escudo = o.x; }   // (quem tem arma curta, como o lança-chamas, vai na frente)
+      const ro = fileiraDe(o), luta = o.carta.arma.tipo !== "cura";
+      if (ro === r && o.faixa === e.faixa && o.uid < e.uid) vez++;
+      if (luta && o.x > frente) frente = o.x;
+      if (luta && ro < r && (lider[ro] === undefined || o.x > lider[ro])) lider[ro] = o.x;
     });
-    const alc = Math.max(100, Math.min(a.alcance || 300, MUNDO.vista) * 0.82 - vez * 34);
+    for (let k = 0; k < r; k++) if (lider[k] !== undefined) teto = Math.min(teto, lider[k] - F.passo * (r - k));
+    if (cura) { e.alvoX = frente < 0 ? e.x : Math.min(lim, teto < 1e9 ? Math.max(e.x, teto) : frente - 60); return; }   // médico nunca puxa a fila
+    const alc = Math.max(100, Math.min(a.alcance || 300, MUNDO.vista + F.passo * r) * 0.82 - vez * 34);
     let perto = 1e9;
     for (let i = 0; i < B.zumbis.length; i++) { const z = B.zumbis[i]; if (z.vivo && !z.sub && z.x > e.x - 30 && z.x - e.x < perto) perto = z.x - e.x; }
     B.ninhos.forEach(function(n) { if (n.vivo && n.x - 50 - e.x < perto) perto = n.x - 50 - e.x; });
     e.alvoX = perto <= alc ? e.x : Math.min(lim, e.x + 60);
-    if (temEscudo) e.alvoX = Math.min(e.alvoX, Math.max(e.x, escudo - 34));   // não passa do blindado (quem já passou espera por ele)
+    if (teto < 1e9) e.alvoX = Math.min(e.alvoX, Math.max(e.x, teto));
   }
   function barreira(x) {   // quem anda para a frente não atravessa zumbi: para encostado no primeiro
     let b = 1e9;
@@ -246,7 +275,7 @@ const Batalha = (function() {
       e.membros.push(m);
     }
     B.esquadroes.push(e);
-    if (!B.versus && B.postura === "atacar" && movel(e)) e.ordem = "atacar";   // tropa nova já sai para o ataque
+    if (!B.versus && B.postura === "atacar" && movel(e)) { e.ordem = "atacar"; entrarEmForma(e); }   // tropa nova já sai para o ataque, no lugar dela na formação
     ev({ t: "carta", x: x, id: id });
     return e;
   }
@@ -690,6 +719,8 @@ const Batalha = (function() {
   function passo(dt) {
     if (!B) return;
     B.t += dt;
+    B.olho = -1;   // a tropa mais à frente no campo: quem vem atrás dela enxerga pelo olho dela (vistaDe)
+    if (!B.versus) { const mf = muroFrente().x; B.esquadroes.forEach(function(e) { if (e.x > mf && e.x > B.olho && movel(e)) B.olho = e.x; }); }
     B.esquadroes.forEach(function(e) { passoEsquadrao(e, dt); });
     B.esquadroes = B.esquadroes.filter(function(e) { return e.membros.length > 0; });
     if (B.estado !== "batalha") return;
@@ -712,11 +743,23 @@ const Batalha = (function() {
       V.cartas.forEach(function(k) { if (k.cd > 0) k.cd -= dt; });
       B.onda = Math.min(3, Math.floor(B.tBatalha / 50));
     }
-    if (!B.versus && !vivos && B.fila.length && B.fila[0].t - B.tBatalha > 4) { const adianta = B.fila[0].t - B.tBatalha - 4; B.fila.forEach(function(f) { f.t -= adianta; }); }
+    const comNinho = !B.versus && !!ninhoFrente();
+    if (comNinho && !B.fila.some(function(f) { return !/^b_/.test(f.id); })) ondaSemFim();   // enquanto houver ninho, sempre há uma próxima onda
+    if (!comNinho) {
+      if (!B.versus && !vivos && B.fila.length && B.fila[0].t - B.tBatalha > 4) { const adianta = B.fila[0].t - B.tBatalha - 4; B.fila.forEach(function(f) { f.t -= adianta; }); }
+      B.limpo = false; B.proxima = 0;
+    } else if (B.onda >= 0 && B.fila.length && B.fila[0].onda > B.onda) {   // a onda atual já saiu inteira: a próxima espera o campo ficar limpo
+      const C = MUNDO.campo, falta = B.fila[0].t - B.tBatalha;
+      let muda = 0;
+      if (vivos) { B.aperto += dt; B.limpo = false; if (B.aperto < C.aperto && falta < 1.5) muda = 1.5 - falta; }   // segura (até o limite do aperto)
+      else if (!B.limpo) { B.limpo = true; muda = C.tregua - falta; ev({ t: "campoLimpo", seg: C.tregua }); }       // limpou: trégua certa para avançar
+      if (muda) B.fila.forEach(function(f) { f.t += muda; });
+      B.proxima = B.limpo ? B.fila[0].t - B.tBatalha : 0;
+    } else { B.limpo = false; B.proxima = 0; B.aperto = 0; }
     if (B.morteiro.cd > 0) B.morteiro.cd -= dt * (B.furia.t > 0 ? MUNDO.furia.morteiroRitmo : 1);
     while (B.fila.length && B.fila[0].t <= B.tBatalha) { const f = B.fila.shift();
-      if (!B.versus && f.onda > B.onda) { B.onda = f.onda; ev({ t: "onda", n: f.onda + 1, total: B.fase.ondas.length, chefe: B.fase.ondas[f.onda].grupos.some(function(g) { return /^b_/.test(g[0]); }) }); }
-      criarZumbi(f.id, saidaX(), 0); }
+      if (!B.versus && f.onda > B.onda) { B.onda = f.onda; const od = B.fase.ondas[f.onda]; ev({ t: "onda", n: f.onda + 1, total: B.fase.ondas.length, extra: !od, chefe: !!od && od.grupos.some(function(g) { return /^b_/.test(g[0]); }) }); }
+      const zn = criarZumbi(f.id, saidaX(), 0); if (zn && !B.versus && f.onda >= B.fase.ondas.length) zn.extra = true; }
     if (B.ninhos.length) passoCampo(dt);
     B.zumbis.forEach(function(z) { if (z.vivo) passoZumbi(z, dt); });
     B.zumbis = B.zumbis.filter(function(z) { return z.vivo; });
@@ -733,6 +776,6 @@ const Batalha = (function() {
     construirFabrica: construirFabrica, custoFabrica: custoFabrica, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
     vagasAtras: vagasAtras, vagasFrente: vagasFrente, ocupada: ocupada, vagaLivre: vagaLivre, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
     atirarMorteiro: atirarMorteiro, morteiroPronto: morteiroPronto, MORT_X: MORT_X, jogarHorda: jogarHorda, hordaPronta: hordaPronta, criarZumbi: criarZumbi,
-    ordenar: ordenar, mudarPostura: mudarPostura, movel: movel, limiteAvanco: limiteAvanco, ninhoFrente: ninhoFrente, alcanceMorteiro: alcanceMorteiro,
+    ordenar: ordenar, mudarPostura: mudarPostura, definirFormacao: definirFormacao, fileiraDe: fileiraDe, movel: movel, limiteAvanco: limiteAvanco, ninhoFrente: ninhoFrente, alcanceMorteiro: alcanceMorteiro,
     get B() { return B; }, FAB_Y: FAB_Y, ESC_Y: ESC_Y };
 })();

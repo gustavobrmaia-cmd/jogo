@@ -772,6 +772,13 @@ const Cena = (function() {
     });
     gt.fillStyle = "#7fe86c"; B.zumbis.forEach(function(z) { if (z.vivo && !z.sub) gt.fillRect(X(z.x) - u * 0.25, yb - u * (z.chefe ? 2.8 : 1.7), u * (z.chefe ? 1 : 0.5), u * (z.chefe ? 2 : 0.9)); });
     gt.fillStyle = "#4fd8ff"; B.esquadroes.forEach(function(e) { if (e.lugar !== "topo" && e.tipo !== "defesa") gt.fillRect(X(e.x) - u * 0.45, yb - u * 2.4, u * 0.9, u * 1.6); });
+    if (B.proxima > 0 && B.estado === "batalha") {   // trégua: quanto falta para o ninho soltar a próxima onda (em pé, acima do mapa; deitado, abaixo)
+      const seg = Math.ceil(B.proxima), txt = t("prox_onda", seg), tam = Math.round(u * 3.6), tx = M.x + M.w / 2, ty = Visor.empe ? M.y - u * 2.9 : yb + u * 2.8;
+      gt.font = "800 " + tam + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif"; gt.textAlign = "center"; gt.textBaseline = "middle";
+      gt.lineWidth = Math.max(3, u * 0.9); gt.strokeStyle = "#150e2a"; gt.lineJoin = "round"; gt.strokeText(txt, tx, ty);
+      gt.fillStyle = seg <= 3 && Math.floor(tempo * 4) % 2 ? "#ff8a5c" : "#5dffb0"; gt.fillText(txt, tx, ty);
+      gt.textAlign = "left"; gt.textBaseline = "alphabetic";
+    }
     const cx0 = X(C.x), cx1 = X(C.x + C.vw);   // o pedaço que a câmera mostra
     gt.strokeStyle = "#ffffff"; gt.lineWidth = Math.max(1, u * 0.35); gt.strokeRect(cx0, M.y - u * 0.2, Math.max(2, cx1 - cx0), M.h + u * 0.4);
   }
@@ -816,11 +823,13 @@ const Cena = (function() {
         case "lanca": Som.tocar("lanca"); break;
         case "morteiro": { const y = faixaY(-3); for (let k = 0; k < 3; k++) fumaca(e.x + 16, y - 48 - k * 6, k > 0); poeira(e.x, y, 4);
           fx.push({ k: "alvo", x: e.x2, y: faixaY(0), r: MUNDO.morteiro.raio, t: 0, vida: e.dur }); C.tremor = Math.max(C.tremor, 0.1); Som.tocar("foguete"); break; }
-        case "onda": faixaOnda = { txt: e.chefe ? t("chefe") : t("onda_n", e.n) + " / " + e.total, cor: e.chefe ? "#ff4fa3" : "#ffe066", grande: e.chefe, dur: 2.2, t: 0 }; if (e.chefe) alerta = 1; if (e.n > 1) Som.tocar("apito"); break;
+        case "onda": faixaOnda = { txt: e.chefe ? t("chefe") : t("onda_n", e.n), cor: e.chefe ? "#ff4fa3" : "#ffe066", grande: e.chefe, dur: 2.2, t: 0 }; if (e.chefe) alerta = 1; if (e.n > 1) Som.tocar("apito"); break;
         case "coleta": texto(e.x, pisoSub() - 110, "+" + e.valor, "#ffe066", 36, 1); soltaPepitas(e.x, pisoSub() - 70, 4); faiscas(e.x, pisoSub() - 70, 6, true); Som.tocar("moeda"); break;
         case "furia": faixaOnda = { txt: t("fogo_total"), cor: "#ffb347", grande: true, dur: 1.5, t: 0 }; clarao = Math.max(clarao, 0.9); C.tremor = Math.max(C.tremor, 0.5); Som.tocar("apito"); vibrar(60); break;
         case "furiaPronta": Som.tocar("combo"); break;
         case "ordem": Som.tocar("carta"); fx.push({ k: "anel", x: e.x, y: yRua - 4, r: 30, cor: "#5dffb0", t: 0, vida: 0.3 }); break;
+        case "campoLimpo": faixaOnda = { txt: t("campo_limpo"), cor: "#5dffb0", dur: 2.4, t: 0 }; Som.tocar("apito"); break;   // a janela para avançar
+        case "formacao": faixaOnda = { txt: t("forma_n", e.n), cor: "#aab4ff", dur: 1.1, t: 0 }; break;
         case "postura": faixaOnda = { txt: t(e.p === "atacar" ? "ordem_atacar" : "ordem_recuar"), cor: e.p === "atacar" ? "#ff9a3c" : "#4fd8ff", dur: 1.1, t: 0 }; Som.tocar("apito"); break;
         case "ninhoCaiu":
           for (let k = 0; k < 4; k++) explodir(e.x + aleatorio(-60, 60), yRua + 2, 2, k * 0.12);
@@ -978,7 +987,7 @@ const Cena = (function() {
     if (faixaOnda) {
       const f = faixaOnda; f.t += dt; if (f.t > f.dur) faixaOnda = null;
       else {
-        const entra = Math.min(1, f.t * 5), x = C.rx + C.vw * C.esc / 2, y = C.ry + C.vh * C.esc * (f.grande ? 0.3 : 0.24), W = C.vw * C.esc;
+        const entra = Math.min(1, f.t * 5), x = C.rx + C.vw * C.esc / 2, y = C.ry + C.vh * C.esc * ((f.grande ? 0.3 : 0.24) + (mapaGeo() ? (Visor.empe ? 0.05 : 0.09) : 0)), W = C.vw * C.esc;   // com o minimapa na tela o letreiro desce (não tapa o mapa nem a contagem da trégua)
         let tam = (f.grande ? 96 : 60) * (1.3 - 0.3 * entra);
         gt.globalAlpha = f.t > f.dur - 0.5 ? (f.dur - f.t) / 0.5 : entra; gt.textAlign = "center";
         gt.font = "900 " + Math.round(tam) + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif";

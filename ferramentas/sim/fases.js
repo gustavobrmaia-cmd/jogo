@@ -21,7 +21,7 @@ if (arg("danoz", false)) ctx.ZUMBIS.forEach(function(z) { z.dano *= +arg("danoz"
 if (arg("mundo", false)) String(arg("mundo")).split(",").forEach(function(par) { const kv = par.split("="), cam = kv[0].split("."); let o = ctx.MUNDO; for (let i = 0; i < cam.length - 1; i++) o = o[cam[i]]; o[cam[cam.length - 1]] = +kv[1]; });
 // construções da base (dão bônus na campanha): sem --base vale a base com que todo mundo começa; --base nada = sem bônus; ou a lista dos 4 lugares
 const LUGARES = arg("base", false) === "nada" ? [] : arg("base", false) ? String(arg("base")).split(",") : ctx.BASE_PADRAO.lugares, BONUS = ctx.bonusDaBase(LUGARES);
-const ATACA = arg("ataca", false);
+const ATACA = arg("defende", false) ? false : arg("ataca", true);   // regra nova: só se ganha derrubando os ninhos, então o robô normal ataca (--defende = só segura o muro, para medir quanto aguenta)
 const DECK_DA_FASE = [
   [["fuzileiros", "metralhadora", "atiradores", "arame", "torreta", "reforco"], ["artilharia", "suprimentos"]],
   [["fuzileiros", "metralhadora", "atiradores", "arame", "torreta", "reforco", "tanque"], ["artilharia", "suprimentos"]],
@@ -62,7 +62,7 @@ function jogar(nFase, burro, nivel) {
   let g = 0; while (tentaCarta() && g++ < 20) {}
   Bt.comecar();
   let t = 0, prox = 0, tm = 0, idas = 0, baixas = 0, tAtq = 0;
-  const dt = 1 / 30;
+  const dt = 1 / 30, SAI = +arg("sai", 3), SAI_Z = +arg("saiz", 8), VOLTA_Z = +arg("voltaz", 18);
   while (B.estado === "batalha" && t < 900) {
     Bt.passo(dt); for (let i = 0; i < B.eventos.length; i++) if (B.eventos[i].t === "baixa") baixas++; B.eventos.length = 0; t += dt; prox -= dt; tm -= dt; if (B.postura === "atacar") tAtq += dt;
     if (arg("rastro", false) && Math.floor(t / 10) !== Math.floor((t - dt) / 10)) console.log("  t" + Math.round(t) + " " + B.postura.slice(0, 3) + " rec " + Math.round(B.recursos) + " | " + B.esquadroes.filter(Bt.movel).map(function(e) { return e.id.slice(0, 4) + "@" + Math.round(e.x) + "(" + e.membros.filter(function(m) { return m.vivo; }).length + ")"; }).join(" ") + " | z " + B.zumbis.filter(function(z) { return z.vivo; }).length + " frente " + Math.round(Math.min.apply(null, B.zumbis.filter(function(z) { return z.vivo && !z.sub; }).map(function(z) { return z.x; }).concat([9999]))) + " | ninhos " + B.ninhos.map(function(n) { return Math.round(n.x) + ":" + Math.round(n.vida / n.max * 100); }).join(" ") + " muro " + Math.round(Bt.muroFrente().x));
@@ -75,8 +75,9 @@ function jogar(nFase, burro, nivel) {
       if (ATACA) {   // RTS: "sempre" = manda atacar desde o começo; sem valor = ataca com 3+ esquadrões de pé e recua com 1
         const mv = B.esquadroes.filter(Bt.movel).length, nz = B.zumbis.filter(function(z) { return z.vivo && !z.sub; }).length;
         if (ATACA === "sempre") { if (B.postura !== "atacar" && mv >= 1) Bt.mudarPostura("atacar"); }
-        else if (B.postura !== "atacar") { if (mv >= 3 && nz <= 8) { Bt.mudarPostura("atacar"); idas++; } }   // sai quando o campo está mais vazio
-        else if (mv <= 1 || nz >= 18) Bt.mudarPostura("defender");                                   // e volta se a tropa acabou ou a horda engrossou
+        else if (burro) { if (B.postura !== "atacar") { if (mv >= 2 && nz <= 3) { Bt.mudarPostura("atacar"); idas++; } } else if (mv <= 1) Bt.mudarPostura("defender"); }   // o burro sai com pouca tropa e só volta quando quase acabou
+        else if (B.postura !== "atacar") { if (mv >= SAI && (B.limpo || nz <= SAI_Z)) { Bt.mudarPostura("atacar"); idas++; } }   // sai quando o campo limpa (ou está quase vazio)
+        else if (mv <= 1 || nz >= VOLTA_Z) Bt.mudarPostura("defender");                                   // e volta se a tropa acabou ou a horda engrossou
       }
       if (!burro && !arg("semfuria", false)) { Bt.coletarProntas(); if (Bt.furiaPronta() && B.zumbis.length >= 6) Bt.usarFuria(); }   // o esperto recolhe as barras e solta o Fogo total
     }

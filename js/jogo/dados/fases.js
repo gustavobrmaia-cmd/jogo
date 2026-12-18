@@ -29,18 +29,35 @@ const MUNDO = {
   // onde quiser); cada ninho destruído cancela a parte dele da horda. No caminho há POSTOS: com tropa em cima, rendem minério e estendem
   // a vista do morteiro. Distâncias contadas a partir do 1º muro.
   campo: {
-    ninhos: [570, 1040, 1470],   // o 1º fica logo depois de onde o morteiro alcança sem tropa na frente
-    postos: [300, 800, 1250],    // um posto antes de cada ninho
+    ninhos: [570, 900, 1230],    // o 1º fica logo depois de onde o morteiro alcança sem tropa na frente; os outros, perto (marcha curta)
+    postos: [300, 740, 1070],    // um posto antes de cada ninho
     porFase: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],   // quantos ninhos em cada fase
-    vidaNinho: 5600, comForca: 0, cresce: 0.3,   // vida = vidaNinho x (1 + comForca x (força da fase - 1)) x (1 + cresce x i). A horda já fica mais forte a cada fase: o ninho não precisa
+    vidaNinho: 9000, comForca: 0, cresce: 0.1,   // vida = vidaNinho x vidaFase[fase] x (1 + comForca x (força da fase - 1)) x (1 + cresce x i)
+    vidaFase: [1.2, 1.25, 1.25, 0.8, 1.7, 0.8, 0.65, 0.8, 0.5, 0.6],   // ajuste fino por fase (simulador): nas fases finais a horda já é o desafio, o ninho pede menos
     premio: 600,                 // minério por ninho destruído
     furia: 0.3,                  // quanto o ninho destruído enche o Fogo total
     cuspe: { cada: 2.4, dano: 10, raio: 30, alcance: 340 },   // o ninho se defende cuspindo em quem chega perto
     enxame: 5,                   // zumbis que saem de uma vez quando o ninho perde 1/3 e 2/3 da vida
     posto: { tempo: 2.5, renda: 3, raio: 60 },
     folga: 70,                   // ninguém passa do ninho da frente: a tropa para a esta distância dele
-    colado: 150                  // arma pesada larga o ninho para atirar em zumbi que chegou a menos disto
+    colado: 150,                 // arma pesada larga o ninho para atirar em zumbi que chegou a menos disto
+    // SEM FIM: enquanto existir ninho a horda não acaba. Quando as ondas marcadas da fase terminam, o ninho solta outra a cada "pausa"
+    // segundos (as duas últimas da fase, alternadas), "cresce" maior a cada vez; cada ninho destruído tira "alivio" delas.
+    // Só se ganha derrubando todos os ninhos: limpar a onda, avançar na trégua, bater no ninho, recuar se apertar.
+    semFim: { pausa: 20, inicio: 0.6, cresce: 0.08, alivio: 0.25, premio: 0.4 },   // premio: zumbi das ondas sem fim rende menos minério (não vale ficar "criando" horda)   // (tamanho = inicio x (1 + cresce)^n: começa menor que o pico da fase e cresce sem parar; quem só defende acaba engolido)
+    // RITMO: a onda seguinte espera a anterior ser limpa; campo limpo = "tregua" segundos de janela para avançar. Quem não limpa
+    // em "aperto" segundos (contados de quando a onda terminou de sair) recebe a próxima por cima.
+    tregua: 12, aperto: 36
   },
+  // FORMAÇÕES: como a tropa marcha no ATACAR. Cada tropa que anda tem [fileira, faixa]: fileira 0 = vanguarda ... 3 = retaguarda
+  // (cada fileira fica "passo" atrás da que vai na frente e nunca passa dela); faixa 0/1 = as duas linhas da rua. Quem está atrás
+  // atira no que a tropa da frente enxerga, se a arma alcançar e a frente estiver a menos de "cobre". O jogador edita 3 formações
+  // (ficam no progresso); estas são as de fábrica. Tropa que não estiver na lista usa a regra de fileiraPadrao() do motor.
+  forma: { fileiras: 4, passo: 38, cobre: 170, padroes: [
+    { blindado: [0, 0], tanque: [0, 1], lancachamas: [1, 0], jipe: [1, 1], fuzileiros: [2, 0], granadeiros: [2, 1], bazuca: [2, 1], medicos: [3, 0], atiradores: [3, 0], misseis: [3, 1] },   // 1: escudo (blindados na frente)
+    { fuzileiros: [0, 0], lancachamas: [0, 1], granadeiros: [1, 0], bazuca: [1, 1], blindado: [1, 0], jipe: [1, 1], medicos: [2, 0], tanque: [2, 1], atiradores: [3, 0], misseis: [3, 1] },   // 2: infantaria na frente
+    { blindado: [0, 0], tanque: [0, 1], jipe: [0, 1], lancachamas: [0, 0], fuzileiros: [1, 0], granadeiros: [1, 1], bazuca: [1, 1], atiradores: [1, 0], misseis: [2, 1], medicos: [2, 0] }    // 3: linha de fogo (todo mundo perto)
+  ] },
   primeiraOnda: 1.5,          // a campanha já começa em batalha: o primeiro zumbi entra depois deste tempo
   // FOGO TOTAL: a barra enche com o que o jogador derruba no morteiro (e bem pouco com o que a tropa derruba). Cheia, ele dispara: por
   // "dura" segundos a tropa atira "ritmo" vezes mais rápido e o morteiro recarrega "morteiroRitmo" vezes mais rápido. Só na campanha.

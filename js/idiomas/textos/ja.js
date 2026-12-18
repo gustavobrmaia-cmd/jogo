@@ -126,8 +126,18 @@ TEXTOS.ja = {
   enxame: "大群だ!",
   posto_tomado: "拠点を確保!",
   posto_perdido: "拠点を失った!",
-  guia_atacar: "「突撃」をタップするか、部隊を戦場へドラッグ:巣を破壊しよう!",
+  guia_atacar: "巣がある限りゾンビは止まらない！ウェーブを片付け、「攻撃」をタップして巣を破壊しよう。",
   btn_atacar: "突撃",
   btn_recuar: "後退",
-  sem_tropa: "まず部隊を配置しよう!"
+  sem_tropa: "まず部隊を配置しよう!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "敵影なし！前進！",
+  prox_onda: "次のウェーブ：{0}秒",
+  forma_n: "陣形{0}",
+  formacoes: "陣形",
+  forma_dica: "部隊をタップし、次に配置場所をタップ。前衛が先頭を進みます。",
+  forma_onde: "配置場所をタップ",
+  forma_tras: "後衛",
+  forma_frente: "前衛",
+  forma_padrao: "リセット"
 };

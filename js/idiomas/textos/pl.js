@@ -126,8 +126,18 @@ TEXTOS.pl = {
   enxame: "RÓJ!",
   posto_tomado: "Posterunek zdobyty!",
   posto_perdido: "Posterunek stracony!",
-  guia_atacar: "Dotknij ATAK albo przeciągnij oddział na pole: zniszcz gniazdo!",
+  guia_atacar: "Zombie nie przestaną, dopóki gniazdo żyje! Wyczyść falę, dotknij ATAK i zniszcz gniazdo.",
   btn_atacar: "ATAK",
   btn_recuar: "ODWRÓT",
-  sem_tropa: "Najpierw wystaw oddziały!"
+  sem_tropa: "Najpierw wystaw oddziały!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "POLE CZYSTE! NAPRZÓD!",
+  prox_onda: "Następna fala: {0}s",
+  forma_n: "Formacja {0}",
+  formacoes: "Formacje",
+  forma_dica: "Dotknij oddziału, potem jego miejsca. Straż przednia idzie z przodu.",
+  forma_onde: "dotknij jego miejsca",
+  forma_tras: "Tyły",
+  forma_frente: "Przód",
+  forma_padrao: "Przywróć"
 };

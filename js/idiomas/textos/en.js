@@ -101,8 +101,18 @@ TEXTOS.en = {
   enxame: "SWARM!",
   posto_tomado: "Outpost taken!",
   posto_perdido: "Outpost lost!",
-  guia_atacar: "Tap ATTACK or drag your troops into the field: destroy the nest!",
+  guia_atacar: "Zombies never stop while the nest lives! Clear the wave, tap ATTACK and destroy the nest.",
   btn_atacar: "ATTACK",
   btn_recuar: "RETREAT",
-  sem_tropa: "Deploy troops first!"
+  sem_tropa: "Deploy troops first!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "FIELD CLEAR! ADVANCE!",
+  prox_onda: "Next wave: {0}s",
+  forma_n: "Formation {0}",
+  formacoes: "Formations",
+  forma_dica: "Tap a unit, then tap its place. The vanguard marches in front.",
+  forma_onde: "tap its place",
+  forma_tras: "Rear",
+  forma_frente: "Vanguard",
+  forma_padrao: "Reset"
 };

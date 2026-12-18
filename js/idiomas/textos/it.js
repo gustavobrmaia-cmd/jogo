@@ -126,8 +126,18 @@ TEXTOS.it = {
   enxame: "SCIAME!",
   posto_tomado: "Avamposto preso!",
   posto_perdido: "Avamposto perso!",
-  guia_atacar: "Tocca ATTACCA o trascina le truppe sul campo: distruggi il nido!",
+  guia_atacar: "Gli zombi non finiscono finché il nido vive! Ripulisci l'ondata, tocca ATTACCA e distruggi il nido.",
   btn_atacar: "ATTACCA",
   btn_recuar: "RITIRA",
-  sem_tropa: "Schiera prima le truppe!"
+  sem_tropa: "Schiera prima le truppe!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "CAMPO LIBERO! AVANZA!",
+  prox_onda: "Prossima ondata: {0}s",
+  forma_n: "Formazione {0}",
+  formacoes: "Formazioni",
+  forma_dica: "Tocca una truppa, poi il suo posto. L'avanguardia marcia davanti.",
+  forma_onde: "tocca il suo posto",
+  forma_tras: "Retroguardia",
+  forma_frente: "Avanguardia",
+  forma_padrao: "Ripristina"
 };

@@ -126,8 +126,18 @@ TEXTOS.vi = {
   enxame: "BẦY ĐÀN!",
   posto_tomado: "Đã chiếm chốt!",
   posto_perdido: "Đã mất chốt!",
-  guia_atacar: "Chạm TẤN CÔNG hoặc kéo quân ra trận: phá tổ zombie!",
+  guia_atacar: "Zombie không dừng khi tổ còn sống! Dọn sạch đợt, chạm TẤN CÔNG và phá tổ.",
   btn_atacar: "TẤN CÔNG",
   btn_recuar: "RÚT LUI",
-  sem_tropa: "Hãy đặt quân trước!"
+  sem_tropa: "Hãy đặt quân trước!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "SẠCH BÓNG! TIẾN LÊN!",
+  prox_onda: "Đợt tiếp theo: {0}s",
+  forma_n: "Đội hình {0}",
+  formacoes: "Đội hình",
+  forma_dica: "Chạm vào quân, rồi chạm vào vị trí. Tiền quân đi trước.",
+  forma_onde: "chạm vào vị trí",
+  forma_tras: "Hậu quân",
+  forma_frente: "Tiền quân",
+  forma_padrao: "Đặt lại"
 };

@@ -30,7 +30,24 @@ const Progresso = (function() {
     b.lugares = b.lugares.map(function(id, i) { return OBRA[id] && b.obras[id] ? id : BASE_PADRAO.lugares[i]; });
     if (!b.pinturas[b.pintura]) b.pintura = BASE_PADRAO.pintura;
     if (!b.luzes[b.luz]) b.luz = BASE_PADRAO.luz;
+    // formações: 3 que o jogador edita (cada uma = { carta: [fileira, faixa] }); começam iguais às de fábrica (MUNDO.forma.padroes)
+    const FP = MUNDO.forma.padroes, NF = MUNDO.forma.fileiras;
+    if (!Array.isArray(s.formas) || s.formas.length !== FP.length) s.formas = [];
+    s.formas = FP.map(function(pad, i) {
+      const f = s.formas[i] || {}, r = {};
+      Object.keys(pad).forEach(function(id) { const v = f[id]; r[id] = Array.isArray(v) && v[0] >= 0 && v[0] < NF && (v[1] === 0 || v[1] === 1) ? [v[0] | 0, v[1]] : pad[id].slice(); });
+      return r;
+    });
+    if (!(s.forma >= 0 && s.forma < s.formas.length)) s.forma = 0;
   }
+  // ---------- formações ----------
+  function formaAtiva() { return d().formas[d().forma]; }
+  function escolherForma(n) { const s = d(); if (!(n >= 0 && n < s.formas.length)) return false; s.forma = n; Save.salvarLogo(); return true; }
+  function moverNaForma(id, fileira, faixa) {
+    const f = formaAtiva(); if (!f[id] || !(fileira >= 0 && fileira < MUNDO.forma.fileiras) || (faixa !== 0 && faixa !== 1)) return false;
+    f[id] = [fileira, faixa]; Save.salvarLogo(); return true;
+  }
+  function restaurarForma() { const s = d(), pad = MUNDO.forma.padroes[s.forma], f = {}; Object.keys(pad).forEach(function(id) { f[id] = pad[id].slice(); }); s.formas[s.forma] = f; Save.salvarLogo(); }
   function tem(id) { return !!d().cartas[id]; }
   function nivel(id) { const c = d().cartas[id]; return c ? c.n : 0; }
   function niveis() { const r = {}; Object.keys(d().cartas).forEach(function(id) { r[id] = d().cartas[id].n; }); return r; }
@@ -106,5 +123,6 @@ const Progresso = (function() {
   function totalEstrelas() { const e = d().estrelas; return Object.keys(e).reduce(function(a, k) { return a + e[k]; }, 0); }
   return { garantir: garantir, tem: tem, nivel: nivel, niveis: niveis, faltam: faltam, venceu: venceu, pegarCaixa: pegarCaixa, comprarCaixa: comprarCaixa,
     abrirCaixa: abrirCaixa, porObra: porObra, escolherVisual: escolherVisual, bonusBase: bonusBase, alternarDeck: alternarDeck, alternarSuporte: alternarSuporte, totalEstrelas: totalEstrelas,
+    formaAtiva: formaAtiva, escolherForma: escolherForma, moverNaForma: moverNaForma, restaurarForma: restaurarForma,
     DECK_MAX: DECK_MAX, SUP_MAX: SUP_MAX, NIVEL_MAX: NIVEL_MAX, PRECO_CAIXA: PRECO_CAIXA, get d() { return d(); } };
 })();

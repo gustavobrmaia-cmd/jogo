@@ -126,8 +126,18 @@ TEXTOS.ro = {
   enxame: "ROI!",
   posto_tomado: "Post cucerit!",
   posto_perdido: "Post pierdut!",
-  guia_atacar: "Atinge ATAC sau trage trupele pe câmp: distruge cuibul!",
+  guia_atacar: "Zombii nu se opresc cât trăiește cuibul! Curăță valul, atinge ATAC și distruge cuibul.",
   btn_atacar: "ATAC",
   btn_recuar: "ÎNAPOI",
-  sem_tropa: "Pune mai întâi trupe!"
+  sem_tropa: "Pune mai întâi trupe!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "CÂMP LIBER! ÎNAINTE!",
+  prox_onda: "Următorul val: {0}s",
+  forma_n: "Formația {0}",
+  formacoes: "Formații",
+  forma_dica: "Atinge o trupă, apoi locul ei. Avangarda merge în față.",
+  forma_onde: "atinge locul ei",
+  forma_tras: "Ariergardă",
+  forma_frente: "Avangardă",
+  forma_padrao: "Resetează"
 };

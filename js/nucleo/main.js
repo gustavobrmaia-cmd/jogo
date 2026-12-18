@@ -41,7 +41,7 @@
     },
     sair: function() { rodando = false; },
     passo: function() { if (Entrada.apertou("pausa")) pausar(); },
-    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), furia: noJogo("furia"), postura: noJogo("postura"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
+    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), furia: noJogo("furia"), postura: noJogo("postura"), forma: noJogo("forma"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
     voltar: function() { pausar(); }
   });
   function pausar() {
@@ -49,8 +49,10 @@
     Poki.jogando(false); Telas.ir("pausa");
   }
   Telas.registrar("pausa", {
+    entrar: function() { const b = document.getElementById("pausaForma"); if (b) b.classList.toggle("escondido", !!Jogo.versus); },   // formações só valem na campanha
     acoes: {
       continuar: function() { Telas.ir("jogo", { retomar: true }); },
+      formacoes: function() { Telas.abrir("forma"); },
       config: function() { Telas.abrir("config"); },
       menu: function() { Telas.ir("menu"); }
     },
@@ -130,6 +132,24 @@
         if (!Progresso.alternarSuporte(id)) Som.tocar("erro");
         TelasJogo.deck(); TelasJogo.infoDeck(t("s_" + id));
       },
+      formacoes: function() { Telas.abrir("forma"); },
+      voltar: function() { Telas.voltar(); }
+    },
+    voltar: null
+  });
+  // FORMAÇÕES: 3 formações que o jogador edita. Toque numa tropa e depois na casa (fileira x faixa) onde ela marcha no ATACAR.
+  // Abre das Cartas ou da pausa; cada mudança já vale na batalha em andamento (Jogo.formaMudou).
+  let formaSel = null;
+  Telas.registrar("forma", {
+    entrar: function() { formaSel = null; TelasJogo.forma(null); },
+    acoes: {
+      formaAba: function(b) { Progresso.escolherForma(+b.dataset.n); formaSel = null; TelasJogo.forma(null); Jogo.formaMudou(); },
+      formaPeca: function(b) { formaSel = formaSel === b.dataset.id ? null : b.dataset.id; TelasJogo.forma(formaSel); },
+      formaCasa: function(b) {
+        if (!formaSel) { TelasJogo.infoForma(t("forma_dica")); Som.tocar("erro"); return; }
+        Progresso.moverNaForma(formaSel, +b.dataset.f, +b.dataset.x); formaSel = null; TelasJogo.forma(null); Jogo.formaMudou();
+      },
+      formaPadrao: function() { Progresso.restaurarForma(); formaSel = null; TelasJogo.forma(null); Jogo.formaMudou(); },
       voltar: function() { Telas.voltar(); }
     },
     voltar: null

@@ -126,8 +126,18 @@ TEXTOS.de = {
   enxame: "SCHWARM!",
   posto_tomado: "Posten erobert!",
   posto_perdido: "Posten verloren!",
-  guia_atacar: "Tippe auf ANGRIFF oder zieh die Truppe aufs Feld: Zerstöre das Nest!",
+  guia_atacar: "Die Zombies hören nie auf, solange das Nest lebt! Welle räumen, ANGRIFF tippen und das Nest zerstören.",
   btn_atacar: "ANGRIFF",
   btn_recuar: "RÜCKZUG",
-  sem_tropa: "Stell zuerst Truppen auf!"
+  sem_tropa: "Stell zuerst Truppen auf!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "FELD FREI! VORRÜCKEN!",
+  prox_onda: "Nächste Welle: {0}s",
+  forma_n: "Formation {0}",
+  formacoes: "Formationen",
+  forma_dica: "Tippe eine Einheit an, dann ihren Platz. Die Vorhut marschiert vorn.",
+  forma_onde: "tippe auf ihren Platz",
+  forma_tras: "Nachhut",
+  forma_frente: "Vorhut",
+  forma_padrao: "Zurücksetzen"
 };

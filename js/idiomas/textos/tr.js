@@ -126,8 +126,18 @@ TEXTOS.tr = {
   enxame: "SÜRÜ!",
   posto_tomado: "Karakol alındı!",
   posto_perdido: "Karakol kaybedildi!",
-  guia_atacar: "SALDIR'a dokun ya da birliği sahaya sürükle: yuvayı yok et!",
+  guia_atacar: "Yuva yaşadıkça zombiler bitmez! Dalgayı temizle, SALDIR'a dokun ve yuvayı yok et.",
   btn_atacar: "SALDIR",
   btn_recuar: "GERİ",
-  sem_tropa: "Önce birlik yerleştir!"
+  sem_tropa: "Önce birlik yerleştir!",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "ALAN TEMİZ! İLERLE!",
+  prox_onda: "Sonraki dalga: {0}sn",
+  forma_n: "Düzen {0}",
+  formacoes: "Düzenler",
+  forma_dica: "Bir birliğe, sonra yerine dokun. Öncü önde yürür.",
+  forma_onde: "yerine dokun",
+  forma_tras: "Artçı",
+  forma_frente: "Öncü",
+  forma_padrao: "Sıfırla"
 };

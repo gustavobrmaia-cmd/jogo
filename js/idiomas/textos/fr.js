@@ -126,8 +126,18 @@ TEXTOS.fr = {
   enxame: "ESSAIM !",
   posto_tomado: "Poste pris !",
   posto_perdido: "Poste perdu !",
-  guia_atacar: "Touche ATTAQUE ou fais glisser tes troupes sur le terrain : détruis le nid !",
+  guia_atacar: "Les zombies n'arrêtent pas tant que le nid vit ! Nettoyez la vague, touchez ATTAQUER et détruisez le nid.",
   btn_atacar: "ATTAQUE",
   btn_recuar: "REPLI",
-  sem_tropa: "Place d'abord des troupes !"
+  sem_tropa: "Place d'abord des troupes !",
+  // formações, campo limpo e horda sem fim (v12)
+  campo_limpo: "TERRAIN DÉGAGÉ ! AVANCEZ !",
+  prox_onda: "Prochaine vague : {0}s",
+  forma_n: "Formation {0}",
+  formacoes: "Formations",
+  forma_dica: "Touchez une troupe, puis sa place. L'avant-garde marche devant.",
+  forma_onde: "touchez sa place",
+  forma_tras: "Arrière-garde",
+  forma_frente: "Avant-garde",
+  forma_padrao: "Réinitialiser"
 };

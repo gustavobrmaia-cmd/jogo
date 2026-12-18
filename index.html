@@ -58,6 +58,7 @@
       <div id="painel">
         <button class="sup furia" id="btnFuria" data-acao="furia"><i class="ico-fogo"></i><span class="recarga"></span><span class="tecla">G</span></button>
         <button class="sup postura" id="btnPostura" data-acao="postura"><i class="ico-seta"></i><b id="txtPostura"></b><span class="tecla">T</span></button>
+        <button class="sup forma" id="btnForma" data-acao="forma"><i class="ico-forma"></i><b id="txtForma">1</b><span class="tecla">Y</span></button>
         <div id="acoes">
           <button class="btn grande" id="btnIniciar" data-acao="iniciar" data-t="iniciar"></button>
           <div id="suportes"></div>
@@ -71,6 +72,7 @@
       <div class="caixa">
         <h2 data-t="pausado"></h2>
         <button class="btn grande" data-acao="continuar" data-t="continuar"></button>
+        <button class="btn" id="pausaForma" data-acao="formacoes" data-t="formacoes"></button>
         <button class="btn" data-acao="config" data-t="configuracoes"></button>
         <button class="btn" data-acao="menu" data-t="menu"></button>
       </div>
@@ -153,7 +155,27 @@
         <div id="deckCartas" class="grade"></div>
         <h2><span data-t="suportes"></span> <small id="supConta"></small></h2>
         <div id="deckSups" class="grade"></div>
-        <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+        <div class="linha">
+          <button class="btn" data-acao="formacoes" data-t="formacoes"></button>
+          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-forma">
+      <div class="caixa larga">
+        <h2 data-t="formacoes"></h2>
+        <p class="fraco" id="formaInfo"></p>
+        <div class="formaAbas" id="formaAbas"></div>
+        <div class="formaCampo">
+          <div class="formaLado"><i class="ico-seta"></i><span data-t="forma_tras"></span></div>
+          <div class="formaLado frente"><span data-t="forma_frente"></span><em class="ico-zumbi"></em></div>
+          <div id="formaGrade" class="formaGrade"></div>
+        </div>
+        <div class="linha">
+          <button class="btn" data-acao="formaPadrao" data-t="forma_padrao"></button>
+          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+        </div>
       </div>
     </section>
 
