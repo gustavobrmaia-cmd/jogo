@@ -113,5 +113,10 @@ TEXTOS.vi = {
   luzes: "Đèn",
   sem_moedas: "Không đủ xu",
   base_max: "Tối đa {0} cái giống nhau",
-  base_compra: "Giá {0}. Chọn lại để mua."
+  base_compra: "Giá {0}. Chọn lại để mua.",
+  fogo_total: "TỔNG HỎA LỰC!",
+  guia_furia: "Tổng hỏa lực đã sẵn sàng! Nhấn nút lửa!",
+  guia_coleta: "Chạm vào thỏi vàng ở nhà máy!",
+  furia_dica: "Bắn trúng zombie bằng súng cối để nạp!",
+  toque_comecar: "Chạm để bắt đầu!"
 };

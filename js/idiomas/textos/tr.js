@@ -113,5 +113,10 @@ TEXTOS.tr = {
   luzes: "Işıklar",
   sem_moedas: "Para yetersiz",
   base_max: "En fazla {0} aynı yapı",
-  base_compra: "Fiyatı {0}. Satın almak için tekrar seç."
+  base_compra: "Fiyatı {0}. Satın almak için tekrar seç.",
+  fogo_total: "TAM ATEŞ!",
+  guia_furia: "Tam ateş hazır! Ateş düğmesine bas!",
+  guia_coleta: "Fabrikadaki altın külçeye dokun!",
+  furia_dica: "Doldurmak için zombileri havanla vur!",
+  toque_comecar: "Başlamak için dokun!"
 };

@@ -113,5 +113,10 @@ TEXTOS.ro = {
   luzes: "Lumini",
   sem_moedas: "Nu ai destule monede",
   base_max: "Cel mult {0} la fel",
-  base_compra: "Costă {0}. Alege din nou ca să cumperi."
+  base_compra: "Costă {0}. Alege din nou ca să cumperi.",
+  fogo_total: "FOC TOTAL!",
+  guia_furia: "Focul total e gata! Apasă butonul de foc!",
+  guia_coleta: "Atinge lingoul de aur de la fabrică!",
+  furia_dica: "Lovește zombii cu mortierul ca să-l încarci!",
+  toque_comecar: "Atinge pentru a începe!"
 };

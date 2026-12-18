@@ -4,7 +4,8 @@
 // MOTOR DA BATALHA (só regras, sem tela: o simulador ferramentas/sim/fases.js roda este mesmo arquivo).
 // Campo de lado: x = 0 (base, à esquerda) .. MUNDO.comprimento (zumbis entram pela direita).
 // y = 0 é o chão; y > 0 é o subsolo (fábricas em y=FAB_Y; escavadores em y=ESC_Y). "p" = profundidade só visual.
-// Estados: "preparando" (monta o exército; nada se mexe) -> Iniciar -> "batalha" -> "vitoria" | "derrota".
+// Estados: "preparando" (monta o exército; nada se mexe) -> comecar() -> "batalha" -> "vitoria" | "derrota".
+// Na campanha o Jogo chama guarnecer() e comecar() na hora (a fase já abre em batalha); no Humanos x Zumbis quem começa é o botão Iniciar.
 // A tela ouve B.eventos (tiros, explosões, mortes, falas...) e esvazia a lista a cada quadro.
 // =========================
 const Batalha = (function() {
@@ -12,6 +13,7 @@ const Batalha = (function() {
   let B = null;
 
   function ev(e) { if (B) B.eventos.push(e); }
+  let autor = null;
   function premio(z) { return z.d.premio * MUNDO.premioZumbi * (B.versus ? VERSUS.premio : 1); }   // minério por zumbi derrubado
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
@@ -23,9 +25,9 @@ const Batalha = (function() {
     const f = versus ? { forca: VERSUS.forca, muro: VERSUS.muro, moedas: 0, ondas: [], clima: VERSUS.clima } : FASES[nFase - 1];
     B = { fase: f, n: nFase, estado: "preparando", t: 0, tBatalha: 0, recursos: MUNDO.recursoInicial + (bn.recursos || 0), eventos: [], bonus: bz,
       muros: MUNDO.muros.map(function(x, i) { const v = Math.round(MUNDO.vidaMuro[i] * f.muro * bz.muro); return { x: x, vida: v, max: v, vivo: true, i: i }; }),
-      camada: 0, fabricas: MUNDO.fabricasX.map(function(x, i) { return { x: x, y: FAB_Y, viva: i === 0, vida: 750, max: 750, i: i, anima: 0 }; }),
+      camada: 0, fabricas: MUNDO.fabricasX.map(function(x, i) { return { x: x, y: FAB_Y, viva: i === 0, vida: 750, max: 750, i: i, anima: 0, carga: 0 }; }),
       esquadroes: [], zumbis: [], voos: [], fila: [], suportes: [], aereos: [], seq: 1,
-      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0, rec: MUNDO.morteiro.recarga * bz.morteiro }, combo: 0, comboT: -9, lento: 0 };
+      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0, rec: MUNDO.morteiro.recarga * bz.morteiro }, combo: 0, comboT: -9, lento: 0, furia: { v: 0, t: 0, usos: 0 } };
     (suportes || []).forEach(function(id) { B.suportes.push({ id: id, cd: 0, usadoCamada: false }); });
     // agenda das ondas (cada onda começa "pausa" segundos depois da anterior terminar de sair)
     let t = 0;
@@ -42,9 +44,39 @@ const Batalha = (function() {
   function comecar() {
     if (!B || B.estado !== "preparando") return;
     B.estado = "batalha";
+    if (!B.versus && B.fila.length) { const d = B.fila[0].t - MUNDO.primeiraOnda; if (d > 0) B.fila.forEach(function(f) { f.t -= d; }); }   // já na ação: o primeiro zumbi não demora
     B.suportes.forEach(function(s) { s.cd = SUPORTE[s.id].recarga * 0.35 * B.bonus.apoio; });
     ev({ t: "inicio" }); fala(null, "fala_vem");
   }
+
+  // guarnição inicial: a campanha começa direto em batalha, então o primeiro esquadrão a pé do deck já vem no muro, de graça
+  function guarnecer() {
+    if (!B || B.estado !== "preparando") return null;
+    const id = B.deck.filter(function(c) { return CARTA[c] && CARTA[c].tipo === "soldado"; }).sort(function(a, b) { return CARTA[a].custo - CARTA[b].custo; })[0]; if (!id) return null;   // o soldado mais barato do deck
+    const custo = CARTA[id].custo; B.recursos += custo;
+    const e = jogarCarta(id);
+    if (typeof e !== "object") { B.recursos -= custo; return null; }
+    B.gastou -= custo; B.cartasJogadas--; e.guarnicao = true; return e;
+  }
+  // ---------- FOGO TOTAL (o jogador enche a barra com o morteiro e dispara) ----------
+  function furiaPronta() { return !!B && !B.versus && B.estado === "batalha" && B.furia.v >= 1 && B.furia.t <= 0; }
+  function usarFuria() {
+    if (!furiaPronta()) return false;
+    B.furia.v = 0; B.furia.t = MUNDO.furia.dura; B.furia.usos++; B.morteiro.cd = 0;
+    ev({ t: "furia", dura: MUNDO.furia.dura }); fala(null, "fala_vem");
+    return true;
+  }
+  function ganhaFuria(v) {
+    if (B.versus || B.furia.t > 0 || B.furia.v >= 1) return;
+    B.furia.v = Math.min(1, B.furia.v + v); if (B.furia.v >= 1) ev({ t: "furiaPronta" });
+  }
+  // ---------- barras prontas nas fábricas (o jogador toca para recolher) ----------
+  function coletar(f) {
+    if (!B || B.versus || B.estado !== "batalha" || !f || !f.viva || f.carga < 1) return false;
+    f.carga = 0; B.recursos += MUNDO.coleta.valor; B.coletas = (B.coletas || 0) + 1; ev({ t: "coleta", x: f.x, i: f.i, valor: MUNDO.coleta.valor });
+    return true;
+  }
+  function coletarProntas() { let n = 0; if (B) B.fabricas.forEach(function(f) { if (coletar(f)) n++; }); return n; }
 
   // ---------- muros e vagas ----------
   function muroFrente() { return B.muros[B.camada]; }
@@ -210,7 +242,7 @@ const Batalha = (function() {
     // SEQUÊNCIA: abates seguidos (menos de MUNDO.combo.tempo s entre um e outro) contam; a cada marco vem um bônus de minério
     B.combo = B.tBatalha - B.comboT < MUNDO.combo.tempo ? B.combo + 1 : 1; B.comboT = B.tBatalha;
     if (MUNDO.combo.marcos.indexOf(B.combo) >= 0) { const bonus = B.combo * MUNDO.combo.bonus; B.recursos += bonus; ev({ t: "combo", n: B.combo, bonus: bonus }); }
-    B.recursos += premio(z);
+    B.recursos += premio(z); ganhaFuria(autor === "morteiro" ? MUNDO.furia.morteiro : MUNDO.furia.tropa);
     ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe, lanca: z.lanca || 0, premio: Math.round(premio(z)) });
     if (z.chefe) B.lento = 1.1;   // câmera lenta (quem usa é o Jogo; o simulador ignora)
     if (z.d.comp === "explosivo") explodir(z.x, z.y, z.d.raio, 60, "zumbis");   // o inchado estoura e machuca os vizinhos
@@ -400,9 +432,9 @@ const Batalha = (function() {
       m.calor = Math.max(0, m.calor - (a.esfria || 0) * dt);
       if (m.fumaca > 0) m.fumaca -= dt; if (m.pisado > 0) m.pisado -= dt;
       if (m.quente > 0) { m.quente -= dt; if (m.quente <= 0) m.calor = 0.3; return; }
-      if (m.recarga > 0) { m.recarga -= dt; if (m.recarga <= 0) m.pente = a.pente; return; }
+      if (m.recarga > 0) { m.recarga -= dt * (B.furia.t > 0 ? MUNDO.furia.ritmo : 1); if (m.recarga <= 0) m.pente = a.pente; return; }   // Fogo total: troca o pente mais rápido também
       if (m.carregar && m.cd <= 1) { m.carregar = false; ev({ t: "recargaTanque", x: e.x + m.dx, p: m.p }); }   // canhão: o estojo sai e a culatra fecha um segundo antes do próximo tiro
-      m.cd -= dt;
+      m.cd -= dt * (B.furia.t > 0 ? MUNDO.furia.ritmo : 1);   // Fogo total: a tropa atira mais rápido
       const x0 = e.x + m.dx;
       if (a.granada) {   // fuzileiro: quando junta zumbi no alcance, larga o fuzil numa mão e joga uma granada
         const g = a.granada;
@@ -489,7 +521,9 @@ const Batalha = (function() {
         ev({ t: "gosma", x: v.para.x, y: v.para.y });
         continue;
       }
+      autor = v.tipo === "morteiro" ? "morteiro" : null;   // quem derrubou: os abates do morteiro (e os que eles causam em cadeia) enchem o Fogo total
       explodir(v.para.x, 0, v.raio, v.dano, "zumbis", { empurra: v.empurra, blindagem: v.blindagem, subsolo: v.subsolo });
+      autor = null;
     }
   }
   function passoAereos(dt) {
@@ -535,7 +569,11 @@ const Batalha = (function() {
     // recurso das fábricas
     const vivas = B.fabricas.filter(function(f) { return f.viva; }).length;
     B.recursos += MUNDO.rendaFabrica * B.bonus.renda * vivas * dt;
-    B.fabricas.forEach(function(f) { if (f.anima > 0) f.anima -= dt; });
+    B.fabricas.forEach(function(f) {
+      if (f.anima > 0) f.anima -= dt;
+      if (!B.versus && f.viva && f.carga < 1) { f.carga = Math.min(1, f.carga + dt / MUNDO.coleta.tempo); if (f.carga >= 1) ev({ t: "cargaPronta", x: f.x, i: f.i }); }
+    });
+    if (B.furia.t > 0) { B.furia.t -= dt; if (B.furia.t <= 0) { B.furia.t = 0; ev({ t: "furiaFim" }); } }
     // suportes recarregando
     B.suportes.forEach(function(s) { if (s.cd > 0) s.cd -= dt; });
     // zumbis novos (sem campo vazio: se todo mundo morreu e a próxima onda demora, ela vem antes)
@@ -547,7 +585,7 @@ const Batalha = (function() {
       B.onda = Math.min(3, Math.floor(B.tBatalha / 50));
     }
     if (!B.versus && !vivos && B.fila.length && B.fila[0].t - B.tBatalha > 4) { const adianta = B.fila[0].t - B.tBatalha - 4; B.fila.forEach(function(f) { f.t -= adianta; }); }
-    if (B.morteiro.cd > 0) B.morteiro.cd -= dt;
+    if (B.morteiro.cd > 0) B.morteiro.cd -= dt * (B.furia.t > 0 ? MUNDO.furia.morteiroRitmo : 1);
     while (B.fila.length && B.fila[0].t <= B.tBatalha) { const f = B.fila.shift();
       if (!B.versus && f.onda > B.onda) { B.onda = f.onda; ev({ t: "onda", n: f.onda + 1, total: B.fase.ondas.length, chefe: B.fase.ondas[f.onda].grupos.some(function(g) { return /^b_/.test(g[0]); }) }); }
       criarZumbi(f.id, Math.min(MUNDO.comprimento, entradaX()) + rnd(0, 90), 0); }
@@ -562,7 +600,7 @@ const Batalha = (function() {
   }
   function estrelas() { return B && B.estado === "vitoria" ? 3 - B.camada : 0; }
 
-  return { iniciar: iniciar, comecar: comecar, passo: passo, jogarCarta: jogarCarta, mover: mover, usarSuporte: usarSuporte,
+  return { iniciar: iniciar, comecar: comecar, guarnecer: guarnecer, furiaPronta: furiaPronta, usarFuria: usarFuria, coletar: coletar, coletarProntas: coletarProntas, passo: passo, jogarCarta: jogarCarta, mover: mover, usarSuporte: usarSuporte,
     construirFabrica: construirFabrica, custoFabrica: custoFabrica, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
     vagasAtras: vagasAtras, vagasFrente: vagasFrente, ocupada: ocupada, vagaLivre: vagaLivre, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
     atirarMorteiro: atirarMorteiro, morteiroPronto: morteiroPronto, MORT_X: MORT_X, jogarHorda: jogarHorda, hordaPronta: hordaPronta, criarZumbi: criarZumbi,

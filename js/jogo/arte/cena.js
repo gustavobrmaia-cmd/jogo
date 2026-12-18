@@ -355,6 +355,14 @@ const Cena = (function() {
         luz(x + 62, y - 20, 22, "255,210,90", 0.3);
         if (f.anima > 0) { clarear("fab_0", x + tre, y, false, 0.3); if (Math.random() < 0.3) faiscas(f.x + aleatorio(-40, 40), y - 20 - Math.random() * 40, 2, true); }
         if (f.vida < f.max) barra(x, y + 5, 60, f.vida / f.max, "#ffd23f");
+        if (!B.versus && B.estado === "batalha") {
+          if (f.carga >= 1) {   // barra de ouro pronta: pula e brilha até o jogador tocar
+            const sy = y - 110 - Math.abs(Math.sin(tempo * 5 + f.i)) * 8;
+            luz(x, sy, 54, "255,214,90", 0.6 + Math.sin(tempo * 8) * 0.2);
+            px(x - 13, sy - 12, 26, 8, "#2a1800"); px(x - 18, sy - 5, 36, 16, "#2a1800");   // contorno do lingote
+            px(x - 11, sy - 10, 22, 6, "#fff3a8"); px(x - 16, sy - 4, 32, 8, "#ffcc33"); px(x - 16, sy + 4, 32, 5, "#c98a12"); px(x - 13, sy - 2, 8, 3, "#fff8d0");
+          } else { px(x - 17, y - 97, 34, 6, "#2a1800"); px(x - 16, y - 96, Math.round(32 * f.carga), 4, "#ffcc33"); }
+        }
       } else if (f.caiu) spr("fab_q", x, y);
       else {   // galpão vazio: cavaletes e a planta da prensa; brilha quando dá para pagar
         const custo = Batalha.custoFabrica(), da = custo !== null && B.recursos >= custo && (B.estado === "batalha" || B.estado === "preparando");
@@ -745,6 +753,9 @@ const Cena = (function() {
         case "morteiro": { const y = faixaY(-3); for (let k = 0; k < 3; k++) fumaca(e.x + 16, y - 48 - k * 6, k > 0); poeira(e.x, y, 4);
           fx.push({ k: "alvo", x: e.x2, y: faixaY(0), r: MUNDO.morteiro.raio, t: 0, vida: e.dur }); C.tremor = Math.max(C.tremor, 0.1); Som.tocar("foguete"); break; }
         case "onda": faixaOnda = { txt: e.chefe ? t("chefe") : t("onda_n", e.n) + " / " + e.total, cor: e.chefe ? "#ff4fa3" : "#ffe066", grande: e.chefe, dur: 2.2, t: 0 }; if (e.chefe) alerta = 1; if (e.n > 1) Som.tocar("apito"); break;
+        case "coleta": texto(e.x, pisoSub() - 110, "+" + e.valor, "#ffe066", 36, 1); soltaPepitas(e.x, pisoSub() - 70, 4); faiscas(e.x, pisoSub() - 70, 6, true); Som.tocar("moeda"); break;
+        case "furia": faixaOnda = { txt: t("fogo_total"), cor: "#ffb347", grande: true, dur: 1.5, t: 0 }; clarao = Math.max(clarao, 0.9); C.tremor = Math.max(C.tremor, 0.5); Som.tocar("apito"); vibrar(60); break;
+        case "furiaPronta": Som.tocar("combo"); break;
         case "combo": combo.bonus = e.bonus; combo.tb = 0; soltaPepitas(C.x + C.vw - 60, C.topo - 30, 5); Som.tocar("combo"); break;
         case "vitoria": faixaOnda = { txt: t("vitoria"), cor: "#5dffb0", grande: true, dur: 2.6, t: 0 }; clarao = Math.max(clarao, 0.6);
           for (let k = 0; k < 70; k++) grao(C.x + Math.random() * C.vw, -10 - Math.random() * 60, aleatorio(-30, 30), aleatorio(60, 150), ["#ffe066", "#5dffb0", "#4fd8ff", "#ff4fa3", "#ffffff"][k % 5], aleatorio(1.4, 2.6), 2 + (k % 2), 30, true);
@@ -845,6 +856,12 @@ const Cena = (function() {
     if (alerta > 0) {
       alerta -= dt * 0.55; const f = Math.max(0, alerta) * (0.55 + 0.45 * Math.sin(tempo * 9));
       gr = gt.createRadialGradient(cx, cy, h * 0.42, cx, cy, Math.hypot(w, h) * 0.6); gr.addColorStop(0, "rgba(255,40,90,0)"); gr.addColorStop(1, "rgba(255,40,90," + (0.42 * f).toFixed(3) + ")");
+      gt.fillStyle = gr; gt.fillRect(C.rx, C.ry, w, h);
+    }
+    const Bf = Batalha.B;
+    if (Bf && Bf.furia && Bf.furia.t > 0) {   // FOGO TOTAL: as bordas ardem em laranja enquanto dura
+      const f = Math.min(1, Bf.furia.t) * (0.6 + 0.4 * Math.sin(tempo * 11));
+      gr = gt.createRadialGradient(cx, cy, h * 0.4, cx, cy, Math.hypot(w, h) * 0.6); gr.addColorStop(0, "rgba(255,150,40,0)"); gr.addColorStop(1, "rgba(255,150,40," + (0.4 * f).toFixed(3) + ")");
       gt.fillStyle = gr; gt.fillRect(C.rx, C.ry, w, h);
     }
     if (clarao > 0) { gt.fillStyle = "rgba(255,244,220," + (Math.min(1, clarao) * 0.26).toFixed(3) + ")"; gt.fillRect(C.rx, C.ry, w, h); clarao -= dt * 4.5; }
@@ -1018,8 +1035,8 @@ const Cena = (function() {
   }
   function fabricaEm(sx, sy) {
     const B = Batalha.B; if (!B) return null; const wx = mundoX(sx), ay = arteY(sy);
-    if (ay < pisoSub() - 96 || ay > pisoSub() + 10) return null;
-    return B.fabricas.filter(function(f) { return Math.abs(f.x - wx) < 72; })[0] || null;
+    const dy = pisoSub() - ay; if (dy < -10) return null;
+    return B.fabricas.filter(function(f) { return Math.abs(f.x - wx) < 72 && dy <= (f.viva && f.carga >= 1 ? 130 : 96); })[0] || null;
   }
   // o toque está no campo dos zumbis (na frente do muro e acima do subsolo)? É onde o morteiro pode cair.
   function campoDeTiro(sx, sy) { return !!Batalha.B && mundoX(sx) > Batalha.muroFrente().x + 14 && arteY(sy) < C.topo + A.rua + 4 && arteY(sy) > 30; }

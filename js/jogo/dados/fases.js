@@ -24,7 +24,13 @@ const MUNDO = {
   premioZumbi: 0.35,          // recurso por zumbi derrubado = premio do zumbi x isto
   morteiro: { recarga: 1.3, dano: 55, raio: 58 },  // o morteiro do comandante: quem atira é o jogador (toque no campo)
   tranco: 16,                 // explosão empurra para trás quem sobrou (dividido pelo tamanho do zumbi)
-  combo: { tempo: 2.6, marcos: [10, 25, 50, 100, 150, 200], bonus: 2 }   // sequência de abates: em cada marco ganha (abates x bonus) de minério
+  combo: { tempo: 2.6, marcos: [10, 25, 50, 100, 150, 200], bonus: 2 },   // sequência de abates: em cada marco ganha (abates x bonus) de minério
+  primeiraOnda: 1.5,          // a campanha já começa em batalha: o primeiro zumbi entra depois deste tempo
+  // FOGO TOTAL: a barra enche com o que o jogador derruba no morteiro (e bem pouco com o que a tropa derruba). Cheia, ele dispara: por
+  // "dura" segundos a tropa atira "ritmo" vezes mais rápido e o morteiro recarrega "morteiroRitmo" vezes mais rápido. Só na campanha.
+  furia: { morteiro: 0.07, tropa: 0.004, dura: 6, ritmo: 2, morteiroRitmo: 4 },
+  // BARRAS PRONTAS: cada fábrica junta uma carga a cada "tempo" segundos e espera o jogador tocar nela para render "valor" de minério. Só na campanha.
+  coleta: { tempo: 9, valor: 30 }
 };
 const FASES = [
   { forca: 1.2, muro: 1, moedas: 120, ondas: [

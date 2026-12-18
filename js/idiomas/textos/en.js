@@ -88,5 +88,10 @@ TEXTOS.en = {
   luzes: "Lights",
   sem_moedas: "Not enough coins",
   base_max: "At most {0} of the same",
-  base_compra: "Costs {0}. Select again to buy."
+  base_compra: "Costs {0}. Select again to buy.",
+  fogo_total: "ALL-OUT FIRE!",
+  guia_furia: "All-out fire is ready! Hit the fire button!",
+  guia_coleta: "Tap the gold bar on the factory!",
+  furia_dica: "Hit zombies with the mortar to charge it!",
+  toque_comecar: "Tap to start!"
 };

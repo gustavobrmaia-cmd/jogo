@@ -113,5 +113,10 @@ TEXTOS.es = {
   luzes: "Luces",
   sem_moedas: "Faltan monedas",
   base_max: "Como máximo {0} iguales",
-  base_compra: "Cuesta {0}. Elige otra vez para comprar."
+  base_compra: "Cuesta {0}. Elige otra vez para comprar.",
+  fogo_total: "¡FUEGO TOTAL!",
+  guia_furia: "¡Fuego total listo! ¡Pulsa el botón de fuego!",
+  guia_coleta: "¡Toca el lingote de oro de la fábrica!",
+  furia_dica: "¡Dale a los zombis con el mortero para cargarlo!",
+  toque_comecar: "¡Toca para empezar!"
 };

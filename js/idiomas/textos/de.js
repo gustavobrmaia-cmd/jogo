@@ -113,5 +113,10 @@ TEXTOS.de = {
   luzes: "Lichter",
   sem_moedas: "Zu wenig Münzen",
   base_max: "Höchstens {0} gleiche",
-  base_compra: "Kostet {0}. Zum Kaufen erneut wählen."
+  base_compra: "Kostet {0}. Zum Kaufen erneut wählen.",
+  fogo_total: "DAUERFEUER!",
+  guia_furia: "Dauerfeuer bereit! Drück den Feuerknopf!",
+  guia_coleta: "Tippe auf den Goldbarren der Fabrik!",
+  furia_dica: "Triff Zombies mit dem Mörser, um es aufzuladen!",
+  toque_comecar: "Tippen zum Starten!"
 };

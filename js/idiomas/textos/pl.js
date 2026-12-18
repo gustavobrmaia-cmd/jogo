@@ -113,5 +113,10 @@ TEXTOS.pl = {
   luzes: "Światła",
   sem_moedas: "Za mało monet",
   base_max: "Najwyżej {0} takie same",
-  base_compra: "Kosztuje {0}. Wybierz ponownie, aby kupić."
+  base_compra: "Kosztuje {0}. Wybierz ponownie, aby kupić.",
+  fogo_total: "PEŁNY OGIEŃ!",
+  guia_furia: "Pełny ogień gotowy! Naciśnij przycisk ognia!",
+  guia_coleta: "Dotknij sztabki złota przy fabryce!",
+  furia_dica: "Trafiaj zombie z moździerza, żeby naładować!",
+  toque_comecar: "Dotknij, aby zacząć!"
 };

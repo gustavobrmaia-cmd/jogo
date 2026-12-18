@@ -113,5 +113,10 @@ TEXTOS.it = {
   luzes: "Luci",
   sem_moedas: "Monete insufficienti",
   base_max: "Al massimo {0} uguali",
-  base_compra: "Costa {0}. Scegli di nuovo per comprare."
+  base_compra: "Costa {0}. Scegli di nuovo per comprare.",
+  fogo_total: "FUOCO A VOLONTÀ!",
+  guia_furia: "Fuoco a volontà pronto! Premi il pulsante del fuoco!",
+  guia_coleta: "Tocca il lingotto d'oro della fabbrica!",
+  furia_dica: "Colpisci gli zombi con il mortaio per caricarlo!",
+  toque_comecar: "Tocca per iniziare!"
 };

@@ -31,7 +31,7 @@
     entrar: function(d) {
       if (d.voltou) d = { retomar: true };
       if (d.fase || d.versus) {
-        if (d.versus) Jogo.iniciarVersus(d.versus); else Jogo.iniciarFase(d.fase);
+        if (d.versus) Jogo.iniciarVersus(d.versus); else Jogo.iniciarFase(d.fase, { espera: !!d.direto });
         batalhas++;
         if (batalhas === 1) { rodando = true; Poki.jogando(true); Medidas.marco("partida-1"); return; }   // 1ª da sessão: sem anúncio (a pessoa acabou de chegar)
       }
@@ -41,7 +41,7 @@
     },
     sair: function() { rodando = false; },
     passo: function() { if (Entrada.apertou("pausa")) pausar(); },
-    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
+    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), furia: noJogo("furia"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
     voltar: function() { pausar(); }
   });
   function pausar() {
@@ -207,7 +207,10 @@
     .then(function() {
       Save.config.idioma = IDIOMA; Save.salvarLogo(); traduzirDom();
       Poki.carregou(); Medidas.sessao();
-      Telas.ir("menu");
+      // quem chega pela 1ª vez cai direto na batalha da fase 1 (parada até o primeiro toque); quem já venceu alguma vê o menu. "?menu" força o menu (testes)
+      Progresso.garantir();
+      if (!Progresso.d.vitorias && Progresso.d.fase <= 1 && !/[?&]menu\b/.test(location.search)) Telas.ir("jogo", { fase: 1, direto: true });
+      else Telas.ir("menu");
       if (Visor.girar) { pausar(); Telas.abrir("girar"); }
     });
   requestAnimationFrame(laco);

@@ -113,5 +113,10 @@ TEXTOS.nl = {
   luzes: "Lichten",
   sem_moedas: "Te weinig munten",
   base_max: "Hoogstens {0} dezelfde",
-  base_compra: "Kost {0}. Kies opnieuw om te kopen."
+  base_compra: "Kost {0}. Kies opnieuw om te kopen.",
+  fogo_total: "VOL VUUR!",
+  guia_furia: "Vol vuur is klaar! Druk op de vuurknop!",
+  guia_coleta: "Tik op de goudstaaf bij de fabriek!",
+  furia_dica: "Raak zombies met de mortier om het op te laden!",
+  toque_comecar: "Tik om te beginnen!"
 };

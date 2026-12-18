@@ -113,5 +113,10 @@ TEXTOS.fr = {
   luzes: "Lumières",
   sem_moedas: "Pas assez de pièces",
   base_max: "Au maximum {0} identiques",
-  base_compra: "Coûte {0}. Choisis à nouveau pour acheter."
+  base_compra: "Coûte {0}. Choisis à nouveau pour acheter.",
+  fogo_total: "FEU À VOLONTÉ !",
+  guia_furia: "Feu à volonté prêt ! Appuie sur le bouton de feu !",
+  guia_coleta: "Touche le lingot d'or de l'usine !",
+  furia_dica: "Touche des zombies au mortier pour le charger !",
+  toque_comecar: "Touche pour commencer !"
 };

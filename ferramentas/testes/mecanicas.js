@@ -8,8 +8,17 @@
 // e a horda atropelando quem ficou para trás do muro caído.
 // =========================
 module.exports = async function mecanicas(pg, confere) {
+  const MUNDO_FURIA = await pg.evaluate(() => MUNDO.furia), MUNDO_COLETA = await pg.evaluate(() => MUNDO.coleta);
   // passa pelo menu antes: quem chama pode estar numa batalha (até de Humanos x Zumbis), e ir de "jogo" para "jogo" não recomeça nada
-  await pg.evaluate(() => { Poki.jogando(false); Progresso.d.fase = Math.max(Progresso.d.fase, 6); Telas.ir("menu"); Telas.ir("jogo", { fase: 5 }); });
+  // a campanha já abre em batalha: o retrato do começo é tirado na hora, antes de o relógio andar
+  const ini = await pg.evaluate(() => {
+    Poki.jogando(false); Progresso.d.fase = Math.max(Progresso.d.fase, 6); Telas.ir("menu"); Telas.ir("jogo", { fase: 5 });
+    const B = Batalha.B, o = { estado: B.estado, guarda: B.esquadroes.map((e) => e.id + (e.guarnicao ? "*" : "")).join(","), barato: B.deck.filter((c) => CARTA[c].tipo === "soldado").sort((a, b) => CARTA[a].custo - CARTA[b].custo)[0] + "*", rec: B.recursos - MUNDO.recursoInicial, gastou: B.gastou, jogadas: B.cartasJogadas,
+      primeiro: +(B.fila[0].t - B.tBatalha).toFixed(2), semBotao: el("btnIniciar").classList.contains("escondido") || getComputedStyle(el("btnIniciar")).display === "none" };
+    B.esquadroes.length = 0;   // daqui para a frente cada teste monta a própria defesa
+    return o;
+  });
+  confere("campanha já começa na ação: em batalha, com um esquadrão de guarda de graça, 1º zumbi em " + 1.5 + " s", ini.estado === "batalha" && ini.guarda === ini.barato && ini.gastou === 0 && ini.jogadas === 0 && ini.primeiro === 1.5, JSON.stringify(ini));
   await pg.waitForTimeout(900);
   // base: as construções do jogador valem na campanha (base inicial: +100 de minério, muros +5%, morteiro 10% mais rápido, soldados se recuperam)
   const bb = await pg.evaluate(() => {
@@ -120,7 +129,7 @@ module.exports = async function mecanicas(pg, confere) {
     if (iA >= 0) { B.suportes[iA].cd = 0; Bt.usarSuporte(iA); }
     return o;
   });
-  confere("base inicial vale na campanha: +100 de minério, muros +5%, morteiro 10% mais rápido, apoio e fábricas sem bônus", bb.rec === 100 && bb.muro === 1.05 && bb.mort === 0.9 && bb.apoio === 1 && bb.renda === 1 && bb.cura === 0.005, JSON.stringify(bb));
+  confere("base inicial vale na campanha: +100 de minério, muros +5%, morteiro 10% mais rápido, apoio e fábricas sem bônus", ini.rec === 100 && bb.muro === 1.05 && bb.mort === 0.9 && bb.apoio === 1 && bb.renda === 1 && bb.cura === 0.005, JSON.stringify(bb) + " rec " + ini.rec);
   confere("construções da base no estilo definitivo: 7 construções em 4 pinturas na folha nova, com as luzes; as antigas saíram", bb.faltam === "" && bb.luzes === 7 && bb.velhos === "", JSON.stringify(bb));
   confere("enfermaria da base: soldado ferido se recupera aos poucos", r.cura, r.curaD);
   confere("metralhadora: carta de defesa que vai para o alto do muro, sem soldado (cabem duas)", r.topo, r.topoD);
@@ -196,4 +205,66 @@ module.exports = async function mecanicas(pg, confere) {
   confere("folha nova carregada (metralhadora do muro e arame deitado)", d.tem, JSON.stringify(d));
   confere("toque na carta da metralhadora já monta no muro (sem escolher lugar)", !d.carta || (d.topo1 === d.topo0 + 1 && !d.sel), JSON.stringify(d));
   await pg.waitForTimeout(500);
+
+  // =========================
+  // O JOGADOR PESA NA BATALHA: Fogo total (enche com o morteiro) e barras de ouro das fábricas. Batalha nova, só o motor.
+  // =========================
+  const fa = await pg.evaluate(() => {
+    Telas.ir("menu"); Telas.ir("jogo", { fase: 5 });
+    const Bt = Batalha, B = Bt.B, dt = 1 / 30, o = {}; let evs = [];
+    const mx = Bt.muroFrente().x, F = MUNDO.furia;
+    B.esquadroes.length = 0; B.recursos = 99999;
+    // um zumbi parado lá longe segura a fila da fase (campo vazio adianta a próxima onda); os do teste ficam onde o teste põe
+    const longe = Bt.criarZumbi("z_civil", mx + 780, 0); let presos = [];
+    const segura = () => { longe.x = mx + 780; longe.vida = longe.max = 1e9; presos.forEach((z) => { if (z.vivo) z.x = z.px; }); B.fila.forEach((f) => { if (f.t - B.tBatalha < 60) f.t += 600; }); };
+    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6) { segura(); Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
+    const n = (tipo, f) => evs.filter((e) => e.t === tipo && (!f || f(e))).length;
+    const poe = (x, vida) => { const z = Bt.criarZumbi("z_civil", x, 0); z.px = x; if (vida) z.vida = z.max = vida; presos.push(z); return z; };
+    // ---- morteiro enche muito; tropa enche pouco ----
+    B.furia.v = 0; for (let k = 0; k < 3; k++) poe(mx + 200 + k * 8, 1);
+    B.morteiro.cd = 0; o.atirou = Bt.atirarMorteiro(mx + 208); passo(2.5);
+    o.ganhoMorteiro = +B.furia.v.toFixed(3);
+    const fz = Bt.jogarCarta("fuzileiros"), v0 = B.furia.v; poe(mx + 110, 1); passo(4);
+    o.ganhoTropa = +(B.furia.v - v0).toFixed(3);
+    o.cedo = Bt.usarFuria();
+    // ---- cheia: avisa, dispara, zera, recarrega o morteiro na hora ----
+    // (um zumbi duro perto do muro ocupa a mira da tropa: os do morteiro ficam mais longe, para a tropa não roubar a morte)
+    const duro = poe(mx + 150, 1e9);
+    B.furia.v = 1 - F.morteiro / 2; poe(mx + 360, 1); B.morteiro.cd = 0; Bt.atirarMorteiro(mx + 360); passo(2.5);
+    o.cheia = B.furia.v === 1 && n("furiaPronta") === 1 && Bt.furiaPronta();
+    // cadência normal da tropa (antes do Fogo total)
+    evs = []; passo(F.dura); const tirosNormal = n("tiro", (e) => e.uid === fz.uid);
+    B.morteiro.cd = 9; o.usou = Bt.usarFuria();
+    o.aoUsar = [B.furia.v, B.furia.t === F.dura, B.morteiro.cd === 0, B.furia.usos, B.eventos.filter((e) => e.t === "furia").length].join(" ");
+    o.deNovo = Bt.usarFuria();
+    // ---- enquanto dura: morteiro e tropa mais rápidos, e a barra não enche ----
+    Bt.atirarMorteiro(mx + 360); const c0 = B.morteiro.cd, t0 = B.tBatalha; passo(0.2);
+    o.ritmoMorteiro = +((c0 - B.morteiro.cd) / (B.tBatalha - t0)).toFixed(1);
+    const mortos0 = B.mortos; poe(mx + 360, 1); passo(1.5); o.semGanho = B.furia.v === 0 && B.mortos === mortos0 + 1;
+    evs = evs.filter((e) => e.t !== "tiro"); passo(F.dura - 1.7 - 0.05); const meio = B.furia.t > 0;
+    passo(0.3);
+    o.fim = meio && B.furia.t <= 0 && n("furiaFim") === 1;
+    // tiros da tropa em tempo igual: conta de novo uma janela inteira com Fogo total
+    B.furia.v = 1; Bt.usarFuria(); evs = []; passo(F.dura - 0.05); const tirosFuria = n("tiro", (e) => e.uid === fz.uid);
+    o.tiros = tirosNormal + " -> " + tirosFuria; o.maisTiros = tirosFuria >= tirosNormal * 1.5;
+    duro.vida = 1; passo(1.5);
+    // ---- barra de ouro da fábrica: enche sozinha, espera o toque, paga na hora ----
+    const f0 = B.fabricas[0], f1 = B.fabricas[1]; f0.carga = 0; evs = []; passo(MUNDO.coleta.tempo + 0.3);
+    o.encheu = f0.carga === 1 && n("cargaPronta", (e) => e.i === 0) === 1;
+    passo(2); o.espera = f0.carga === 1;
+    const r0 = B.recursos; o.coletou = Bt.coletar(f0); o.pagou = +(B.recursos - r0).toFixed(2); o.zerou = f0.carga === 0 && B.eventos.filter((e) => e.t === "coleta" && e.valor === MUNDO.coleta.valor).length === 1;
+    o.repete = Bt.coletar(f0); f1.carga = 1; o.fabricaFechada = f1.viva || Bt.coletar(f1); f1.carga = 0;
+    f0.carga = 1; o.todas = Bt.coletarProntas();
+    // ---- muros no estilo definitivo: 3 tipos x 3 estados, entulho e reforço, todos na folha nova ----
+    const fn = ATLAS.folhas.indexOf("img/atlas1.png"), nomes = ["d_reforco"];
+    for (let i = 1; i <= 3; i++) { nomes.push("entulho" + i); for (let k = 0; k < 3; k++) nomes.push("muro" + i + "_" + k); }
+    o.semMuro = nomes.filter((nm) => { const q = ATLAS.q[nm]; return !q || q[0] !== fn || q[4] < 40; }).join(",");
+    o.altos = [1, 2, 3].map((i) => ATLAS.q["muro" + i + "_0"][4]).join("/");
+    return o;
+  });
+  confere("morteiro enche o Fogo total (3 mortes = " + (3 * MUNDO_FURIA.morteiro).toFixed(2) + "); a tropa enche pouco", fa.atirou && Math.abs(fa.ganhoMorteiro - 3 * MUNDO_FURIA.morteiro) < 0.002 && Math.abs(fa.ganhoTropa - MUNDO_FURIA.tropa) < 0.0005 && fa.cedo === false, JSON.stringify(fa));
+  confere("Fogo total cheio avisa, dispara uma vez, zera a barra e recarrega o morteiro na hora", fa.cheia && fa.usou && fa.aoUsar === "0 true true 1 1" && fa.deNovo === false, fa.aoUsar + " " + JSON.stringify([fa.cheia, fa.usou, fa.deNovo]));
+  confere("durante o Fogo total: morteiro recarrega " + MUNDO_FURIA.morteiroRitmo + "x, a tropa atira mais, a barra não enche, e acaba no tempo", fa.ritmoMorteiro === MUNDO_FURIA.morteiroRitmo && fa.maisTiros && fa.semGanho && fa.fim, fa.ritmoMorteiro + " tiros " + fa.tiros + " " + JSON.stringify([fa.semGanho, fa.fim]));
+  confere("fábrica junta uma barra de ouro, espera o jogador e paga na hora da coleta (uma vez só; vaga sem fábrica não paga)", fa.encheu && fa.espera && fa.coletou && fa.pagou >= MUNDO_COLETA.valor && fa.pagou < MUNDO_COLETA.valor + 1 && fa.zerou && fa.repete === false && fa.fabricaFechada === false && fa.todas === 1, JSON.stringify(fa));
+  confere("muros no estilo definitivo: 3 muros x 3 estados, entulho e reforço na folha nova", fa.semMuro === "" , fa.semMuro + " alturas " + fa.altos);
 };

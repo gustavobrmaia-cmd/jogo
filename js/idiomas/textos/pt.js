@@ -88,5 +88,10 @@ TEXTOS.pt = {
   luzes: "Luzes",
   sem_moedas: "Faltam moedas",
   base_max: "No máximo {0} iguais",
-  base_compra: "Custa {0}. Escolha de novo para comprar."
+  base_compra: "Custa {0}. Escolha de novo para comprar.",
+  fogo_total: "FOGO TOTAL!",
+  guia_furia: "Fogo total pronto! Aperte o botão de fogo!",
+  guia_coleta: "Toque na barra de ouro da fábrica!",
+  furia_dica: "Acerte zumbis com o morteiro para encher!",
+  toque_comecar: "Toque para começar!"
 };

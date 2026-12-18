@@ -15,6 +15,7 @@
 #   exps_ exp_ expg_ (explosão pequena, média, grande; âncora = o chão) · fum_ fump_ fume_ (fumaça clara, pequena, escura) · gos_ gosg_ (gosma)
 #   cha_ chag_ (labareda) · po_ (poeira; âncora = o chão) · boca_ bocag_ (clarão do cano; âncora = a ponta do cano) · imp_ (impacto) · poca · cura_0
 #                     efeitos (folha img/atlas3.png). As séries são numeradas a partir de 0 e a cena conta sozinha quantos quadros cada uma tem
+#   muro<1..3>_<0..2> · entulho<1..3> · d_reforco   os 3 muros em 3 estados, o entulho e as chapas do reforço (muro.py; mesmos nomes de antes)
 #   nb_<construção>_<pintura>   construções da base (quartel.py) nas 4 pinturas; âncora = o chão no meio. As luzes de cada uma vão em ATLAS.base
 #   <zumbi>_a0.., _b0, _b1   os 35 zumbis (folha img/atlas2.png); substituem os quadros antigos de mesmo nome
 #   n_<carta>_<q>     soldado no estilo definitivo (âncora = o chão entre os pés). Quadros:
@@ -30,6 +31,7 @@ import veiculo as Vc
 import apoio as Ap
 import efeitos as Ef
 import quartel as Qt
+import muro as Mu
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ANGS = [4, 11, 19, 27, 36, 46, 58]       # graus para baixo (a arma fica no alto do muro e mira nos zumbis lá embaixo)
@@ -98,6 +100,10 @@ def bases():
     q, lz = Qt.tudo()
     for n, (im, anc) in q.items(): poe(n, im, anc)
     LUZB.update(lz)
+
+def muros():
+    """os 3 muros (inteiro, rachado, quase caindo), o entulho de cada um e o reforço (muro.py), com os mesmos nomes dos quadros antigos"""
+    for n, (im, anc) in Mu.tudo().items(): poe(n, im, anc)
 
 def efeitos():
     """explosões, fumaça, gosma, chamas, poeira, clarão de tiro e impacto (efeitos.py) numa folha só deles"""
@@ -169,4 +175,4 @@ def enxuga():
     print("folha antiga: %d -> %d quadros, %dx%d" % (len(q), len(nq), L, y + alt))
 
 if __name__ == '__main__':
-    tudo(); soldados(); veiculos(); apoios(); bases(); efeitos(); zumbis(); escreve(); enxuga()
+    tudo(); soldados(); veiculos(); apoios(); bases(); muros(); efeitos(); zumbis(); escreve(); enxuga()

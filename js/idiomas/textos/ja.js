@@ -113,5 +113,10 @@ TEXTOS.ja = {
   luzes: "ライト",
   sem_moedas: "コインが足りない",
   base_max: "同じものは{0}つまで",
-  base_compra: "{0}コイン。もう一度選ぶと購入。"
+  base_compra: "{0}コイン。もう一度選ぶと購入。",
+  fogo_total: "一斉射撃!",
+  guia_furia: "一斉射撃の準備完了!炎のボタンを押そう!",
+  guia_coleta: "工場の金の延べ棒をタップ!",
+  furia_dica: "迫撃砲でゾンビを倒してチャージ!",
+  toque_comecar: "タップしてスタート!"
 };

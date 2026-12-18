@@ -113,5 +113,10 @@ TEXTOS.id = {
   luzes: "Lampu",
   sem_moedas: "Koin kurang",
   base_max: "Paling banyak {0} yang sama",
-  base_compra: "Harga {0}. Pilih lagi untuk membeli."
+  base_compra: "Harga {0}. Pilih lagi untuk membeli.",
+  fogo_total: "TEMBAKAN PENUH!",
+  guia_furia: "Tembakan penuh siap! Tekan tombol api!",
+  guia_coleta: "Ketuk batangan emas di pabrik!",
+  furia_dica: "Kenai zombi dengan mortir untuk mengisinya!",
+  toque_comecar: "Ketuk untuk mulai!"
 };
