@@ -514,22 +514,22 @@ const Cena = (function() {
     const base = z.sub ? pisoSub() : faixaY(z.p), y = base + (z.sub ? 0 : z.y * AY);
     lista.push({ y: z.sub ? -1000 + z.uid * 0.001 : base, f: function() {
       const nome = quadroZumbi(z, tempo), f = Q[nome]; if (!f) return;
-      const vira = z.dir > 0;
-      if (z.voando) { sombra(x, base + 1, 10 * z.d.tam); sprGira(nome, x, y - f[4] * 0.5, z.giro, 1, 1, vira); return; }
+      const vira = z.dir > 0, zi = ATLAS.zumbi && ATLAS.zumbi[z.id], alt = zi ? zi[0] : f[4];   // altura fixa do zumbi andando: a barra de vida não pula quando ele levanta o braço
+      if (z.voando) { sombra(x, base + 1, 10 * z.d.tam); sprGira(nome, x, y - alt * 0.5, z.giro, 1, 1, vira); return; }
       if (z.sub) {   // na galeria o teto é baixo: o escavador é desenhado menor
         g.save(); g.translate(R(x), R(y)); g.scale(0.74, 0.74); spr(nome, 0, 0, vira); if (z.pisca > 0) clarear(nome, 0, 0, vira, 0.6); g.restore();
-        if (z.vida < z.max) barra(x, y - f[4] * 0.74 - 5, 24, z.vida / z.max, "#ff6a5a");
+        if (z.vida < z.max) barra(x, y - alt * 0.74 - 5, 24, z.vida / z.max, "#ff6a5a");
         return;
       }
       sombra(x + 2, base + 1, 8 + z.d.tam * 9);
-      if (z.buff > 0) luz(x, y - f[4] * 0.5, f[4] * 0.6, "255,60,90", 0.35);
+      if (z.buff > 0) luz(x, y - alt * 0.5, alt * 0.6, "255,60,90", 0.35);
       const tr = z.pisca > 0.03 ? 1 : 0;   // tranco: leva o tiro e dá um soquinho para trás
       spr(nome, x + tr, y, vira);
       if (z.pisca > 0) clarear(nome, x + tr, y, vira, 0.6);
-      if (CL.a >= 0.3) luz(x + (vira ? 5 : -5) * z.d.tam, y - f[4] * 0.8, 5 + z.d.tam * 2, "141,255,180", 0.5);   // no escuro, os olhos acendem
-      if (z.queima > 0) { if (Math.random() < 0.5) fogo(z.x + aleatorio(-8, 8) * z.d.tam, y - Math.random() * f[4] * 0.8); luz(x, y - f[4] * 0.5, f[4] * 0.5, "255,150,60", 0.4); }
-      if (z.chefe) barra(x, y - f[4] - 8, 70, z.vida / z.max, "#ff4fa3");
-      else if (z.d.tam >= 1.3 && z.vida < z.max) barra(x, y - f[4] - 5, 24, z.vida / z.max, "#ff6a5a");
+      if (CL.a >= 0.3) luz(x + (zi ? (vira ? -zi[1] : zi[1]) : (vira ? 5 : -5) * z.d.tam), y + (zi ? zi[2] : -f[4] * 0.8), 5 + z.d.tam * 2, "141,255,180", 0.5);   // no escuro, os olhos acendem
+      if (z.queima > 0) { if (Math.random() < 0.5) fogo(z.x + aleatorio(-8, 8) * z.d.tam, y - Math.random() * alt * 0.8); luz(x, y - alt * 0.5, alt * 0.5, "255,150,60", 0.4); }
+      if (z.chefe) barra(x, y - alt - 8, 70, z.vida / z.max, "#ff4fa3");
+      else if (z.d.tam >= 1.3 && z.vida < z.max) barra(x, y - alt - 5, 24, z.vida / z.max, "#ff6a5a");
     } });
   }
 

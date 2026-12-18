@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # =========================
-# FOLHA NOVA (estilo definitivo). Junta os desenhos novos numa folha à parte (img/atlas1.png) e escreve
+# FOLHAS NOVAS (estilo definitivo). Junta os desenhos novos em folhas à parte (img/atlas1.png: tropas e defesas; img/atlas2.png: zumbis) e escreve
 # js/jogo/arte/atlas_novo.js, que acrescenta os quadros ao ATLAS do jogo. Rápido (segundos): não refaz a folha antiga.
 # Uso: python3 ferramentas/arte/atlas_novo.py
 # Quadros:
@@ -8,6 +8,7 @@
 #   t_arma_<a>_<c>    a arma em 7 inclinações (a) e 4 calores (c: 0 fria .. 3 ponta do cano em brasa); âncora = o pivô
 #   t_ico             suporte + arma juntos (desenho da carta)
 #   arame_0..2        arame farpado deitado ao longo da rua (inteiro, amassado, quase no fim); âncora = meio do pé
+#   <zumbi>_a0.., _b0, _b1   os 35 zumbis (folha img/atlas2.png); substituem os quadros antigos de mesmo nome
 #   n_<carta>_<q>     soldado no estilo definitivo (âncora = o chão entre os pés). Quadros:
 #                     m0 m1 (mira, respirando) · mp (piscando) · mb1 mb2 (boca falando) · t0..t3 (tiro: coice e volta)
 #                     a0..a5 (corrida) · r0..r9 (recarga; só quem recarrega) · g0..g7 (granada; só fuzileiros)
@@ -16,11 +17,12 @@ import os, json
 from PIL import Image
 import defesas_novas as D
 import soldado as S
+import zumbi as Zm
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ANGS = [4, 11, 19, 27, 36, 46, 58]       # graus para baixo (a arma fica no alto do muro e mira nos zumbis lá embaixo)
 CALOR = [0.0, 0.4, 0.72, 1.0]
-Q = {}; BOCA = []; SOLD = {}
+Q = {}; QZ = {}; ZALT = {}; BOCA = []; SOLD = {}
 # carta do jogo -> (classe em soldado.py, quais animações além de mira/tiro/corrida: r = recarga, g = granada)
 SOLDADOS = {'fuzileiros': ('fuzil', 'rg'), 'atiradores': ('sniper', 'r'), 'lancachamas': ('chamas', ''), 'bazuca': ('bazuca', 'r'), 'medicos': ('medico', ''), 'granadeiros': ('granada', '')}
 
@@ -52,25 +54,41 @@ def soldados():
             if nome == 'm0':   # pontos úteis para o jogo, a partir da âncora: boca do cano, janela por onde sai a cápsula, lanterna do ombro, fundo do tubo
                 SOLD[carta] = dict((k, [int(round(pts[k][0] - S.CX)), int(round(pts[k][1] - S.CHAO))]) for k in ('boca', 'janela', 'lanterna', 'cabeca', 'tras') if k in pts)
 
-def empacota(L=1024):
-    nomes = sorted(Q, key=lambda n: -Q[n][0].height); x = y = alt = 0; pos = {}
+def zumbis():
+    """os 35 zumbis (zumbi.py) numa folha só deles; os nomes dos quadros são os mesmos de antes (<id>_a0.., <id>_b0, <id>_b1)"""
+    for Z in Zm.todos():
+        topo = 0; olho = None
+        for nome, pose, f in Zm.quadros(Z):
+            im, anc, ol = Zm.desenhar(Z, pose, f); bb = im.getbbox()
+            QZ[Z['id'] + '_' + nome] = (im.crop(bb), (int(round(anc[0] - bb[0])), int(round(anc[1] - bb[1]))))
+            if pose == 'anda': topo = max(topo, anc[1] - bb[1]); olho = olho or ol
+        ZALT[Z['id']] = [int(round(topo)), int(round(olho[0])), int(round(olho[1]))]   # altura andando (para a barra de vida não pular) e onde ficam os olhos
+
+def empacota(Qs, L, arquivo, folha):
+    nomes = sorted(Qs, key=lambda n: -Qs[n][0].height); x = y = alt = 0; pos = {}
     for n in nomes:
-        im = Q[n][0]
+        im = Qs[n][0]
         if x + im.width + 1 > L: x = 0; y += alt + 1; alt = 0
         pos[n] = (x, y); x += im.width + 1; alt = max(alt, im.height)
     H = y + alt; fo = Image.new('RGBA', (L, H), (0, 0, 0, 0)); q = {}
     for n in nomes:
-        im, anc = Q[n]; fo.alpha_composite(im, pos[n]); q[n] = [0, pos[n][0], pos[n][1], im.width, im.height, anc[0], anc[1]]
-    fo.save(os.path.join(RAIZ, "img", "atlas1.png"), optimize=True)
-    js = '"use strict";\n// GERADO por ferramentas/arte/atlas_novo.py — não editar à mão. Acrescenta a folha nova (estilo definitivo) ao ATLAS.\n'
+        im, anc = Qs[n]; fo.alpha_composite(im, pos[n]); q[n] = [folha, pos[n][0], pos[n][1], im.width, im.height, anc[0], anc[1]]
+    fo.save(os.path.join(RAIZ, "img", arquivo), optimize=True)
+    print("%s: %d quadros, %dx%d" % (arquivo, len(q), L, H))
+    return q
+
+def escreve():
+    q = empacota(Q, 1024, "atlas1.png", 0); q.update(empacota(QZ, 2048, "atlas2.png", 1))
+    js = '"use strict";\n// GERADO por ferramentas/arte/atlas_novo.py — não editar à mão. Acrescenta as folhas novas (estilo definitivo) ao ATLAS.\n'
     js += '(function() {\n  const n = ATLAS.folhas.length, q = %s;\n' % json.dumps(q, separators=(',', ':'), sort_keys=True)
-    js += '  ATLAS.folhas.push("img/atlas1.png");\n  Object.keys(q).forEach(function(k) { q[k][0] = n; ATLAS.q[k] = q[k]; });\n'
+    js += '  ATLAS.folhas.push("img/atlas1.png", "img/atlas2.png");\n  Object.keys(q).forEach(function(k) { q[k][0] += n; ATLAS.q[k] = q[k]; });\n'
     js += '  // metralhadora do muro: inclinações desenhadas (graus para baixo) e onde fica a boca do cano em cada uma (a partir do pivô)\n'
     js += '  ATLAS.torreta = { ang: %s, boca: %s };\n' % (json.dumps(ANGS), json.dumps(BOCA))
     js += '  // soldados no estilo definitivo: pontos do desenho a partir do chão entre os pés (x para a frente, y para baixo)\n'
-    js += '  ATLAS.soldado = %s;\n})();\n' % json.dumps(SOLD, sort_keys=True)
+    js += '  ATLAS.soldado = %s;\n' % json.dumps(SOLD, sort_keys=True)
+    js += '  // zumbis: [altura andando, x dos olhos, y dos olhos] a partir do chão (desenho olhando para a esquerda)\n'
+    js += '  ATLAS.zumbi = %s;\n})();\n' % json.dumps(ZALT, separators=(',', ':'), sort_keys=True)
     open(os.path.join(RAIZ, "js", "jogo", "arte", "atlas_novo.js"), "w").write(js)
-    print("folha nova: %d quadros, %dx%d" % (len(q), L, H))
 
 if __name__ == '__main__':
-    tudo(); soldados(); empacota()
+    tudo(); soldados(); zumbis(); escreve()
