@@ -282,7 +282,7 @@ module.exports = async function mecanicas(pg, confere) {
     // ---- o campo: N ninhos e um posto antes de cada um; a horda sai da boca do ninho da frente ----
     o.campo = B.ninhos.length + "/" + B.postos.length + "/" + C.porFase[4];
     o.pos = B.ninhos.every((nn, i) => nn.x === mx + C.ninhos[i] && B.postos[i].x === mx + C.postos[i] && B.postos[i].x < nn.x);
-    o.vidas = B.ninhos.map((nn) => nn.max).join("/"); o.vidaCerta = n0.max === C.vidaNinho && n1.max === Math.round(C.vidaNinho * (1 + C.cresce));
+    o.vidas = B.ninhos.map((nn) => nn.max).join("/"); o.vidaCerta = n0.max === Math.round(C.vidaNinho * C.vidaFase[4]) && n1.max === Math.round(C.vidaNinho * C.vidaFase[4] * (1 + C.cresce));   // vida do ninho = base x o fator da fase (x 1+cresce a cada ninho)
     const x0 = nasce(); o.saida = x0 >= n0.x - 80 && x0 <= n0.x - 18;   // (nasce entre -70 e -20 e já dá o primeiro passo)
     // ---- ordem: um esquadrão vai para o ponto do campo que o jogador escolheu e fica; metralhadora do muro não sai; ninguém passa do ninho ----
     const at = Bt.jogarCarta("atiradores"), tq = Bt.jogarCarta("tanque"), mg = Bt.jogarCarta("metralhadora");
@@ -347,4 +347,86 @@ module.exports = async function mecanicas(pg, confere) {
   confere("RTS: ninho derrubado cancela a parte dele da horda, paga " + CAMPO.premio + ", enche o Fogo total e a horda passa a sair do próximo", rts.caiu && rts.cancelouCerto && rts.pagou && rts.furia === CAMPO.furia && rts.proximo && rts.saida2, JSON.stringify([rts.caiu, rts.cancelou, rts.pagou, rts.furia, rts.proximo, rts.saida2]));
   confere("RTS: derrubar o último ninho acaba com a horda e vence a fase", rts.alcanca2 && rts.fim && rts.estado === "vitoria 3", JSON.stringify([rts.alcanca2, rts.fim, rts.estado]));
   confere("RTS: ninho (3 estados + murcho) e posto (abandonado e tomado) estão na folha nova", rts.semDesenho === "", rts.semDesenho);
+
+  // =========================
+  // HORDA SEM FIM, TRÉGUA E FORMAÇÕES. Enquanto houver ninho vivo a horda não acaba (só defender não vence); a onda seguinte espera o
+  // campo ficar limpo (até um limite) e, limpo, dá uma trégua contada; a tropa marcha em fileiras que o jogador monta.
+  // =========================
+  const v12 = await pg.evaluate(() => {
+    Telas.ir("menu"); Telas.ir("jogo", { fase: 5 });
+    const Bt = Batalha, B = Bt.B, dt = 1 / 30, o = {}, C = MUNDO.campo, S = C.semFim, os = B.fase.ondas, mx = Bt.muroFrente().x; let evs = [], preso = null;
+    B.esquadroes.length = 0; B.recursos = 99999; B.eventos.length = 0;
+    // adianta o motor matando na hora quem nasce; com "preso", um zumbi fica parado lá longe (o campo não está limpo)
+    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6 && B.estado === "batalha") { B.zumbis.length = 0; if (preso) { preso.x = preso.px; B.zumbis.push(preso); } Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
+    const n = (tipo, f) => evs.filter((e) => e.t === tipo && (!f || f(e))).length;
+    const falta = () => (B.fila.length ? B.fila[0].t - B.tBatalha : -1), puxa = (seg) => { if (!B.fila.length) return; const d = falta() - seg; B.fila.forEach((f) => { f.t -= d; }); };
+    const ateSair = () => { let g = 0; while (g++ < 6000 && B.estado === "batalha" && !(B.onda >= 0 && B.fila.length && B.fila[0].onda > B.onda)) passo(dt); return g < 6000; };   // até a onda da vez sair inteira
+    const prende = () => { preso = Bt.criarZumbi("z_civil", mx + 420, 0); preso.px = mx + 420; preso.vida = preso.max = 1e9; }, solta = () => { if (preso) preso.vivo = false; preso = null; B.zumbis.length = 0; };
+    // ---- com zumbi vivo no campo a onda seguinte não vem (fica segurada a 1,5 s) ----
+    prende(); o.saiu0 = ateSair() && B.onda === 0; puxa(2); evs = []; passo(4);
+    o.segura = B.onda === 0 && falta() >= 1.4 && B.proxima === 0 && !B.limpo && n("campoLimpo") === 0; o.seguraTxt = B.onda + " " + falta().toFixed(2) + " " + B.proxima;
+    // ---- campo limpo: avisa e a próxima onda fica a "tregua" segundos (a contagem aparece na tela) ----
+    solta(); passo(0.1);
+    o.tregua = n("campoLimpo", (e) => e.seg === C.tregua) === 1 && B.limpo && Math.abs(B.proxima - C.tregua) < 0.3 && Math.abs(falta() - C.tregua) < 0.3; o.treguaTxt = n("campoLimpo") + " " + B.proxima.toFixed(2);
+    passo(C.tregua + 0.6); o.voltou = B.onda === 1 && n("onda") === 1;
+    // ---- não dá para segurar a horda para sempre deixando um zumbi vivo: depois de "aperto" segundos a onda vem assim mesmo ----
+    prende(); o.saiu1 = ateSair() && B.onda === 1; B.aperto = C.aperto - 0.4; puxa(1.6); passo(2.5); o.aperto = B.onda === 2; solta();
+    // ---- acabaram as ondas da fase e o ninho segue vivo: nasce outra onda (cópia das duas últimas, menor no começo e crescendo) ----
+    const esperado = (c) => { const tpl = os[Math.max(0, os.length - 2 + (c % 2))], mult = (S.inicio || 1) * Math.pow(1 + S.cresce, c) * Math.max(0.4, 1 - S.alivio * B.ninhosMortos); let q = 0; tpl.grupos.forEach((g) => { if (!/^b_/.test(g[0])) q += Math.max(1, Math.round(g[1] * mult)); }); return q; };
+    B.fila.length = 0; evs = []; passo(dt);
+    o.tam1 = B.extra + " " + B.fila.length + "/" + esperado(0); o.semFim1 = B.extra === 1 && B.fila.length === esperado(0) && B.fila.every((f) => f.onda === os.length) && B.estado === "batalha";
+    puxa(0.02); Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0;   // (sem matar: o primeiro da onda extra nasce)
+    o.extraZ = B.zumbis.length >= 1 && B.zumbis.every((z) => z.extra === true) && n("onda", (e) => e.extra === true) === 1;
+    B.zumbis.length = 0; B.fila.length = 0; passo(dt);
+    o.tam2 = B.extra + " " + B.fila.length + "/" + esperado(1); o.semFim2 = B.extra === 2 && B.fila.length === esperado(1) && B.estado === "batalha";
+    // ---- zumbi de onda extra paga só uma parte do minério ----
+    B.fila.forEach((f) => { f.t += 600; }); B.zumbis.length = 0; evs = [];
+    const z1 = Bt.criarZumbi("z_civil", mx + 100, 0), z2 = Bt.criarZumbi("z_civil", mx + 100, 0); z2.extra = true; z1.vida = z2.vida = 1;
+    B.morteiro.cd = 0; o.atirou = Bt.atirarMorteiro(mx + 100);
+    for (let k = 0; k < 70 && B.estado === "batalha"; k++) { if (z1.vivo) z1.x = mx + 100; if (z2.vivo) z2.x = mx + 100; Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; }
+    const ps = evs.filter((e) => e.t === "morte").map((e) => e.premio).sort((a, b) => a - b);
+    o.premio = ps.join("/"); o.premioCerto = ps.length === 2 && ps[1] > 0 && Math.abs(ps[0] - ps[1] * S.premio) <= 1;
+    o.estado = B.estado;
+
+    // ---- FORMAÇÕES: batalha nova; a formação salva vale desde o começo; cada carta tem [fileira, faixa] ----
+    Telas.ir("menu"); Telas.ir("jogo", { fase: 5 });
+    const B2 = Bt.B, F = MUNDO.forma, n0 = B2.ninhos[0]; evs = [];
+    o.inicio = B2.formaN === Progresso.d.forma + 1 && B2.forma === Progresso.formaAtiva();
+    B2.esquadroes.length = 0; B2.recursos = 99999; B2.eventos.length = 0;
+    const passo2 = (seg) => { const fim = B2.tBatalha + seg; while (B2.tBatalha < fim - 1e-6 && B2.estado === "batalha") { B2.fila.forEach((f) => { if (f.t - B2.tBatalha < 60) f.t += 600; }); B2.zumbis.length = 0; Bt.passo(dt); B2.eventos.length = 0; } };
+    const vidao = (e) => e.membros.forEach((m) => { m.vida = m.max = 1e6; });
+    o.def = Bt.definirFormacao({ tanque: [0, 0], fuzileiros: [1, 0], atiradores: [2, 1], medicos: [3, 0] }, 2) === true && B2.formaN === 2 && B2.eventos.filter((e) => e.t === "formacao" && e.n === 2).length === 1;
+    const tq = Bt.jogarCarta("tanque"), fz = Bt.jogarCarta("fuzileiros"), at = Bt.jogarCarta("atiradores"), md = Bt.jogarCarta("medicos"), bz = Bt.jogarCarta("bazuca"), mg = Bt.jogarCarta("metralhadora");
+    [tq, fz, at, md, bz].forEach(vidao);
+    o.fileiras = [tq, fz, at, md, bz].map((e) => Bt.fileiraDe(e)).join("");   // bazuca não está no mapa: vai na fileira de fábrica (infantaria de tiro = 1)
+    passo2(0.2); Bt.mudarPostura("atacar"); o.faixas = [tq.faixa, fz.faixa, at.faixa, md.faixa].join("");
+    passo2(18);
+    const X = (e) => Math.round(e.x - mx); o.onde = [X(tq), X(fz), X(at), X(md)].join(" ");
+    o.marcha = tq.x > mx + 150 && tq.x <= Bt.limiteAvanco() + 1 && tq.x - fz.x >= F.passo - 3 && fz.x - at.x >= F.passo - 3 && at.x - md.x >= F.passo - 3;   // cada fileira fica um "passo" atrás da que vai na frente; o médico por último
+    o.olho = Math.abs(B2.olho - Math.max(tq.x, fz.x, at.x, md.x, bz.x)) < 1 && mg.lugar === "topo";
+    // ---- trocar de formação no meio da batalha: quem passou para a frente avança, quem ficou para trás espera; a faixa muda na hora ----
+    o.troca = Bt.definirFormacao({ tanque: [2, 0], fuzileiros: [0, 0], atiradores: [1, 0], medicos: [3, 0] }, 3) === true; o.faixa2 = at.faixa;
+    const tq0 = tq.x; passo2(12); o.onde2 = [X(tq), X(fz), X(at), X(md)].join(" ");
+    o.marcha2 = fz.x >= tq.x - 3 && fz.x - at.x >= F.passo - 3 && Math.abs(tq.x - tq0) < 2 && md.x <= at.x;
+    o.semNinho = n0.vivo && B2.estado === "batalha";
+    // ---- as 3 formações salvas: mexer, escolher e voltar à de fábrica ----
+    const sv = Progresso.d, f0 = sv.forma, copia = JSON.stringify(sv.formas);
+    o.salvas = sv.formas.length === 3 && sv.formas.every((f, i) => Object.keys(F.padroes[i]).every((id) => Array.isArray(f[id]) && f[id].length === 2));
+    Progresso.escolherForma(1); o.escolhe = sv.forma === 1 && Progresso.escolherForma(7) === false && sv.forma === 1;
+    o.move = Progresso.moverNaForma("atiradores", 0, 1) === true && Progresso.formaAtiva().atiradores.join() === "0,1" && Progresso.moverNaForma("atiradores", 9, 1) === false && Progresso.moverNaForma("nada", 0, 0) === false;
+    Progresso.restaurarForma(); o.volta = JSON.stringify(Progresso.formaAtiva()) === JSON.stringify(F.padroes[1]);
+    sv.formas = JSON.parse(copia); sv.forma = f0;   // (deixa o salvamento como estava)
+    sv.formas[0].tanque = [9, 5]; delete sv.formas[2].medicos; Progresso.garantir(); o.conserta = sv.formas[0].tanque.join() === F.padroes[0].tanque.join() && sv.formas[2].medicos.join() === F.padroes[2].medicos.join();
+    sv.formas = JSON.parse(copia); sv.forma = f0;
+    return o;
+  });
+  const SF = CAMPO.semFim;
+  confere("horda: com zumbi vivo no campo a onda seguinte não vem (fica segurada)", v12.saiu0 && v12.segura, JSON.stringify([v12.saiu0, v12.seguraTxt]));
+  confere("horda: campo limpo avisa e dá uma trégua de " + CAMPO.tregua + " s até a próxima onda", v12.tregua && v12.voltou, JSON.stringify([v12.treguaTxt, v12.voltou]));
+  confere("horda: depois de " + CAMPO.aperto + " s a onda vem mesmo com zumbi vivo (não dá para segurar a horda)", v12.saiu1 && v12.aperto, JSON.stringify([v12.saiu1, v12.aperto]));
+  confere("horda sem fim: acabaram as ondas da fase e o ninho vive -> nasce outra onda (começa em " + SF.inicio * 100 + "% e cresce " + SF.cresce * 100 + "%); só defender não vence", v12.semFim1 && v12.extraZ && v12.semFim2 && v12.estado === "batalha", JSON.stringify([v12.tam1, v12.extraZ, v12.tam2, v12.estado]));
+  confere("horda sem fim: zumbi de onda extra paga " + SF.premio * 100 + "% do minério", v12.atirou && v12.premioCerto, v12.premio);
+  confere("formação: a salva vale desde o começo da batalha e cada carta marcha na sua fileira e faixa (médico por último)", v12.inicio && v12.def && v12.fileiras === "01231" && v12.faixas === "0010" && v12.marcha && v12.olho, JSON.stringify([v12.inicio, v12.def, v12.fileiras, v12.faixas, v12.onde, v12.olho]));
+  confere("formação: trocar no meio da batalha reorganiza a tropa (quem foi para a frente avança, quem ficou para trás espera)", v12.troca && v12.faixa2 === 0 && v12.marcha2 && v12.semNinho, JSON.stringify([v12.troca, v12.faixa2, v12.onde2, v12.semNinho]));
+  confere("formação: 3 formações salvas (mexer, escolher, voltar à de fábrica, consertar salvamento estragado)", v12.salvas && v12.escolhe && v12.move && v12.volta && v12.conserta, JSON.stringify([v12.salvas, v12.escolhe, v12.move, v12.volta, v12.conserta]));
 };

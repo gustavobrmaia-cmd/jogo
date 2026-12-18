@@ -139,6 +139,26 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   - **Simulador**: `node ferramentas/sim/fases.js --ataca` (robô que sai quando o campo esvazia e volta se apanha), `--ataca sempre`,
     `--detalhe`, `--rastro`, `--mundo campo.vidaNinho=7000,...` (troca números só na rodada). Meta: defendendo vence tudo; atacando derruba
     ninho na maioria das fases; atacar sem pensar custa tropa nas fases finais. Humanos x Zumbis não tem nada disso.
+- **HORDA SEM FIM e TRÉGUA** (v12; números em `MUNDO.campo.semFim`, `tregua`, `aperto`, `vidaFase`): enquanto houver ninho vivo a horda
+  não acaba. Quando a fila fica sem zumbi comum, `ondaSemFim()` cola outra onda (cópia das duas últimas da fase, sem chefe; começa em
+  `inicio` do tamanho e cresce `cresce` a cada uma; `alivio` a menos por ninho derrubado; zumbi dela tem `z.extra` e paga `premio` do minério).
+  Vitória continua sendo "fila vazia e campo vazio", o que só acontece depois do último ninho: **só defender nunca vence**. Ritmo: onda
+  saiu inteira e ainda tem zumbi vivo -> a seguinte fica segurada (até `aperto` s); campo limpo -> evento `campoLimpo` e a seguinte vem em
+  exatos `tregua` s (`B.limpo`, `B.proxima`; a contagem aparece junto do minimapa). A barra de cima mostra ninhos derrubados (`x/y`).
+  Vida do ninho = `vidaNinho x vidaFase[fase]` (x `1 + cresce` a cada ninho): é o botão de dificuldade de cada fase no simulador.
+  Simulador: o robô ataca quando o campo limpa (`--defende` só segura o muro e nunca vence; `--sai`, `--saiz`, `--voltaz` afinam o robô).
+- **FORMAÇÕES** (v12; `MUNDO.forma`, `Progresso.d.formas` + `d.forma`): cada carta que anda tem `[fileira, faixa]` (fileira 0 = vanguarda
+  ... 3 = retaguarda). 3 formações salvas, editadas na tela `forma` (abre pelas Cartas e pela Pausa; toca na peça e depois na casa);
+  na batalha o botão `#btnForma` / tecla Y passa para a próxima. No motor: `definirFormacao(mapa, n)`, `fileiraDe(e)`, e `marchar()` não
+  deixa ninguém passar da fileira da frente (fica `forma.passo` atrás do líder dela; médico nunca puxa a fila). Quem vem atrás enxerga
+  pelo olho de quem está na frente (`B.olho`, `vistaDe`, até `forma.cobre`). Versus não tem formação.
+- **Efeitos** (v12, tudo em `cena.js`): `brilho()` é o halo de luz (a cena encolhida, multiplicada por ela mesma e somada por cima em dois
+  tamanhos); aparelho lento desliga primeiro o brilho (`QL.semBrilho`) e só depois perde nitidez. `explodir()` monta a explosão em
+  camadas (clarão `flash`, bola de fogo, onda de choque `anel`, brasas com rastro, estilhaços com fumaça, chão ardendo `arde`); `gat` é um
+  gatilho com atraso (efeito com `t` negativo ainda não começou). Toda luz forte perto da rua também acende o asfalto (`desenharLuzes`).
+  De noite, zumbi e tropa abrem o véu do escuro em volta (`foco`) e o zumbi tem uma poça de luz verde. Clarões ao longe no fundo (`longe`).
+  Na vitória a câmera fica onde o último ninho caiu e estouram fogos. Para gravar com o brilho ligado num navegador de teste (que é
+  lento): `Cena.qualidade.fixo = true; Cena.qualidade.semBrilho = false`.
 - **Mecânicas de detalhe** (pedido do dono; testes em `ferramentas/testes/mecanicas.js`):
   - **Metralhadora** = defesa automática **no alto do muro** (`lugar: "topo"`, 2 por muro, sem soldado): não recarrega, o cano esquenta
     (`calor/esfria/superaquece`), a ponta fica em brasa e ela para até esfriar. Zumbi não alcança; cai junto com o muro. Um toque na carta já monta.

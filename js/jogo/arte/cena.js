@@ -54,7 +54,8 @@ const Cena = (function() {
     sangue:     { cor: 0.18, ceu: "ceu_s", ar: "120,20,60",   arL: 0.6,  arM: 0.44, veu: "40,4,26",     a: 0.5, e: 1,    raio: 0.8, corRaio: "255,170,190", po: 0.8, corPo: "255,90,110" }
   };
   Object.keys(CLIMAS).forEach(function(k) { CLIMAS[k].nome = k; });
-  let VINHETA = null, CL = CLIMAS.tarde, TINTA = { nome: "" }, luzesFx = [], veuCv = null, gv = null, FURO = null, clarao = 0, alerta = 0, ultPulso = -9, alvoCache = null, alvoT = -9;
+  let VINHETA = null, CL = CLIMAS.tarde, TINTA = { nome: "" }, luzesFx = [], veuCv = null, gv = null, FURO = null, clarao = 0, alerta = 0, brCv = null, gb = null, brCv2 = null, gb2 = null, ultPulso = -9, alvoCache = null, alvoT = -9;
+  const longe = { t: 2, x: 0.5, f: 0, cor: "255,170,90" };   // clarão de batalha lá longe, atrás dos prédios
   const MANCHAS = {}, focos = [], conesL = [], gotas = [], pingos = [], marcas = [], pepitas = [];
   const raio = { espera: 4, f: 0, t: 9, pts: null }, combo = { n: 0, pop: 0, bonus: 0, tb: 9 };
 
@@ -88,6 +89,7 @@ const Cena = (function() {
     QL.soma += d; QL.n++; if (QL.n < 120) return;
     const media = QL.soma / QL.n; QL.soma = 0; QL.n = 0;
     if (QL.ref) { if (media > QL.ref * 0.85) { QL.max++; QL.fixo = true; } QL.ref = 0; }
+    else if (media > 25 && !QL.semBrilho) QL.semBrilho = true;   // aparelho apertado: primeiro desliga o brilho (o mais barato de perder)
     else if (media > 25 && C.n > 1) { QL.ref = media; QL.max = C.n - 1; }
   }
 
@@ -169,6 +171,13 @@ const Cena = (function() {
         gf.strokeStyle = "rgba(" + cor + ",0.45)"; gf.lineWidth = 5; gf.stroke(); gf.strokeStyle = "#ffffff"; gf.lineWidth = 1.5; gf.stroke();
       }
       gf.globalCompositeOperation = "source-over";
+    }
+    longe.t -= DT;   // a guerra não é só aqui: de vez em quando um clarão acende o céu atrás dos prédios
+    if (longe.t <= 0) { longe.t = aleatorio(1.8, 5.5); longe.x = Math.random(); longe.f = 1; longe.cor = Math.random() < 0.72 ? "255,170,90" : "150,255,170"; }
+    if (longe.f > 0) {
+      const rl = 80 + 50 * longe.f; gf.globalCompositeOperation = "lighter"; gf.globalAlpha = Math.min(1, longe.f * (0.45 + 0.4 * cl.e));
+      gf.drawImage(manchaImg(longe.cor), longe.x * C.vw - rl, T - 40 - rl * 0.6, rl * 2, rl * 1.2); gf.globalAlpha = 1; gf.globalCompositeOperation = "source-over";
+      longe.f -= DT * 3;
     }
     const e = cl.e * (0.92 + 0.08 * Math.sin(tempo * 2.3)), hl = IMG.longe ? IMG.longe.height : 0, hm = IMG.meio ? IMG.meio.height : 0;
     ladrilha(gf, K.longe, C.x * 0.15, T - hl); aceso(gf, IMG.longe_e, C.x * 0.15, T - hl, e * 0.8);
@@ -497,6 +506,7 @@ const Cena = (function() {
     lista.push({ y: y, f: function() {
       const morrendo = !m.vivo, alfa = morrendo ? Math.max(0, (m.morto === undefined ? 0.8 : m.morto) / 0.8) : 1, vira = e.virado < 0;
       if (a.tipo === "mina") { if (!morrendo) { spr("d_minas", x, y + 2); if (Math.floor(tempo * 3 + m.k) % 2) luz(x, y - 10, 7, "255,80,80", 0.7); } return; }
+      if (CL.a >= 0.25 && !morrendo) { if (e.tipo === "veiculo" && VEIC[id]) foco(x, y - 30, VEIC[id].larg * 0.7, 52, 0.42); else foco(x + 4, y - 30, 26, 40, 0.42); }   // de noite a tropa do jogador não some no escuro
       if (e.tipo === "veiculo") { if (VEIC[id]) veiculoNovo(e, m, id, VEIC[id], x, y, vira, morrendo, alfa); return; }
       if (id === "torreta") { if (VEIC.torreta) torretaChao(e, m, VEIC.torreta, x, y, alfa); return; }
       if (NOVO[id]) soldadoNovo(e, m, id, a, x, y, vira || (e.andando && e.alvoX < e.x - 1), morrendo, alfa);   // correndo para trás, vira o corpo
@@ -522,6 +532,11 @@ const Cena = (function() {
         return;
       }
       sombra(x + 2, base + 1, 8 + z.d.tam * 9);
+      if (CL.a >= 0.25) {   // no escuro o zumbi não some: uma poça de luz verde no chão e o véu da noite mais fraco em volta dele
+        const rr = 15 + z.d.tam * 15; g.globalCompositeOperation = "lighter"; g.imageSmoothingEnabled = true; g.globalAlpha = 0.5;
+        g.drawImage(manchaImg("120,255,150"), x - rr, base - rr * 0.26, rr * 2, rr * 0.52); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = "source-over";
+        foco(x, y - alt * 0.5, alt * 0.5 + 10, alt * 0.56 + 8, 0.55);
+      }
       if (z.buff > 0) luz(x, y - alt * 0.5, alt * 0.6, "255,60,90", 0.35);
       const tr = z.pisca > 0.03 ? 1 : 0;   // tranco: leva o tiro e dá um soquinho para trás
       spr(nome, x + tr, y, vira);
@@ -557,7 +572,7 @@ const Cena = (function() {
 
   // ---------- efeitos ----------
   const CORES_FOGO = ["#fffbe0", "#ffe45c", "#ffad2b", "#f26a1b"], CORES_GOSMA = ["#8dffb4", "#3f8a5a", "#d8ffe0"], CORES_PO = ["#6a5a78", "#a898b0", "#4a3a6a"];
-  function grao(x, y, vx, vy, cor, vida, tam, grav, brilha) { if (fx.length < 420) fx.push({ k: "p", x: x, y: y, vx: vx, vy: vy, cor: cor, t: 0, vida: vida, tam: tam || 1, grav: grav === undefined ? 300 : grav, brilha: brilha }); }
+  function grao(x, y, vx, vy, cor, vida, tam, grav, brilha, rastro) { if (fx.length < 520) fx.push({ k: "p", x: x, y: y, vx: vx, vy: vy, cor: cor, t: 0, vida: vida, tam: tam || 1, grav: grav === undefined ? 300 : grav, brilha: brilha, rastro: rastro }); }
   // Efeito desenhado em quadros (folha img/atlas3.png): pre = "exp_", "fum_"... A cena conta sozinha quantos quadros a série tem.
   // o (opcional): vx, vy (anda), vira, brilha (fica por cima do escuro), luz (raio do clarão), some (apaga no fim), ang, t: -atraso
   const NQ = {};
@@ -571,8 +586,15 @@ const Cena = (function() {
   const RAIO_EXP = [38, 54, 78], QUEDA = 0.42;   // QUEDA: segundos que o zumbi leva para cair (os 5 quadros)
   function explodir(x, y, tam, atraso) {
     const r = RAIO_EXP[tam], at = atraso || 0;
-    anim(tam >= 2 ? "expg_" : tam >= 1 ? "exp_" : "exps_", x, y, 0.55 + tam * 0.08, { t: -at, brilha: true, luz: r * 1.4, vira: Math.random() < 0.5 });
-    for (let k = 0; k <= tam; k++) anim("fume_", x + aleatorio(-r, r) * 0.45, y - r * 0.7 - k * 8, 0.9, { t: -at - 0.32 - k * 0.12, vy: -16, vira: k % 2 === 1 });
+    fx.push({ k: "flash", x: x, y: y - r * 0.45, r: r * 1.8, t: -at, vida: 0.16 });   // 1) o clarão branco
+    anim(tam >= 2 ? "expg_" : tam >= 1 ? "exp_" : "exps_", x, y, 0.55 + tam * 0.08, { t: -at, brilha: true, luz: r * 1.4, vira: Math.random() < 0.5 });   // 2) a bola de fogo
+    fx.push({ k: "anel", x: x, y: y - 2, r: r * 2, cor: "#ffe2b0", t: -at, vida: 0.26 + tam * 0.05 });   // 3) a onda de choque rente ao chão
+    fx.push({ k: "gat", t: -at, vida: 0.03, f: function() {   // 4) brasas com rastro e estilhaços soltando fumaça
+      for (let k = 0; k < 7 + tam * 5; k++) grao(x + aleatorio(-r, r) * 0.3, y - aleatorio(4, r * 0.8), aleatorio(-150, 150), -aleatorio(60, 260), CORES_FOGO[k % 4], aleatorio(0.45, 1.1), 1 + (k % 3 === 0 ? 1 : 0), 300, true, true);
+      for (let k = 0; k < 2 + tam * 2; k++) if (fx.length < 520) fx.push({ k: "p", x: x + aleatorio(-8, 8), y: y - 10, vx: aleatorio(-170, 170), vy: -aleatorio(180, 330), cor: k % 2 ? "#2a2238" : "#4a3a52", t: 0, vida: aleatorio(0.7, 1.1), tam: 2 + (k % 2), grav: 620, fumo: true });
+    } });
+    for (let k = 0; k <= tam; k++) anim("fume_", x + aleatorio(-r, r) * 0.45, y - r * 0.7 - k * 8, 0.9, { t: -at - 0.32 - k * 0.12, vy: -16, vira: k % 2 === 1 });   // 5) a fumaça escura subindo
+    if (tam >= 1) fx.push({ k: "arde", x: x, y: y, r: r * 0.42, forte: tam >= 2, t: -at - 0.2, vida: 1.5 + tam * 0.8 });   // 6) o chão fica ardendo um instante
   }
   // coisa pequena que cai da arma e fica no chão um instante: 0 = cápsula de latão, 1 = carregador vazio, 2 = estojo do canhão
   function capsula(x, y, chao, vx, tipo) { if (fx.length < 400) fx.push({ k: "cap", x: x, y: y, vx: vx === undefined ? -aleatorio(25, 70) : vx, vy: -aleatorio(70, 130), chao: chao, tipo: tipo || 0, q: 0, t: 0, vida: tipo ? 2.4 : 1.5 }); }
@@ -591,34 +613,53 @@ const Cena = (function() {
   function bala(x, y, x2, y2, tipo) {
     const d = Math.hypot(x2 - x, y2 - y) || 1, vel = tipo === 2 ? 2100 : 1500;
     fx.push({ k: "bala", x: x, y: y, x0: x, y0: y, vx: (x2 - x) / d * vel, vy: (y2 - y) / d * vel, t: 0, vida: Math.max(0.04, d / vel), tipo: tipo });
+    luz(x - C.x, y, tipo === 2 ? 36 : 24, "255,214,130", 0.8);   // o disparo acende quem atirou e o chão em volta
   }
   function impacto(x, y, forte) {
     for (let k = 0; k < (forte ? 6 : 3); k++) grao(x, y, aleatorio(-40, 90), -aleatorio(10, 120), CORES_GOSMA[k % 3], aleatorio(0.25, 0.5), k % 2 + 1, 520);
-    anim(forte ? "gos_" : "imp_", x, y, forte ? 0.3 : 0.17, { brilha: !forte, vira: Math.random() < 0.5 }); luz(x - C.x, y, forte ? 22 : 13, "190,255,200", 0.7);
+    for (let k = 0; k < (forte ? 3 : 1); k++) grao(x, y, aleatorio(-110, 30), -aleatorio(30, 130), "#fff3c0", aleatorio(0.14, 0.26), 1, 500, true, true);   // faísca do tiro batendo
+    anim(forte ? "gos_" : "imp_", x, y, forte ? 0.3 : 0.17, { brilha: !forte, vira: Math.random() < 0.5 }); luz(x - C.x, y, forte ? 26 : 15, "190,255,200", 0.75);
   }
   function texto(wx, ay, txt, cor, tam, vida) { textos.push({ x: wx, y: ay, txt: txt, cor: cor || "#ffe066", tam: tam || 30, t: 0, vida: vida || 1.2 }); }
 
-  function brilhante(e) { return e.k === "bala" || e.k === "rastro" || e.k === "anel" || e.k === "alvo" || ((e.k === "p" || e.k === "q") && !!e.brilha); }
+  function brilhante(e) { return e.k === "bala" || e.k === "rastro" || e.k === "anel" || e.k === "alvo" || e.k === "flash" || ((e.k === "p" || e.k === "q") && !!e.brilha); }
   function efeitos(dt, comLuz) {   // comLuz = false: fumaça, gosma, corpos (levam o escuro) · true: tiros, fogo, explosões (por cima do escuro)
     for (let i = fx.length - 1; i >= 0; i--) {
       const e = fx[i]; if (brilhante(e) !== comLuz) continue;
       e.t += dt; if (e.t >= e.vida) { fx.splice(i, 1); continue; }
+      if (e.t < 0) continue;   // efeito com atraso: ainda não começou
       const k = e.t / e.vida, x = e.x - C.x;
-      if (e.k === "bala") {
+      if (e.k === "gat") { if (!e.feito) { e.feito = true; e.f(); } }
+      else if (e.k === "flash") {   // clarão: um disco de luz que encolhe em dois ou três quadros
+        const r = e.r * (1 - k * 0.5), m = manchaImg(e.cor || "255,246,214");
+        g.globalCompositeOperation = "lighter"; g.imageSmoothingEnabled = true; g.globalAlpha = 1 - k;
+        g.drawImage(m, x - r, e.y - r, r * 2, r * 2); g.drawImage(m, x - r * 0.5, e.y - r * 0.5, r, r);
+        g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = "source-over";
+        luz(x, e.y, e.r * 1.1, "255,200,120", 1 - k);
+      } else if (e.k === "arde") {   // o chão ardendo depois da explosão: labaredas, brasas subindo e a luz tremendo
+        if (Math.random() < dt * (e.forte ? 15 : 9)) fogo(e.x + aleatorio(-e.r, e.r), e.y - aleatorio(0, 5), e.forte && Math.random() < 0.35);
+        if (Math.random() < dt * 5) grao(e.x + aleatorio(-e.r, e.r), e.y - 6, aleatorio(-10, 10), -aleatorio(30, 70), CORES_FOGO[1 + Math.floor(Math.random() * 3)], aleatorio(0.5, 1), 1, -30, true);
+        luz(x, e.y - 10, e.r * 1.7, "255,150,60", (1 - k) * (0.42 + 0.14 * Math.sin(tempo * 23 + e.x)));
+      } else if (e.k === "bala") {
         e.x += e.vx * dt; e.y += e.vy * dt;
         if (e.t + dt >= e.vida) { impacto(e.x, e.y, e.tipo === 2); }
-        const L = e.tipo === 2 ? 26 : 16, n = Math.hypot(e.vx, e.vy), ux = e.vx / n, uy = e.vy / n, bx = e.x - C.x;
+        const L = e.tipo === 2 ? 40 : 24, n = Math.hypot(e.vx, e.vy), ux = e.vx / n, uy = e.vy / n, bx = e.x - C.x;
         const comp = Math.min(L, Math.hypot(e.x - e.x0, e.y - e.y0));
         g.globalCompositeOperation = "lighter"; g.lineCap = "butt";
-        g.strokeStyle = "rgba(255,150,40,0.45)"; g.lineWidth = e.tipo === 2 ? 3 : 2; g.beginPath(); g.moveTo(R(bx - ux * comp * 1.9), R(e.y - uy * comp * 1.9)); g.lineTo(R(bx), R(e.y)); g.stroke();
+        g.beginPath(); g.moveTo(R(bx - ux * comp * 1.9), R(e.y - uy * comp * 1.9)); g.lineTo(R(bx), R(e.y));
+        g.strokeStyle = "rgba(255,120,30,0.2)"; g.lineWidth = e.tipo === 2 ? 7 : 4; g.stroke();   // o halo em volta do risco
+        g.strokeStyle = "rgba(255,150,40,0.5)"; g.lineWidth = e.tipo === 2 ? 3 : 2; g.stroke();
         g.globalCompositeOperation = "source-over";
         g.strokeStyle = e.tipo === 2 ? "#ffffff" : "#ffe45c"; g.lineWidth = e.tipo === 2 ? 2 : 1; g.beginPath(); g.moveTo(R(bx - ux * comp), R(e.y - uy * comp)); g.lineTo(R(bx), R(e.y)); g.stroke();
         px(bx - 1, e.y - 1, e.tipo === 2 ? 3 : 2, 2, "#ffffff");
         luz(bx, e.y, e.tipo === 2 ? 16 : 9, "255,210,120", 0.6);
       } else if (e.k === "p") {
         e.vy += e.grav * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+        if (e.fumo && Math.random() < dt * 16) fumaca(e.x, e.y, true);
         if (e.brilha) g.globalCompositeOperation = "lighter";
-        g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; px(x, e.y, e.tam, e.tam, e.cor); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+        const al = k > 0.7 ? (1 - k) / 0.3 : 1;
+        if (e.rastro) { g.globalAlpha = al * 0.45; px(x - e.vx * 0.02, e.y - e.vy * 0.02, e.tam, e.tam, e.cor); g.globalAlpha = al * 0.2; px(x - e.vx * 0.042, e.y - e.vy * 0.042, e.tam, e.tam, e.cor); }
+        g.globalAlpha = al; px(x, e.y, e.tam, e.tam, e.cor); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
       } else if (e.k === "cap") {
         if (e.q < 2) {
           e.vy += 520 * dt; e.x += e.vx * dt; e.y += e.vy * dt;
@@ -684,7 +725,12 @@ const Cena = (function() {
   }
   function desenharLuzes(cl) {
     g.globalCompositeOperation = "lighter"; g.imageSmoothingEnabled = true;
-    luzes.forEach(function(l) { g.globalAlpha = Math.min(1, l.f); g.drawImage(manchaImg(l.cor), l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); });
+    const yc = faixaY(2), kc = cl.chuva ? 0.95 : 0.55;   // toda luz forte perto da rua também acende o asfalto (mais ainda com ele molhado)
+    luzes.forEach(function(l) {
+      const m = manchaImg(l.cor); g.globalAlpha = Math.min(1, l.f); g.drawImage(m, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+      const d = yc - l.y; if (l.r < 18 || d < -12 || d > 150) return;
+      const rw = l.r * 1.7; g.globalAlpha = Math.min(1, l.f * kc * (1 - Math.max(0, d) / 150)); g.drawImage(m, l.x - rw, yc - rw * 0.21, rw * 2, rw * 0.42);
+    });
     g.globalAlpha = 1;
     // cone de cada poste aceso (mais forte com chuva ou névoa) e o reflexo dele no asfalto molhado
     const fc = 0.1 + (cl.chuva ? 0.07 : 0) + (cl.nevoa ? 0.1 : 0), yb = faixaY(-4);
@@ -740,7 +786,12 @@ const Cena = (function() {
         barra(x, yN - 150, 70, k, k > 0.5 ? "#c77dff" : k > 0.25 ? "#ff7ad9" : "#ff4f6a");
       } });
       if (n.vivo) {
-        luz(x - 48, yN - 20, 44, "120,255,130", 0.4 + Math.sin(n.anima * 3) * 0.12);
+        const pr = B.proxima > 0 && B.proxima < 4 ? (4 - B.proxima) / 4 : 0, kv = n.vida / n.max;   // vai soltar a onda: a boca pulsa mais forte
+        luz(x - 48, yN - 20, 44 + pr * 22, "120,255,130", 0.42 + Math.sin(n.anima * (3 + pr * 6)) * 0.14 + pr * 0.3);
+        luz(x, yN - 74, 74, "160,90,255", 0.2 + Math.sin(n.anima * 1.7) * 0.07);
+        if (Math.random() < DT * 5) grao(n.x + aleatorio(-70, 60), yN - aleatorio(0, 110), aleatorio(-8, 8), -aleatorio(6, 22), CORES_GOSMA[Math.random() < 0.5 ? 0 : 2], aleatorio(1, 2), 1, -4, true);   // esporos subindo
+        if (n.pisca > 0 && Math.random() < DT * 34) { const hx = n.x - 46 + aleatorio(-16, 40), hy = yN - aleatorio(20, 96); gosma(hx, hy, 3); if (Math.random() < 0.4) anim("gos_", hx, hy, 0.3, { vira: Math.random() < 0.5 }); }   // apanhando: espirra gosma
+        if (kv < 0.66 && Math.random() < DT * (kv < 0.33 ? 5 : 2.2)) fumaca(n.x + aleatorio(-40, 40), yN - aleatorio(60, 128), Math.random() < 0.5);   // ferido: solta fumaça
         if (Math.random() < 0.05) grao(n.x + (Math.random() < 0.5 ? -12 : 24), yN - 126, aleatorio(-5, 5), -aleatorio(12, 26), CORES_GOSMA[0], 1.2, 1, -8, true);   // gás saindo das chaminés
       }
     });
@@ -812,7 +863,8 @@ const Cena = (function() {
         case "arremessa": break;   // (o boneco inclina para trás em membro(); o som sai quando a granada larga a mão: "lanca")
         case "atropela": briga(e.x, faixaY(e.p || 0), e.morreu); poeira(e.x, faixaY(e.p || 0), e.morreu ? 8 : 3); if (e.morreu) C.tremor = Math.max(C.tremor, 0.15); Som.tocar("pisa"); break;
         case "torretaCaiu": { const P = topoXY(e.x, e.faixa); explodir(P.x, P.y - 2, 0); pedacos(P.x, P.y, 9, ["#4a5068", "#7a829c", "#e0a012"]); break; }
-        case "canhao": for (let k = 0; k < 4; k++) fumaca(e.x + BOCA.tanque[0] + 4 + k * 8, faixaY(e.p || 0) - BOCA.tanque[1] - 2 - k * 3); poeira(e.x, faixaY(e.p || 0), 6); C.tremor = Math.max(C.tremor, 0.25); Som.tocar("canhao"); break;
+        case "canhao": fx.push({ k: "flash", x: e.x + BOCA.tanque[0] + 10, y: faixaY(e.p || 0) - BOCA.tanque[1], r: 52, t: 0, vida: 0.13 });
+          for (let k = 0; k < 4; k++) fumaca(e.x + BOCA.tanque[0] + 4 + k * 8, faixaY(e.p || 0) - BOCA.tanque[1] - 2 - k * 3); poeira(e.x, faixaY(e.p || 0), 6); C.tremor = Math.max(C.tremor, 0.25); Som.tocar("canhao"); break;
         case "foguete": { const N = NOVO.bazuca, yb = faixaY(e.p || 0);   // o sopro sai por trás do tubo
           if (N) { fumaca(e.x + N.tras[0] - 6, yb + N.tras[1]); fumaca(e.x + N.tras[0] - 18, yb + N.tras[1] + 3, true); fumaca(e.x + N.boca[0] + 4, yb + N.boca[1], true); }
           else fumaca(e.x - 30, yb - 62);
@@ -842,6 +894,11 @@ const Cena = (function() {
         case "postoPerdido": texto(e.x, C.topo - 30, t("posto_perdido"), "#ff4f6a", 32, 1.6); Som.tocar("erro"); break;
         case "combo": combo.bonus = e.bonus; combo.tb = 0; soltaPepitas(C.x + C.vw - 60, C.topo - 30, 5); Som.tocar("combo"); break;
         case "vitoria": faixaOnda = { txt: t("vitoria"), cor: "#5dffb0", grande: true, dur: 2.6, t: 0 }; clarao = Math.max(clarao, 0.6);
+          for (let k = 0; k < 8; k++) fx.push({ k: "gat", t: -0.1 - k * 0.3, vida: 0.03, f: function() {   // fogos estourando no céu
+            const fxx = C.x + aleatorio(0.1, 0.9) * C.vw, fy = aleatorio(24, Math.max(40, C.topo - 40)), cor = ["#ffe066", "#5dffb0", "#4fd8ff", "#ff7ad9", "#ffffff"][k % 5];
+            for (let j = 0; j < 22; j++) { const a = j / 22 * 6.283, v = aleatorio(70, 135); grao(fxx, fy, Math.cos(a) * v, Math.sin(a) * v - 20, cor, aleatorio(0.7, 1.2), 2, 90, true, true); }
+            fx.push({ k: "flash", x: fxx, y: fy, r: 64, t: 0, vida: 0.22 });
+          } });
           for (let k = 0; k < 70; k++) grao(C.x + Math.random() * C.vw, -10 - Math.random() * 60, aleatorio(-30, 30), aleatorio(60, 150), ["#ffe066", "#5dffb0", "#4fd8ff", "#ff4fa3", "#ffffff"][k % 5], aleatorio(1.4, 2.6), 2 + (k % 2), 30, true);
           break;
         case "derrota": faixaOnda = { txt: t("derrota"), cor: "#ff4f6a", grande: true, dur: 2, t: 0 }; alerta = 1; break;
@@ -865,6 +922,7 @@ const Cena = (function() {
             fx.push({ k: "voa", id: e.id, nome: e.id + "_b0", x: e.x, y: y, yy: -24 * e.tam, vx: e.lanca * aleatorio(80, 230), vy: -aleatorio(340, 580), giro: (Math.random() < 0.5 ? -1 : 1) * aleatorio(5, 11), chao: true, t: 0, vida: 2.2 });
           else if (!e.estourou && !e.voando) fx.push({ k: "corpo", id: e.id, x: e.x, y: y, t: 0, vida: 1.5 });
           anim(e.tam >= 1.5 ? "gosg_" : "gos_", e.x, y - 26 * e.tam, 0.45, { vira: Math.random() < 0.5 }); gosma(e.x, y - 30 * e.tam, 5 + Math.round(e.tam * 3));
+          if (!sub) { fx.push({ k: "anel", x: e.x, y: y - 3, r: 20 + e.tam * 16, cor: "#8dffb4", t: 0, vida: 0.2 }); luz(e.x - C.x, y - 24 * e.tam, 20 + 14 * e.tam, "150,255,180", 0.7); }
           if (!sub && pocas.length < 40) pocas.push({ x: e.x + 6, y: y + 2, t: 0 });
           if (e.chefe) { for (let k = 0; k < 6; k++) explodir(e.x + aleatorio(-70, 70), y - aleatorio(0, 120), k % 2 ? 2 : 1, k * 0.13); C.tremor = 0.8; clarao = 1; Som.tocar("vitoria"); }
           else Som.tocar("morte");
@@ -877,7 +935,7 @@ const Cena = (function() {
         }
         case "voou": break;   // (o corpo arremessado agora sai do evento "morte")
         case "golpe": poeira(e.x + 14, yRua - 30, 2); if (e.gigante) C.tremor = Math.max(C.tremor, 0.2); Som.tocar("golpe"); break;
-        case "golpeMuro": { const m = B.muros.filter(function(mm) { return mm.x === e.x; })[0]; if (m) m.golpe = 0.12; poeira(e.x + 22, yRua - aleatorio(10, 70), 2); Som.tocar("golpe"); break; }
+        case "golpeMuro": { const m = B.muros.filter(function(mm) { return mm.x === e.x; })[0]; if (m) m.golpe = 0.12; poeira(e.x + 22, yRua - aleatorio(10, 70), 2); faiscas(e.x + 20, yRua - aleatorio(16, 64), 2); Som.tocar("golpe"); break; }
         case "muroCaiu":
           pedacos(e.x, C.topo + 50, 22, e.camada === 0 ? ["#9c5828", "#c88238", "#b89a86"] : e.camada === 1 ? ["#8a86a0", "#5f5a78", "#bcb8cc"] : ["#7c88a8", "#b4c0d8", "#444c6c"]);
           poeira(e.x, C.topo + 50, 14); for (let k = 0; k < 3; k++) fumaca(e.x + aleatorio(-20, 20), C.topo + 20 - k * 22);
@@ -1044,7 +1102,7 @@ const Cena = (function() {
     tempo += dt; DT = dt; qualidade(); layout();
     if (!pronto) { gt.fillStyle = "#2a1a66"; gt.fillRect(0, 0, Visor.largura, Visor.altura); return; }
     if (C.livre > 0) C.livre -= dt;
-    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas && !Cena.ordemEm) {
+    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas && !Cena.ordemEm && B.estado !== "vitoria") {   // na vitória a câmera fica onde o último ninho caiu (os fogos estouram ali)
       const mf = Batalha.muroFrente().x; let foco = mf;   // RTS: se tem tropa no campo, a câmera vai com a que está mais à frente
       if (B.ninhos && B.ninhos.length && B.estado === "batalha") B.esquadroes.forEach(function(e) { if ((e.ordem === "atacar" || e.ordem === "ponto") && e.x > foco) foco = e.x; });
       if (foco > mf + 40) {   // tropa no campo: enquadra ela e o que ela está atacando (o ninho, se já está perto), sem tirar a tropa da tela
@@ -1101,8 +1159,27 @@ const Cena = (function() {
     gt.imageSmoothingEnabled = true; gt.imageSmoothingQuality = "high";
     gt.drawImage(telaF, 0, 0, tela.width, tela.height, C.rx, C.ry, C.vw * C.esc, C.vh * C.esc);
     gt.drawImage(tela, 0, 0, tela.width, tela.height, C.rx, C.ry, C.vw * C.esc, C.vh * C.esc);
+    brilho(gt, cl);
     moldura(gt, dt);
     porCima(gt, B, dt);
+  }
+
+  // BRILHO: tudo o que é bem claro na cena (tiro, fogo, neon, olho de zumbi) ganha um halo. A cena é encolhida num canvas pequeno,
+  // multiplicada por ela mesma (o que é médio ou escuro some) e somada por cima, em dois tamanhos (halo curto e halo largo).
+  function brilho(gt, cl) {
+    if (QL.semBrilho) return;
+    const w = Math.ceil(C.vw / 2), h = Math.ceil(C.vh / 2), w2 = Math.ceil(w / 4), h2 = Math.ceil(h / 4);
+    if (!brCv) { brCv = document.createElement("canvas"); gb = brCv.getContext("2d"); brCv2 = document.createElement("canvas"); gb2 = brCv2.getContext("2d"); }
+    if (brCv.width !== w || brCv.height !== h) { brCv.width = w; brCv.height = h; brCv2.width = w2; brCv2.height = h2; }
+    gb.globalCompositeOperation = "source-over"; gb.globalAlpha = 1; gb.imageSmoothingEnabled = true;
+    gb.drawImage(telaF, 0, 0, w, h); gb.drawImage(tela, 0, 0, w, h);
+    gb.globalCompositeOperation = "multiply"; gb.drawImage(brCv, 0, 0); gb.drawImage(brCv, 0, 0);
+    gb2.globalCompositeOperation = "copy"; gb2.imageSmoothingEnabled = true; gb2.drawImage(brCv, 0, 0, w2, h2);
+    const f = 0.34 + 0.3 * cl.e, dw = C.vw * C.esc, dh = C.vh * C.esc;
+    gt.globalCompositeOperation = "lighter"; gt.imageSmoothingEnabled = true;
+    gt.globalAlpha = f; gt.drawImage(brCv, 0, 0, w, h, C.rx, C.ry, dw, dh);
+    gt.globalAlpha = Math.min(1, f * 1.5); gt.drawImage(brCv2, 0, 0, w2, h2, C.rx, C.ry, dw, dh);
+    gt.globalAlpha = 1; gt.globalCompositeOperation = "source-over";
   }
 
   // o esquadrão debaixo do dedo/mouse (para arrastar)

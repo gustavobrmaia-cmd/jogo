@@ -218,6 +218,14 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const pdf = await pg.ev(() => ({ p: Batalha.B.postura, ordens: Batalha.B.esquadroes.filter(Batalha.movel).map((e) => e.ordem).join(","), casa: Batalha.B.esquadroes.filter(Batalha.movel).every((e) => e.alvoX < Batalha.muroFrente().x || e.lugar === "frente") }));
     confere("RTS: tocar em RECUAR chama todo mundo de volta para trás do muro", pdf.p === "defender" && /^(casa,?)+$/.test(pdf.ordens) && pdf.casa, JSON.stringify(pdf));
     if (tipo === "pc") { await pg.keyboard.press("t"); await espera(120); const k1 = await B(pg, "B.postura"); await pg.keyboard.press("t"); await espera(120); confere("teclado: T alterna ATACAR / RECUAR", k1 === "atacar" && (await B(pg, "B.postura")) === "defender", k1); }
+    // ---- FORMAÇÕES na batalha: botão ao lado do ATACAR (troca entre as 3 salvas) e a barra de cima contando ninhos derrubados ----
+    const bf = await pg.ev(() => { const b = el("btnForma"), r = b.getBoundingClientRect(), p = el("btnPostura").getBoundingClientRect(), Bb = Batalha.B; return { vis: b.offsetParent !== null, l: r.left, r: r.right, b: r.bottom, w: Math.round(r.width), h: Math.round(r.height), pl: p.left, n: el("txtForma").textContent, forma: Bb.formaN, hud: el("hudOndaTxt").textContent, esperado: Bb.ninhosMortos + "/" + Bb.ninhos.length, ninhos: document.querySelector(".ondas").classList.contains("ninhos"), H: innerHeight }; });
+    confere("formação: botão na batalha cabe na tela, tem tamanho de dedo e não encosta no ATACAR; a barra de cima conta os ninhos", bf.vis && bf.l >= 0 && bf.r <= bf.pl + 1 && bf.b <= bf.H && Math.min(bf.w, bf.h) >= (tipo === "toque" ? 44 : 40) && bf.n === String(bf.forma) && bf.ninhos && bf.hud === bf.esperado, JSON.stringify(bf));
+    c = await centro(pg, "#btnForma"); await toca(pg, tipo, c[0], c[1]); await espera(200);
+    const bf2 = await pg.ev(() => ({ n: el("txtForma").textContent, forma: Batalha.B.formaN, salvo: Progresso.d.forma + 1, igual: Batalha.B.forma === Progresso.formaAtiva() }));
+    confere("formação: tocar no botão passa para a próxima formação salva e ela já vale na batalha", bf2.forma === bf.forma % 3 + 1 && bf2.n === String(bf2.forma) && bf2.salvo === bf2.forma && bf2.igual, JSON.stringify(bf2));
+    if (tipo === "pc") { await pg.keyboard.press("y"); await espera(150); const k2 = await B(pg, "B.formaN"); confere("teclado: Y troca de formação", k2 === bf2.forma % 3 + 1, String(k2)); }
+    await pg.ev(() => { Progresso.escolherForma(0); Jogo.formaMudou(); });
     await pg.ev(() => { Cena.cam.livre = 0; }); await espera(500);
     // ---- clima (céu, luz, chuva: um por fase) e música da batalha ----
     const amb = await pg.ev(() => ({ climas: FASES.every((f) => !!Cena.CLIMAS[f.clima]), ceus: Object.keys(Cena.CLIMAS).every((k) => !!Cena.IMG[Cena.CLIMAS[k].ceu]), musica: Musica.nome, nivel: Musica.nivel }));
@@ -230,9 +238,14 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const tp = await B(pg, "B.tBatalha"); await espera(300);
     confere("na pausa a batalha para", (await B(pg, "B.tBatalha")) === tp);
     await pad(pg, 13); await pad(pg, 0);
-    confere("controle navega nos menus (abriu configurações)", (await telaAtual(pg)) === "config");
+    const pf = await pg.ev(() => ({ tela: Telas.atual, pecas: document.querySelectorAll("#formaGrade .formaPeca").length, cabe: el("t-forma").querySelector(".caixa").getBoundingClientRect().bottom <= innerHeight + 1 }));
+    confere("controle navega nos menus (abriu as formações pela pausa, com as peças e cabendo na tela)", pf.tela === "forma" && pf.pecas >= 1 && pf.cabe, JSON.stringify(pf));
     await pad(pg, 1);
     confere("B volta para a pausa", (await telaAtual(pg)) === "pausa");
+    await pg.ev(() => { el("t-pausa").querySelector('[data-acao="config"]').focus(); }); await pad(pg, 0);
+    confere("controle abre as configurações pela pausa", (await telaAtual(pg)) === "config");
+    await pad(pg, 1);
+    confere("B volta das configurações para a pausa", (await telaAtual(pg)) === "pausa");
     await pg.ev(() => Telas.acao("continuar")); await espera(150);
     const noAnuncio = await pg.ev(() => ({ aberto: Poki.anuncioAberto, bloqueado: Entrada.bloqueado, calado: Som.calado }));
     const ta = await B(pg, "B.tBatalha"); await espera(100); const tb = await B(pg, "B.tBatalha");
@@ -308,6 +321,26 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const dk = await pg.ev(() => { const antes = Save.dados.deck.length; el("deckCartas").querySelector(".carta.sel").click(); const meio = Save.dados.deck.length; el("deckCartas").querySelector(".carta:not(.sel):not(.trancada)").click();
       return { tela: Telas.atual, cartas: el("deckCartas").children.length, sups: el("deckSups").children.length, antes: antes, meio: meio, depois: Save.dados.deck.length, cabe: el("t-deck").querySelector(".caixa").getBoundingClientRect().bottom <= innerHeight + 1 }; });
     confere("cartas: 15 cartas e 5 suportes; tocar tira e põe no deck", dk.tela === "deck" && dk.cartas === 15 && dk.sups === 5 && dk.meio === dk.antes - 1 && dk.depois === dk.antes && dk.cabe, JSON.stringify(dk));
+    // ---- FORMAÇÕES: editor aberto pela tela de cartas (3 abas, 4 fileiras x 2 faixas; toca na peça e depois na casa) ----
+    await pg.ev(() => { el("t-deck").querySelector('[data-acao="formacoes"]').click(); }); await espera(300);
+    const fe = await pg.ev(() => {
+      const T = el("t-forma"), g = el("formaGrade"), cx = T.querySelector(".caixa").getBoundingClientRect(), pecas = [...g.querySelectorAll(".formaPeca")], o = { tela: Telas.atual, abas: el("formaAbas").children.length, casas: g.querySelectorAll(".formaCasa").length, pecas: pecas.length };
+      o.donas = Object.keys(Progresso.formaAtiva()).filter((id) => Progresso.tem(id)).length;
+      o.cabe = cx.top >= -1 && cx.bottom <= innerHeight + 1 && cx.left >= -1 && cx.right <= innerWidth + 1;
+      o.menor = Math.round(Math.min.apply(null, [...T.querySelectorAll("button")].filter((x) => x.offsetParent !== null).map((x) => { const q = x.getBoundingClientRect(); return Math.min(q.width, q.height); })));
+      if (!pecas.length) return o;
+      const id = pecas[0].dataset.id, antes = Progresso.formaAtiva()[id].join(), alvo = antes === "2,1" ? [1, 0] : [2, 1], casa = '.formaCasa[data-f="' + alvo[0] + '"][data-x="' + alvo[1] + '"]';
+      pecas[0].click(); o.sel = !!g.querySelector('.formaPeca.sel[data-id="' + id + '"]') && g.classList.contains("escolhendo");
+      g.querySelector(casa + " .formaAqui").click();
+      o.moveu = Progresso.formaAtiva()[id].join() === alvo.join() && !!g.querySelector(casa + ' .formaPeca[data-id="' + id + '"]');
+      T.querySelector('[data-acao="formaPadrao"]').click(); o.padrao = Progresso.formaAtiva()[id].join() === MUNDO.forma.padroes[Progresso.d.forma][id].join();
+      el("formaAbas").children[2].click(); o.aba = Progresso.d.forma === 2 && el("formaAbas").children[2].classList.contains("marcado");
+      el("formaAbas").children[0].click(); o.aba = o.aba && Progresso.d.forma === 0;
+      return o;
+    });
+    confere("formações: editor abre pelas cartas, cabe na tela, tem 3 abas, 8 casas e as cartas do jogador; tocar na peça e na casa muda a fileira; dá para voltar ao padrão", fe.tela === "forma" && fe.abas === 3 && fe.casas === 8 && fe.pecas === fe.donas && fe.pecas >= 1 && fe.cabe && fe.menor >= 30 && fe.sel && fe.moveu && fe.padrao && fe.aba, JSON.stringify(fe));
+    await pg.ev(() => Telas.acao("voltar")); await espera(150);
+    confere("formações -> voltar cai nas cartas", (await telaAtual(pg)) === "deck");
     await pg.ev(() => { Telas.acao("voltar"); }); await espera(100);
     await pg.ev(() => { el("mapaFases").children[0].click(); }); await espera(1000);
     log = await pg.log();
@@ -335,6 +368,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("Humanos x Zumbis não tem Fogo total nem barras de ouro (e o botão some)", !semExtra.pronta && !semExtra.usou && !semExtra.coletou && !semExtra.botao, JSON.stringify(semExtra));
     const semCampo = await pg.ev(() => { const B = Batalha.B, e = B.esquadroes.filter((x) => x.tipo === "soldado")[0]; return { ninhos: B.ninhos.length, postos: B.postos.length, postura: Batalha.mudarPostura("atacar"), ordem: Batalha.ordenar(e, Batalha.muroFrente().x + 200), botao: el("btnPostura").offsetParent !== null, mapa: Cena.mapaEm(Visor.largura / 2, (Cena.cam.mapaY || 0) + 2) }; });
     confere("Humanos x Zumbis não tem ninhos, postos, ordens nem minimapa (o modo fica como era)", semCampo.ninhos === 0 && semCampo.postos === 0 && semCampo.postura === false && semCampo.ordem === false && !semCampo.botao && semCampo.mapa === null, JSON.stringify(semCampo));
+    confere("Humanos x Zumbis não mostra o botão de formação", await pg.ev(() => el("btnForma").offsetParent === null && Batalha.definirFormacao({}, 1) === false));
     confere("Humanos x Zumbis não usa os bônus da base (os dois lados em pé de igualdade)", (await B(pg, "[B.bonus.muro, B.bonus.apoio, B.bonus.morteiro, B.bonus.renda, B.bonus.cura].join('/')")) === "1/1/1/1/0");
     confere("o computador arma a defesa; tocar na carta da horda gasta praga, manda os zumbis e põe a carta em recarga", va.estado === "batalha" && va.esq >= 3 && vd.jogadas === 1 && vd.z >= va.z + 6 && vd.cd > 0 && vd.enviados === 6, JSON.stringify([va, vd]));
     await perder(pg);

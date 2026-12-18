@@ -408,3 +408,12 @@ body.navegando .lugar:focus, body.navegando .amostra:focus { border-color: var(-
   .formaPeca, .formaAqui { width: calc(8.4 * var(--u)); height: calc(8.4 * var(--u)); }
   #t-forma .btn.grande { min-height: calc(9 * var(--u)); font-size: calc(4.2 * var(--u)); }
 }
+
+/* ---------- acabamento: a interface responde ao mouse e as janelas entram com um pulinho ---------- */
+@media (hover: hover) {
+  .btn:not(:disabled):not(.desligado):not(:active):hover { filter: brightness(1.14); }
+  .carta:not(.cara):not(:active):hover, .sup:not(:active):hover { transform: translateY(calc(-.6 * var(--u))); filter: brightness(1.1); }
+}
+.tela.ativa > .caixa { animation: entra .16s steps(4) backwards; }
+@keyframes entra { from { transform: scale(.94); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tela.ativa > .caixa { animation: none; } }
