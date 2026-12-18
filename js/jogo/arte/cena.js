@@ -551,7 +551,7 @@ const Cena = (function() {
     fx.push(e);
   }
   // explosão: tam 0 = pequena, 1 = média, 2 = grande; (x, y) = o chão onde estourou. Depois da bola de fogo sobe uma fumaça escura.
-  const RAIO_EXP = [38, 54, 78];
+  const RAIO_EXP = [38, 54, 78], QUEDA = 0.42;   // QUEDA: segundos que o zumbi leva para cair (os 5 quadros)
   function explodir(x, y, tam, atraso) {
     const r = RAIO_EXP[tam], at = atraso || 0;
     anim(tam >= 2 ? "expg_" : tam >= 1 ? "exp_" : "exps_", x, y, 0.55 + tam * 0.08, { t: -at, brilha: true, luz: r * 1.4, vira: Math.random() < 0.5 });
@@ -637,12 +637,15 @@ const Cena = (function() {
         const r = e.r * (1 - k * 0.55); g.globalAlpha = 0.5 + k * 0.5; g.strokeStyle = "#ffe066"; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.lineDashOffset = -tempo * 30;
         g.beginPath(); g.ellipse(R(x), R(e.y), r, r * 0.3, 0, 0, 6.3); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
         px(x - 1, e.y - 3, 2, 6, "#ffe066"); px(x - 5, e.y - 1, 10, 2, "#ffe066");
-      } else if (e.k === "corpo") {   // zumbi caindo para trás e sumindo
-        const f = Q[e.nome]; if (f) sprGira(e.nome, x + k * 6, e.y - f[4] * 0.5 * (1 - k * 0.7), Math.min(1.5, k * 2.6), 1, k > 0.6 ? (1 - k) / 0.4 : 1, false);
+      } else if (e.k === "corpo") {   // zumbi caindo de costas (quadros <id>_c0..c4), fica caído um instante e some
+        const n = nq(e.id + "_c"), i = Math.min(n - 1, Math.floor(e.t / QUEDA * n));
+        if (i === n - 2 && !e.bateu) { e.bateu = true; poeira(e.x + 14, e.y, 3); }   // bateu no chão: levanta poeira
+        spr(e.id + "_c" + i, x, e.y, false, k > 0.72 ? (1 - k) / 0.28 : 1);
       } else if (e.k === "voa") {
         e.vy += 1100 * dt; e.x += e.vx * dt; e.yy += e.vy * dt;
         if (e.chao && e.yy >= 0 && e.vy > 0) {   // o corpo arremessado bate no chão: gosma e poeira
           gosma(e.x, e.y - 4, 6); poeira(e.x, e.y, 3); if (pocas.length < 40) pocas.push({ x: e.x, y: e.y + 2, t: 0 });
+          if (e.id) fx.push({ k: "corpo", id: e.id, x: e.x, y: e.y, t: QUEDA, vida: 1.5, bateu: true });   // fica caído onde aterrissou
           fx.splice(i, 1); continue;
         }
         const f = Q[e.nome]; if (f) sprGira(e.nome, x, e.y + e.yy * AY - f[4] * 0.5, e.t * (e.giro || 10), 1, k > 0.8 ? (1 - k) / 0.2 : 1, false);
@@ -753,10 +756,10 @@ const Cena = (function() {
           C.tremor = Math.max(C.tremor, e.grande ? 0.45 : 0.25); Som.tocar(e.grande ? "explosaoGrande" : "explosao"); vibrar(e.grande ? 40 : 15); break;
         }
         case "morte": {
-          const sub = e.y > 100, y = sub ? pisoSub() : faixaY(e.p || 0), n = (ZUMBI[e.id].comp === "chefe" || ZUMBI[e.id].comp === "gigante") ? 4 : 6;
+          const sub = e.y > 100, y = sub ? pisoSub() : faixaY(e.p || 0);
           if (e.lanca && !sub && !e.estourou && !e.chefe && e.tam < 1.8)   // morreu na explosão: o corpo sai voando e cai mais longe
-            fx.push({ k: "voa", nome: e.id + "_b0", x: e.x, y: y, yy: -24 * e.tam, vx: e.lanca * aleatorio(80, 230), vy: -aleatorio(340, 580), giro: (Math.random() < 0.5 ? -1 : 1) * aleatorio(5, 11), chao: true, t: 0, vida: 2.2 });
-          else if (!e.estourou && !e.voando) fx.push({ k: "corpo", nome: e.id + "_a" + (n - 1), x: e.x, y: y, t: 0, vida: 0.55 });
+            fx.push({ k: "voa", id: e.id, nome: e.id + "_b0", x: e.x, y: y, yy: -24 * e.tam, vx: e.lanca * aleatorio(80, 230), vy: -aleatorio(340, 580), giro: (Math.random() < 0.5 ? -1 : 1) * aleatorio(5, 11), chao: true, t: 0, vida: 2.2 });
+          else if (!e.estourou && !e.voando) fx.push({ k: "corpo", id: e.id, x: e.x, y: y, t: 0, vida: 1.5 });
           anim(e.tam >= 1.5 ? "gosg_" : "gos_", e.x, y - 26 * e.tam, 0.45, { vira: Math.random() < 0.5 }); gosma(e.x, y - 30 * e.tam, 5 + Math.round(e.tam * 3));
           if (!sub && pocas.length < 40) pocas.push({ x: e.x + 6, y: y + 2, t: 0 });
           if (e.chefe) { for (let k = 0; k < 6; k++) explodir(e.x + aleatorio(-70, 70), y - aleatorio(0, 120), k % 2 ? 2 : 1, k * 0.13); C.tremor = 0.8; clarao = 1; Som.tocar("vitoria"); }

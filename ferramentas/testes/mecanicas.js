@@ -152,7 +152,7 @@ module.exports = async function mecanicas(pg, confere) {
     if (!(fe > 0 && Cena.IMG.folhas[fe] && Cena.IMG.folhas[fe].width > 0)) semFx.push("folha");
     // os 35 zumbis: todos na folha dos zumbis novos, com os quadros que a cena pede (4 passos para os grandes, 6 para os outros, 2 de golpe)
     const fz = ATLAS.folhas.indexOf("img/atlas2.png"), semZumbi = [];
-    ZUMBIS.forEach((zd) => { const id = zd.id, n = zd.comp === "chefe" || zd.comp === "gigante" ? 4 : 6, nomes = ["b0", "b1"]; for (let i = 0; i < n; i++) nomes.push("a" + i);
+    ZUMBIS.forEach((zd) => { const id = zd.id, n = zd.comp === "chefe" || zd.comp === "gigante" ? 4 : 6, nomes = ["b0", "b1", "c0", "c1", "c2", "c3", "c4"]; for (let i = 0; i < n; i++) nomes.push("a" + i);
       nomes.forEach((k) => { const f = q[id + "_" + k]; if (!f || f[0] !== fz) semZumbi.push(id + "_" + k); }); if (!(ATLAS.zumbi && ATLAS.zumbi[id])) semZumbi.push(id + ":olhos"); });
     return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado, faltam: quadros.join(","), coice: coice, pontos: !!(ATLAS.soldado && ATLAS.soldado.fuzileiros && ATLAS.soldado.fuzileiros.boca), semQuadro: semQuadro.join(","), semVeic: semVeic.join(","), semApoio: semApoio.join(","), semFx: semFx.join(","), nz: ZUMBIS.length, semZumbi: semZumbi.slice(0, 8).join(","), fz: fz >= 0 && !!Cena.IMG.folhas[fz] };
   });
@@ -167,9 +167,18 @@ module.exports = async function mecanicas(pg, confere) {
     await new Promise((r) => setTimeout(r, 200));
     return Cena.efeitos.filter((e) => e.k === "q" && e.x === X && e.pre.indexOf("exp") === 0).map((e) => e.pre).join(",");
   });
+  // zumbi que morre: o corpo usa os quadros de queda (não some na hora nem gira o último passo)
+  d.queda = await pg.evaluate(async () => {
+    const B = Batalha.B; if (!B) return "sem batalha"; const X = B.muros[0].x + 233.5;
+    B.eventos.push({ t: "morte", id: "z_civil", x: X, y: 0, p: 0, tam: 1, premio: 0 });
+    await new Promise((r) => setTimeout(r, 200));
+    const c = Cena.efeitos.filter((e) => e.k === "corpo" && e.x === X)[0];
+    return c ? c.id + " " + (c.t > 0 && c.t < c.vida) + " " + !!ATLAS.q[c.id + "_c4"] : "sem corpo";
+  });
+  confere("zumbi morto cai de costas em quadros desenhados (c0..c4) e fica no chão um instante", d.queda === "z_civil true true", d.queda);
   confere("efeitos no estilo definitivo: explosão em 3 tamanhos, fumaça, gosma, chamas, poeira, clarão do cano e impacto na folha dos efeitos", d.semFx === "", d.semFx);
   confere("explosão pequena, média e grande saem conforme o raio", d.exps === "exps_,exp_,expg_", d.exps);
-  confere("os 35 zumbis no estilo definitivo (todos os quadros na folha dos zumbis, carregada)", d.nz === 35 && d.semZumbi === "" && d.fz, d.nz + " " + d.semZumbi + " " + d.fz);
+  confere("os 35 zumbis no estilo definitivo (andar, bater e cair: todos os quadros na folha dos zumbis, carregada)", d.nz === 35 && d.semZumbi === "" && d.fz, d.nz + " " + d.semZumbi + " " + d.fz);
   confere("folha nova carregada (metralhadora do muro e arame deitado)", d.tem, JSON.stringify(d));
   confere("toque na carta da metralhadora já monta no muro (sem escolher lugar)", !d.carta || (d.topo1 === d.topo0 + 1 && !d.sel), JSON.stringify(d));
   await pg.waitForTimeout(500);

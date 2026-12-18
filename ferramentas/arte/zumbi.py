@@ -5,7 +5,9 @@
 # olhos acesos, bocarra com dentes tortos, baba de gosma verde, roupa rasgada. Nada de sangue nem osso à mostra.
 # São desenhados olhando para a direita e espelhados no fim (no jogo andam para a esquerda); a luz vem do mesmo lado que a dos soldados.
 # Três corpos: humano (quase todos; muda de proporção por tipo), cão (4 patas) e rastejante (se arrasta pelos braços).
-# Quadros: a0..a5 andando (a0..a3 nos gigantes e chefes) e b0, b1 batendo. Âncora = o chão no meio dos pés.
+# Quadros: a0..a5 andando (a0..a3 nos gigantes e chefes), b0, b1 batendo e c0..c4 caindo (leva o tiro, dobra o joelho, cai de costas,
+# bate no chão, fica caído com os olhos apagados). Âncora = o chão no meio dos pés.
+# Folha de conferência da queda: CAI=1 python3 zumbi.py saida.png id [id...]
 # Uso: python3 zumbi.py saida.png id [id...]  -> folha de conferência
 # =========================
 import math, re, os, hashlib
@@ -270,8 +272,15 @@ def humano(Z, pose='anda', f=0.0):
         fi %= 1.0; lg = B['passo']
         if fi < 0.5: s = fi / 0.5; return (CX + lg * (1 - 2 * s), CHAO), rad(max(0, s - .75) * 70)
         s = (fi - .5) / .5; e = s * s * (3 - 2 * s); return (CX + lg * (-1 + 2 * e), CHAO - math.sin(math.pi * s) * B['alt']), rad(28 * (1 - s))
+    cai = pose == 'cai'; sx = 0.0
+    if cai: t = 0.0
+    def kf(v): x = min(.9999, max(0.0, f)) * 4; i = int(x); return v[i] + (v[i + 1] - v[i]) * (x - i)   # 5 chaves ao longo da queda
     bate = None; boca = 2 if c == 'gritador' else 1; bal = math.sin(t + .8)
-    if pose == 'bate':
+    if cai:                                                                                   # leva o tiro, dobra o joelho, cai de costas e fica no chão
+        boca = 2; sx = kf([0, 0, 3.0, 9.0, 11.0])
+        pes = {'p': ((CX - 6.0 + sx, CHAO - kf([0, 0, 1.5, 4.0, 1.5])), rad(kf([6, 0, -20, -50, -62]))), 'l': ((CX + 8.5 + sx, CHAO - kf([0, 0, 3.0, 7.0, 2.5])), rad(kf([0, -5, -25, -55, -70])))}
+        quad = (CX - 1.0 + kf([1.0, -2.5, -6.0, -8.5, -9.0]), CHAO - max(alt * kf([1.0, .9, .6, .22, .1]), 6.4 * gt + 2.0)); inc = kf([B['inc'] - 26, -34, -64, -86, -90])
+    elif pose == 'bate':
         bate = int(f * 2) % 2; boca = 2 if bate else 1
         pes = {'p': ((CX - 6.0, CHAO), rad(6)), 'l': ((CX + 8.5, CHAO), 0.0)}
         quad = (CX + (3.0 if bate else -1.5), CHAO - alt + (1.0 if bate else -.5)); inc = B['inc'] + (13 if bate else -9)
@@ -282,6 +291,8 @@ def humano(Z, pose='anda', f=0.0):
     def T(u, v=0.0): return (quad[0] + eixo[0] * u + frente[0] * v, quad[1] + eixo[1] * u + frente[1] * v)
     om_p = T(TR - 1.5, -0.8 * gt * om); om_l = T(TR - 1.0, 1.6 * gt)
     k = B['cab']; cab = soma(T(TR + 6.8 * k + 1.0), (4.6 * k, 0.8 + math.sin(t + 2) * .7)); cab_i = rad(8 + 5 * math.sin(t + 1) + (10 if bate == 1 else -6 if bate == 0 else 0))
+    if cai:                                                                                   # a cabeça gira junto com o tronco e não afunda no chão
+        dg = inc - rad(B['inc']); cab = soma(T(TR + 6.8 * k + 1.0), gira((4.6 * k, 0.8), dg * .9)); cab = (cab[0], min(cab[1], CHAO - 7.4 * k)); cab_i = rad(8) + dg * .85 - rad(kf([14, 6, 0, 0, 0]))
     br = B['bracos']; alc = BRACO + ANTE - 1.0; pp = pl = 'baixo'; fer = FERR.get(ex); esc_t = ex if ex in ('porta', 'escudo') else None
     if pose == 'bate':
         if br == 'solto': mao_p = soma(om_p, gira((alc, 0), rad(-100 if bate == 0 else 38))); mao_l = soma(om_l, gira((alc, 0), rad(-80 if bate == 0 else 28))); pp = pl = 'cima' if bate == 0 else 'baixo'
@@ -292,10 +303,15 @@ def humano(Z, pose='anda', f=0.0):
     else: mao_p = soma(om_p, (17.0, 7.0 + bal * 2.6)); mao_l = soma(om_l, (17.0, 1.0 - bal * 2.4)); fa = rad(-74 + 5 * bal)
     if esc_t: mao_p = soma(om_p, (13.5, 6.0) if bate is None else ((9.0, 5.0) if bate == 0 else (19.0, 4.0))); pp = 'baixo'
     if ex == 'cajado': mao_l = soma(om_l, (13.0, 2.0 if bate != 0 else -6.0))
+    if cai:                                                                                   # os braços sobem com o susto e caem: um para trás da cabeça, o outro ao lado do corpo
+        a1 = rad(kf([-70, -110, -150, -185, -200])); a2 = rad(kf([-50, -85, -100, -30, 22]))
+        if esc_t or fer: a1, a2 = a2, a1                                                      # quem carrega escudo ou ferramenta cai com ela por cima do corpo
+        mao_p = soma(om_p, gira((alc, 0), a1)); mao_l = soma(om_l, gira((alc * .92, 0), a2)); pp = pl = 'cima'; fa = a1 - rad(25)
+        mao_p = (mao_p[0], min(mao_p[1], CHAO - 2.5)); mao_l = (mao_l[0], min(mao_l[1], CHAO - 2.5))
     manga = 1.0 if zid in LONGA else (-1.0 if zid in NUA else .4)
     sap = True if zid in CALCADO else (False if zid in DESCALCO else None); curta = 0.0 if zid in CURTA else None
     # ----- do fundo para a frente -----
-    if ex == 'cajado': ferramenta(q, 'cajado', mao_l, rad(-86), 1.0, chao=CHAO)
+    if ex == 'cajado': ferramenta(q, 'cajado', mao_l, rad(kf([-86, -70, -45, -15, -4]) if cai else -86), 1.0, chao=CHAO)
     zbraco(q, om_l, mao_l, Z, 'l', pl, manga)
     zperna(q, T(0.6, 1.6 * gt), pes['l'][0], pes['l'][1], Z, 'l', sap, curta if curta is None else 0.02)
     if zid in SAIA: zperna(q, T(0.4, -0.8 * gt), pes['p'][0], pes['p'][1], Z, 'p', sap, curta)
@@ -306,7 +322,7 @@ def humano(Z, pose='anda', f=0.0):
         q.mancha(q.mlinha(T(TR + 5.0, -11.5 * gt), T(TR + 9.0, -13.0 * gt), .5), COURO, 2, 'pavio')
         fp = T(TR + 9.6 + (int(f * 6) % 2), -13.4 * gt); q.elipse(fp, 1.8, 1.8, [(255, 150, 40), (255, 210, 80), (255, 244, 170), (255, 255, 255)], 'faisca', emis=True)
     if zid in SAIA:                                                                           # vestido/manto até o chão
-        q.poligono([T(3.0, -5.4 * gt), T(3.0, 6.0 * gt), (CX + 15.0 + bal, CHAO - 1.0), (CX + 6.0, CHAO - 2.4), (CX - 3.0, CHAO - .6), (CX - 12.0 - bal, CHAO - 2.0)], R, 'saia', tom=1)
+        q.poligono([T(3.0, -5.4 * gt), T(3.0, 6.0 * gt), (CX + 15.0 + bal + sx, CHAO - 1.0), (CX + 6.0 + sx * .6, CHAO - 2.4), (CX - 3.0, CHAO - .6), (CX - 12.0 - bal, CHAO - 2.0)], R, 'saia', tom=1)
         S = q.do('saia'); q.pinta(S & (q.X < CX - 6.0), R[0]); q.pinta(S & q.mlinha(T(2.0, 3.0), (CX + 9.0, CHAO - 2.0), .8), R[2]); q.pinta(S & q.mlinha(T(2.0, -1.0), (CX - 1.0, CHAO - 2.0), .6), R[0])
     nu = zid in ('z_lutador', 'b_colosso', 'z_pedra') or c in ('bruto', 'gigante') and zid != 'z_lenhador'
     cor_t = P if nu else R
@@ -376,7 +392,9 @@ def humano(Z, pose='anda', f=0.0):
         cot = lerp(om_p, mao_p, .78); q.elipse(cot, 4.6 * B['gb'] * .62, 4.2 * B['gb'] * .62, ACO, 'algema')
         for i in range(5): a = (cot[0] - 1.0 + math.sin(t + i * .5) * i * .5, cot[1] + 4.0 + i * 2.6); q.mancha(q.melipse(a, 1.3, 1.6) & ~q.melipse(a, .5, .7), ACO, 1 + (i % 2), 'corrente2')
     if esc_t:
-        ce = soma(mao_p, (4.0, -2.0)); escudo(q, esc_t, ce, rad(4 if bate != 1 else 12), 1.0)
+        ce = soma(mao_p, (4.0, -2.0)); ei = rad(4 if bate != 1 else 12)
+        if cai: ce = (mao_p[0] + 2.0, min(mao_p[1] - 2.0, CHAO - 6.0)); ei = rad(kf([4, -8, -30, -62, -78]))
+        escudo(q, esc_t, ce, ei, 1.0)
         for dy in (-2.6, 0.0, 2.6): q.mancha(q.melipse((ce[0] - 4.6, ce[1] + 2.0 + dy), 1.2, 1.0), P, 2, 'dedos')
     return q, (CX, CHAO), esc
 
@@ -385,22 +403,28 @@ def cao(Z, pose='anda', f=0.0):
     esc = Z['esc'] * 1.1; Wc, Hc, cx, chao = 128, 74, 58, 66
     q = Quadro(int(round(Wc * esc)), int(round(Hc * esc)), esc); t = f * 2 * math.pi
     P = Z['P']; D = tons(Z['roupa']); lobo = Z['id'] == 'z_lobo'; Pv = tons('#8fcf6a', .18); fundo = mist(P[0], ESCURO, .55)
+    cai = pose == 'cai'
+    if cai: t = 0.0
+    def kf(v): x = min(.9999, max(0.0, f)) * 4; i = int(x); return v[i] + (v[i + 1] - v[i]) * (x - i)   # 5 chaves ao longo da queda
     bate = int(f * 2) % 2 if pose == 'bate' else None
-    bob = math.sin(2 * t) * 1.4 if bate is None else 0.0; av = 5.0 if bate == 1 else -2.5 if bate == 0 else 0.0
-    anca = (cx - 13.0 + av * .4, chao - 23.5 + bob * .6); peito = (cx + 11.0 + av, chao - 24.5 - bob * .6 + (2.5 if bate == 1 else 0.0))
+    bob = math.sin(2 * t) * 1.4 if bate is None and not cai else 0.0; av = 5.0 if bate == 1 else -2.5 if bate == 0 else (kf([-4.0, -3.0, -1.0, 0, 0]) if cai else 0.0)
+    sp = kf([0, .25, .65, 1.0, 1.0]) if cai else 0.0                                          # caindo: o corpo desce até deitar e as patas escorregam para fora
+    anca = (cx - 13.0 + av * .4, chao - 23.5 + bob * .6 + (kf([-1.0, 5.0, 11.0, 15.5, 16.0]) if cai else 0.0))
+    peito = (cx + 11.0 + av, chao - 24.5 - bob * .6 + (2.5 if bate == 1 else 0.0) + (kf([-3.0, 3.0, 10.0, 15.5, 16.5]) if cai else 0.0))
     def pata(fi, x0):
-        if bate is not None: return (x0, chao), 0.0
+        if bate is not None or cai: return (x0, chao), 0.0
         fi %= 1.0; lg = 10.0
         if fi < 0.5: s = fi / 0.5; return (x0 + lg * (1 - 2 * s), chao), 0.0
         s = (fi - .5) / .5; e = s * s * (3 - 2 * s); return (x0 + lg * (-1 + 2 * e), chao - math.sin(math.pi * s) * 7.5), rad(34 * (1 - s))
     def perna(raiz, fi, x0, g, R1, tras):
-        pe, ang = pata(fi, x0); j, pe2 = dobra(raiz, (pe[0], pe[1] - 2.0), 12.0, 12.6, 'tras' if tras else 'frente')
+        pe, ang = pata(fi, x0 + (-8.0 if tras else 9.0) * sp); j, pe2 = dobra(raiz, (pe[0], pe[1] - 2.0), 12.0, 12.6, 'tras' if tras else 'frente')
         q.capsula(raiz, j, 3.8 if tras else 3.1, 2.3, R1, g); q.capsula(j, pe2, 2.1, 1.6, R1, g)
         q.capsula(soma(pe2, gira((-1.0, 1.2), ang)), soma(pe2, gira((4.4, 1.5), ang)), 1.8, 1.4, R1, g)
     perna((anca[0] + 1.0, anca[1] + 1.0), f + .55, anca[0] - 2.0, 'pata1', longe(P), True)
     perna((peito[0] + 1.0, peito[1] + 2.0), f + .05, peito[0] + 2.0, 'pata2', longe(P), False)
-    q.capsula((anca[0] - 5.0, anca[1] - 2.0), (anca[0] - 16.0, anca[1] - 8.0 + math.sin(t) * 3.0), 3.0 if lobo else 2.0, 1.7 if lobo else .9, D if lobo else P, 'rabo')
+    q.capsula((anca[0] - 5.0, anca[1] - 2.0), (anca[0] - 16.0, min(anca[1] - 8.0 + math.sin(t) * 3.0 + (kf([0, 4.0, 9.0, 12.0, 13.0]) if cai else 0.0), chao - 2.0)), 3.0 if lobo else 2.0, 1.7 if lobo else .9, D if lobo else P, 'rabo')
     hc = (peito[0] + 12.5 + av * .5, peito[1] - 9.0 + (5.5 if bate == 1 else 0.0) + bob * .5)
+    if cai: hc = (hc[0], min(hc[1] + kf([-2.0, 1.0, 5.0, 8.5, 9.5]), chao - 6.2))        # a cabeça desce até encostar no chão
     q.poligono([(hc[0] - 1.6, hc[1] - 3.6), (hc[0] - 1.0, hc[1] - 11.6), (hc[0] + 3.0, hc[1] - 4.2)], longe(P), 'orelha2', tom=1)
     q.capsula(anca, peito, 6.4, 7.7, P, 'corpo'); Cm = q.do('corpo')
     uu, vv = q.local(anca, math.atan2(peito[1] - anca[1], peito[0] - anca[0]))
@@ -415,7 +439,7 @@ def cao(Z, pose='anda', f=0.0):
         q.capsula((mc[0] - pn[0], mc[1] - pn[1]), (mc[0] + pn[0], mc[1] + pn[1]), 1.5, 1.5, tons('#d23b3b'), 'coleira'); q.mancha(q.melipse((mc[0] + pn[0] + .5, mc[1] + pn[1] + 1.6), 1.3, 1.3), LATAO, 3, 'coleira')
     perna((anca[0] - 1.0, anca[1] + 1.5), f + .5, anca[0] - 5.0, 'pata3', P, True)
     perna((peito[0] - 1.0, peito[1] + 2.5), f, peito[0] - 1.0, 'pata4', P, False)
-    ab = 1.2 if bate is None else (5.0 if bate == 0 else 0.4)
+    ab = (kf([5.0, 4.0, 3.0, 2.0, 2.0]) if cai else 1.2) if bate is None else (5.0 if bate == 0 else 0.4)
     q.mancha(q.mpoli([(hc[0] + 2.6, hc[1] + 2.6), (hc[0] + 12.6, hc[1] + 3.2), (hc[0] + 11.4, hc[1] + 4.4 + ab), (hc[0] + 3.0, hc[1] + 4.6 + ab * .5)]), [BOCA] * 4, 0, 'boca')
     q.capsula((hc[0] + 2.4, hc[1] + 4.2 + ab * .4), (hc[0] + 11.0, hc[1] + 4.8 + ab), 2.0, 1.4, longe(P, .12), 'queixo')
     q.elipse(hc, 6.3, 5.5, P, 'cabeca', brilho=True); q.capsula((hc[0] + 3.5, hc[1] + 0.4), (hc[0] + 12.2, hc[1] + 1.4), 3.4, 2.5, P, 'cabeca'); H = q.do('cabeca')
@@ -434,9 +458,12 @@ def rasteja(Z, pose='anda', f=0.0):
     esc = Z['esc']; Wc, Hc, cx, chao = 156, 72, 74, 64
     q = Quadro(int(round(Wc * esc)), int(round(Hc * esc)), esc); t = f * 2 * math.pi
     P, R, C = Z['P'], Z['R'], Z['C']; gosm = Z.get('extra') == 'gosma'
+    cai = pose == 'cai'
+    if cai: t = 0.0
+    def kf(v): x = min(.9999, max(0.0, f)) * 4; i = int(x); return v[i] + (v[i + 1] - v[i]) * (x - i)   # 5 chaves ao longo da queda
     bate = int(f * 2) % 2 if pose == 'bate' else None
     puxa = math.cos(t) if bate is None else 0.0; bob = math.sin(t) * 1.2 if bate is None else 0.0
-    quad = (cx - 14.0 - puxa * 1.5, chao - 6.5); omb = (cx + 9.0 - puxa * 2.0, chao - 14.0 - bob - (4.0 if bate == 0 else 0.0))
+    quad = (cx - 14.0 - puxa * 1.5, chao - 6.5); omb = (cx + 9.0 - puxa * 2.0, chao - 14.0 - bob - (4.0 if bate == 0 else 0.0) + (kf([-5.0, -2.0, 2.0, 5.5, 6.5]) if cai else 0.0))   # caindo: ergue no susto e desaba
     if gosm:                                                                                  # rastro de gosma no chão
         q.elipse((cx - 30.0, chao - 1.2), 30.0, 2.2, GOSMA, 'rastro'); q.pinta(q.do('rastro') & (q.Y < chao - 1.6), GOSMA[2])
     for lado, dy in (('l', -1.6), ('p', 0.6)):                                                # pernas arrastadas
@@ -455,11 +482,13 @@ def rasteja(Z, pose='anda', f=0.0):
             pm = soma(lerp(quad, omb, s), (0, dy)); r2 = r + .4 * math.sin(2 * t + i); m = q.melipse(pm, r2, r2 * .8); q.poe(m, np.full(q.X.shape, 2, np.int8), GOSMA, 'bolha', emis=True)
             q.mancha(q.mlinha(pm, (pm[0] - .5, pm[1] + 5.0 + i), .6), GOSMA, 1, 'pingo')
     cab = (omb[0] + 10.5, omb[1] - 7.6 + bob * .5 + (3.0 if bate == 1 else 0.0))
+    if cai: cab = (cab[0], min(cab[1] + kf([-1.0, 0, 2.0, 3.5, 4.0]), chao - 7.4))
     q.capsula((omb[0] + 2.0, omb[1] - 1.0), (cab[0] - 2.4, cab[1] + 3.4), 3.0, 2.8, P, 'pescoco')
-    L, u, v = zcabeca(q, cab, Z, rad(-6 + 5 * math.sin(t) + (12 if bate == 1 else 0)), 2 if bate == 1 else 1, 1.0)
+    L, u, v = zcabeca(q, cab, Z, rad(-6 + 5 * math.sin(t) + (12 if bate == 1 else 0) + (kf([-16, -6, 8, 18, 22]) if cai else 0)), 2 if bate == 1 or (cai and f < .5) else 1, 1.0)
     cabelo(q, L, u, v, Z, 1.0, t)
     if gosm: q.mancha(q.melipse(L(-2.0, -7.4), 4.0, 2.0) | q.mlinha(L(-4.0, -7.0), L(-5.0, -1.0), .7) | q.mlinha(L(1.0, -7.4), L(1.4, -4.0), .6), GOSMA, 2, 'gosma')
-    if bate is None: mao_p = (omb[0] + 14.0 + puxa * 8.0, chao - 3.0 - max(0.0, -math.sin(t)) * 5.0)
+    if cai: mao_p = (omb[0] + kf([8.0, 13.0, 18.0, 21.0, 22.0]), min(omb[1] + kf([-17.0, -11.0, -1.0, 6.0, 7.0]), chao - 2.5))
+    elif bate is None: mao_p = (omb[0] + 14.0 + puxa * 8.0, chao - 3.0 - max(0.0, -math.sin(t)) * 5.0)
     else: mao_p = soma(omb, (8.0, -17.0) if bate == 0 else (20.0, 5.0))
     zbraco(q, (omb[0] - 1.0, omb[1] - .5), mao_p, Z, 'p', 'cima', .4)
     return q, (cx, chao), esc
@@ -470,6 +499,10 @@ def desenhar(Z, pose, f):
     boneco.LUZ = (0.52, -0.85)   # montado olhando para a direita com a luz do outro lado: depois de espelhar, ela bate do mesmo lado que nos soldados
     try:
         c = Z['comp']; q, (cx, chao), esc = (cao if c == 'cao' else rasteja if c == 'rastejante' else humano)(Z, pose, f)
+        if pose == 'cai':
+            m = q.a & (q.Y > chao + 1.0); q.a[m] = False; q.emis[m] = False                   # nada afunda no chão
+            if f >= .45:                                                                      # os olhos apagam
+                for cor in OLHO: ol = q.emis & (q.cor == np.array(cor, np.uint8)).all(-1); q.cor[ol] = mist(OLHO[0], (24, 20, 44), .4 if f < .7 else .68); q.emis[ol] = False
     finally: boneco.LUZ = (-0.52, -0.85)
     q.espelha(); anc = (q.W - cx * esc, chao * esc)
     ys, xs = np.nonzero(q.emis & (q.cor == np.array(OLHO[1], np.uint8)).all(-1))             # onde ficaram os olhos (o jogo acende uma luz ali no escuro)
@@ -477,14 +510,14 @@ def desenhar(Z, pose, f):
     return q.acabar(contorno=CONTORNO, forca_e=0, forca_d=0, contato=.5), anc, olho
 def quadros(Z):
     n = Z['B']['n'] if Z['comp'] not in ('cao', 'rastejante') else 6
-    return [('a%d' % i, 'anda', i / float(n)) for i in range(n)] + [('b0', 'bate', 0.0), ('b1', 'bate', 0.5)]
+    return [('a%d' % i, 'anda', i / float(n)) for i in range(n)] + [('b0', 'bate', 0.0), ('b1', 'bate', 0.5)] + [('c%d' % i, 'cai', i / 4.0) for i in range(5)]
 def todos(): return [preparar(d) for d in ler_zumbis()]
 
 if __name__ == '__main__':
     import sys
     ids = sys.argv[2:]; Zs = [z for z in todos() if not ids or z['id'] in ids]; k = int(os.environ.get('K', 2)); linhas = []
     for Z in Zs:
-        fr = [desenhar(Z, p, f)[:2] for (_, p, f) in (('a', 'anda', 0.0), ('a', 'anda', 1 / 3.0), ('b', 'bate', 0.0), ('b', 'bate', 0.5))]
+        fr = [desenhar(Z, p, f)[:2] for (_, p, f) in ((('c', 'cai', i / 4.0) for i in range(5)) if os.environ.get('CAI') else (('a', 'anda', 0.0), ('a', 'anda', 1 / 3.0), ('b', 'bate', 0.0), ('b', 'bate', 0.5)))]
         linhas.append([(im.crop(im.getbbox()), a) for im, a in fr])
     cols = int(os.environ.get('COLS', 2)); cel = [(sum(im.width for im, _ in fr) + 8, max(im.height for im, _ in fr)) for fr in linhas]
     lw = max(c[0] for c in cel); nl = (len(linhas) + cols - 1) // cols; alts = [max(c[1] for c in cel[i * cols:(i + 1) * cols]) for i in range(nl)]

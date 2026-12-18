@@ -130,7 +130,9 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   `python3 ferramentas/arte/atlas_novo.py` (~40 s) gera `img/atlas1.png` (tropas, veículos, defesas), `img/atlas2.png` (zumbis), `img/atlas3.png` (efeitos) e
   `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS (os de mesmo nome substituem os antigos) sem refazer a folha antiga.
   - Soldados: quadros `n_<carta>_...`, pontos em `ATLAS.soldado`, desenho em `soldadoNovo` (`cena.js`). Carta nova: classe em `soldado.py` + `SOLDADOS`.
-  - Zumbis: mesmos nomes de antes (`<id>_a0..`, `<id>_b0/b1`); `ATLAS.zumbi[id]` = [altura, x e y dos olhos]. Folha de conferência:
+  - Zumbis: `<id>_a0..` (andar), `<id>_b0/b1` (bater) e `<id>_c0..c4` (cair de costas quando morre: pose `cai` em `zumbi.py`; a cena mostra
+    no efeito `corpo`, que dura `QUEDA` s caindo e depois fica no chão e some); `ATLAS.zumbi[id]` = [altura, x e y dos olhos]. Folha de conferência
+    (`CAI=1` na frente mostra a queda):
     `K=2 COLS=3 python3 ferramentas/arte/zumbi.py saida.png z_civil ...`.
   - Veículos em camadas: `nv_<id>_r0..r3` (rodas/lagartas girando), `_c` (corpo), `_a` (arma, recua no tiro); `ATLAS.veiculo[id]` tem a boca
     do cano, o coice e o tamanho; desenho em `veiculoNovo`/`torretaChao` (`cena.js`). Se mudar a boca do tanque ou do lança-mísseis no desenho,
@@ -143,7 +145,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     quadros sozinha, pode andar, atrasar e ficar por cima do escuro), `explodir(x, chão, tam)` escolhe o desenho pelo tamanho (o evento
     `explosao` usa o raio: < 62 pequena, < 95 média, senão grande — nunca estica o desenho) e `fogoBoca` desenha o clarão pelo coice da arma.
     Série nova: desenhar em `efeitos.py`, pôr em `tudo()` e chamar `anim`. Conferir: `python3 ferramentas/arte/efeitos.py saida.png`.
-  - Ainda no desenho antigo (folha `img/atlas0.png`): muro, prédios da base e o cenário. Zumbi morrendo ainda é o último passo girando para trás.
+  - Ainda no desenho antigo (folha `img/atlas0.png`): muro, prédios da base e o cenário.
   - `atlas_novo.py` termina enxugando a folha antiga (`enxuga()`): tira os quadros que as folhas novas substituíram e reempacota
     (645 KB -> 98 KB). `atlas.py` traz os antigos de volta; por isso rode SEMPRE `atlas_novo.py` depois dele.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
