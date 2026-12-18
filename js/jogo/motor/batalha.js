@@ -12,11 +12,13 @@ const Batalha = (function() {
   let B = null;
 
   function ev(e) { if (B) B.eventos.push(e); }
+  function premio(z) { return z.d.premio * MUNDO.premioZumbi * (B.versus ? VERSUS.premio : 1); }   // minério por zumbi derrubado
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   // ---------- começo ----------
-  function iniciar(nFase, deck, suportes, niveis) {
-    const f = FASES[nFase - 1];
+  function iniciar(nFase, deck, suportes, niveis, versus) {
+    // versus: não é fase da campanha: sem ondas marcadas; quem manda os zumbis é o comandante da horda (jogarHorda)
+    const f = versus ? { forca: VERSUS.forca, muro: VERSUS.muro, moedas: 0, ondas: [], clima: VERSUS.clima } : FASES[nFase - 1];
     B = { fase: f, n: nFase, estado: "preparando", t: 0, tBatalha: 0, recursos: MUNDO.recursoInicial, eventos: [],
       muros: MUNDO.muros.map(function(x, i) { const v = Math.round(MUNDO.vidaMuro[i] * f.muro); return { x: x, vida: v, max: v, vivo: true, i: i }; }),
       camada: 0, fabricas: MUNDO.fabricasX.map(function(x, i) { return { x: x, y: FAB_Y, viva: i === 0, vida: 750, max: 750, i: i, anima: 0 }; }),
@@ -32,6 +34,7 @@ const Batalha = (function() {
     });
     B.fila.sort(function(a, b) { return a.t - b.t; });
     B.total = B.fila.length;
+    if (versus) B.versus = { praga: VERSUS.pragaInicial, tempo: VERSUS.tempo, cartas: HORDA.map(function(c) { return { id: c.id, cd: 0 }; }), enviados: 0, jogadas: 0 };
     return B;
   }
   function comecar() {
@@ -154,6 +157,27 @@ const Batalha = (function() {
     return true;
   }
 
+  // ---------- comandante da horda (modo versus) ----------
+  // devolve true, ou o motivo: "estado", "trancada" (ainda não liberou), "recarga", "praga"
+  function hordaPronta(id) {
+    if (!B || !B.versus || B.estado !== "batalha") return "estado";
+    const c = HORDA_ID[id], k = B.versus.cartas.filter(function(x) { return x.id === id; })[0]; if (!c || !k) return "estado";
+    if ((c.libera || 0) > B.tBatalha) return "trancada";
+    if (k.cd > 0) return "recarga";
+    if (B.versus.praga < c.custo) return "praga";
+    return true;
+  }
+  function jogarHorda(id) {
+    const ok = hordaPronta(id); if (ok !== true) return ok;
+    const c = HORDA_ID[id], k = B.versus.cartas.filter(function(x) { return x.id === id; })[0];
+    B.versus.praga -= c.custo; k.cd = c.recarga; B.versus.jogadas++;
+    for (let i = 0; i < c.n; i++) B.fila.push({ t: B.tBatalha + 0.15 + i * 0.4 + rnd(0, 0.15), id: c.zumbi, onda: 0 });
+    B.fila.sort(function(a, b) { return a.t - b.t; });
+    B.total += c.n; B.versus.enviados += c.n;
+    ev({ t: "horda", id: id, n: c.n });
+    return true;
+  }
+
   // ---------- zumbis ----------
   function criarZumbi(id, x, y, voo) {
     const d = ZUMBI[id], chefe = d.comp === "chefe", forca = B.fase.forca * (chefe ? 0.7 : 1) * (MUNDO.vidaZumbi || 1);   // chefe já é forte: cresce menos
@@ -177,8 +201,8 @@ const Batalha = (function() {
     // SEQUÊNCIA: abates seguidos (menos de MUNDO.combo.tempo s entre um e outro) contam; a cada marco vem um bônus de minério
     B.combo = B.tBatalha - B.comboT < MUNDO.combo.tempo ? B.combo + 1 : 1; B.comboT = B.tBatalha;
     if (MUNDO.combo.marcos.indexOf(B.combo) >= 0) { const bonus = B.combo * MUNDO.combo.bonus; B.recursos += bonus; ev({ t: "combo", n: B.combo, bonus: bonus }); }
-    B.recursos += z.d.premio * MUNDO.premioZumbi;
-    ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe, lanca: z.lanca || 0, premio: Math.round(z.d.premio * MUNDO.premioZumbi) });
+    B.recursos += premio(z);
+    ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe, lanca: z.lanca || 0, premio: Math.round(premio(z)) });
     if (z.chefe) B.lento = 1.1;   // câmera lenta (quem usa é o Jogo; o simulador ignora)
     if (z.d.comp === "explosivo") explodir(z.x, z.y, z.d.raio, 60, "zumbis");   // o inchado estoura e machuca os vizinhos
     if (z.chefe) fala(null, "fala_vitoria_chefe");
@@ -228,10 +252,10 @@ const Batalha = (function() {
   }
   function muroCaiu(m) {
     m.vivo = false; m.vida = 0;
-    const vivas = B.fabricas.filter(function(f) { return f.viva; }).length, bonus = MUNDO.bonusCamada + MUNDO.bonusFabricaCamada * vivas;
+    const vivas = B.fabricas.filter(function(f) { return f.viva; }).length, bonus = (B.versus ? VERSUS.bonusCamada : MUNDO.bonusCamada) + MUNDO.bonusFabricaCamada * vivas;
     ev({ t: "muroCaiu", x: m.x, bonus: bonus, camada: B.camada });
     if (B.camada >= 2) { B.estado = "derrota"; ev({ t: "derrota" }); return; }
-    B.camada++; B.recursos += bonus;
+    B.camada++; B.recursos += bonus; if (B.versus) B.versus.praga += VERSUS.bonusMuro;
     B.suportes.forEach(function(s) { s.usadoCamada = false; });
     // quem ficou na frente do novo muro recua para trás dele
     const frente = muroFrente().x;
@@ -313,7 +337,7 @@ const Batalha = (function() {
     z.x -= vel * dt;
   }
   function explodirPerto(z) {   // explosivo chegou: estoura no muro/soldado e machuca quem estiver em volta
-    z.vivo = false; B.mortos++; B.recursos += z.d.premio * MUNDO.premioZumbi;
+    z.vivo = false; B.mortos++; B.recursos += premio(z);
     ev({ t: "explosao", x: z.x, y: 0, raio: z.d.raio, grande: true });
     B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { if (m.vivo && Math.abs(e.x + m.dx - z.x) < z.d.raio) machucar({ esq: e, m: m }, z.d.dano * 0.4); }); });
     ev({ t: "morte", x: z.x, y: 0, p: z.p, id: z.id, tam: z.d.tam, estourou: true });
@@ -462,15 +486,22 @@ const Batalha = (function() {
     B.suportes.forEach(function(s) { if (s.cd > 0) s.cd -= dt; });
     // zumbis novos (sem campo vazio: se todo mundo morreu e a próxima onda demora, ela vem antes)
     const vivos = B.zumbis.some(function(z) { return z.vivo; });
-    if (!vivos && B.fila.length && B.fila[0].t - B.tBatalha > 4) { const adianta = B.fila[0].t - B.tBatalha - 4; B.fila.forEach(function(f) { f.t -= adianta; }); }
+    if (B.versus) {   // a praga junta sozinha e cada vez mais rápido; o relógio corre a favor dos humanos
+      const V = B.versus; V.praga += (VERSUS.renda + VERSUS.rendaCresce * B.tBatalha) * dt; V.tempo -= dt;
+      B.fase.forca = VERSUS.forca + VERSUS.forcaCresce * B.tBatalha;   // os zumbis que entram ficam mais fortes com o tempo
+      V.cartas.forEach(function(k) { if (k.cd > 0) k.cd -= dt; });
+      B.onda = Math.min(3, Math.floor(B.tBatalha / 50));
+    }
+    if (!B.versus && !vivos && B.fila.length && B.fila[0].t - B.tBatalha > 4) { const adianta = B.fila[0].t - B.tBatalha - 4; B.fila.forEach(function(f) { f.t -= adianta; }); }
     if (B.morteiro.cd > 0) B.morteiro.cd -= dt;
     while (B.fila.length && B.fila[0].t <= B.tBatalha) { const f = B.fila.shift();
-      if (f.onda > B.onda) { B.onda = f.onda; ev({ t: "onda", n: f.onda + 1, total: B.fase.ondas.length, chefe: B.fase.ondas[f.onda].grupos.some(function(g) { return /^b_/.test(g[0]); }) }); }
+      if (!B.versus && f.onda > B.onda) { B.onda = f.onda; ev({ t: "onda", n: f.onda + 1, total: B.fase.ondas.length, chefe: B.fase.ondas[f.onda].grupos.some(function(g) { return /^b_/.test(g[0]); }) }); }
       criarZumbi(f.id, Math.min(MUNDO.comprimento, entradaX()) + rnd(0, 90), 0); }
     B.zumbis.forEach(function(z) { if (z.vivo) passoZumbi(z, dt); });
     B.zumbis = B.zumbis.filter(function(z) { return z.vivo; });
     passoVoos(dt); passoAereos(dt);
-    if (B.estado === "batalha" && !B.fila.length && !B.zumbis.length) {
+    if (B.estado === "batalha" && (B.versus ? B.versus.tempo <= 0 : !B.fila.length && !B.zumbis.length)) {
+      if (B.versus) B.versus.tempo = 0;
       B.estado = "vitoria"; ev({ t: "vitoria" }); B.lento = Math.max(B.lento || 0, 0.7);
       B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { m.comemora = 3; }); }); fala(null, "fala_vitoria");
     }
@@ -480,6 +511,6 @@ const Batalha = (function() {
   return { iniciar: iniciar, comecar: comecar, passo: passo, jogarCarta: jogarCarta, mover: mover, usarSuporte: usarSuporte,
     construirFabrica: construirFabrica, custoFabrica: custoFabrica, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
     vagasAtras: vagasAtras, vagasFrente: vagasFrente, ocupada: ocupada, vagaLivre: vagaLivre, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
-    atirarMorteiro: atirarMorteiro, morteiroPronto: morteiroPronto, MORT_X: MORT_X,
+    atirarMorteiro: atirarMorteiro, morteiroPronto: morteiroPronto, MORT_X: MORT_X, jogarHorda: jogarHorda, hordaPronta: hordaPronta,
     get B() { return B; }, FAB_Y: FAB_Y, ESC_Y: ESC_Y };
 })();
