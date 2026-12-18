@@ -11,6 +11,7 @@
 #   nv_<veículo>_r0..r3 · _c · _a   veículo em camadas: rodas/lagartas (4 fases de giro), corpo e arma (âncora = o chão no meio do veículo)
 #   v_<veículo>_0     o veículo inteiro (desenho da carta)
 #   nd_torreta_b · nd_torreta_a0..a3   torreta do chão: base (tripé e sacos) e a arma em 4 calores · d_torreta_0 (carta) · d_minas (mina)
+#   heli_0/1 · bombardeiro · missil · foguete · obus · bomba · granada · caixa · caixa_p   apoios e projéteis (mesmos nomes de antes)
 #   <zumbi>_a0.., _b0, _b1   os 35 zumbis (folha img/atlas2.png); substituem os quadros antigos de mesmo nome
 #   n_<carta>_<q>     soldado no estilo definitivo (âncora = o chão entre os pés). Quadros:
 #                     m0 m1 (mira, respirando) · mp (piscando) · mb1 mb2 (boca falando) · t0..t3 (tiro: coice e volta)
@@ -22,11 +23,12 @@ import defesas_novas as D
 import soldado as S
 import zumbi as Zm
 import veiculo as Vc
+import apoio as Ap
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ANGS = [4, 11, 19, 27, 36, 46, 58]       # graus para baixo (a arma fica no alto do muro e mira nos zumbis lá embaixo)
 CALOR = [0.0, 0.4, 0.72, 1.0]
-Q = {}; QZ = {}; ZALT = {}; BOCA = []; SOLD = {}; VEIC = {}
+Q = {}; QZ = {}; ZALT = {}; BOCA = []; SOLD = {}; VEIC = {}; APOIO = {}
 # carta do jogo -> (classe em soldado.py, quais animações além de mira/tiro/corrida: r = recarga, g = granada)
 SOLDADOS = {'fuzileiros': ('fuzil', 'rg'), 'atiradores': ('sniper', 'r'), 'lancachamas': ('chamas', ''), 'bazuca': ('bazuca', 'r'), 'medicos': ('medico', ''), 'granadeiros': ('granada', '')}
 
@@ -76,6 +78,15 @@ def veiculos():
     VEIC['torreta'] = dict(boca=pt(T['boca'], T), coice=2, alt=int(T['CHAO'] - T['armas'][0].getbbox()[1]))
     im, anc = Vc.mina(); poe('d_minas', im, anc)
 
+def apoios():
+    """helicóptero, bombardeiro, projéteis e caixa de suprimentos (apoio.py), com os mesmos nomes dos quadros antigos"""
+    for f in (0, 1):
+        h = Ap.helicoptero(f); poe('heli_%d' % f, Ap.acaba(h), (Ap.HL['CX'], Ap.HL['CHAO']))
+        if f == 0: APOIO['heli'] = dict(boca=[int(round(h.boca[0] - Ap.HL['CX'])), int(round(h.boca[1] - Ap.HL['CHAO']))])   # boca da metralhadora da porta
+    poe('bombardeiro', Ap.acaba(Ap.bombardeiro()), (Ap.BB['CX'], Ap.BB['CHAO']))
+    for n in ('missil', 'foguete', 'obus', 'bomba', 'granada', 'caixa', 'caixa_p'):
+        im, anc = getattr(Ap, n)(); poe(n, im, anc)
+
 def zumbis():
     """os 35 zumbis (zumbi.py) numa folha só deles; os nomes dos quadros são os mesmos de antes (<id>_a0.., <id>_b0, <id>_b1)"""
     for Z in Zm.todos():
@@ -110,6 +121,7 @@ def escreve():
     js += '  ATLAS.soldado = %s;\n' % json.dumps(SOLD, sort_keys=True)
     js += '  // veículos e torreta do chão: boca do cano a partir do chão no meio do veículo, quanto a arma recua no tiro (coice), quanto o corpo vai junto (tranco), altura e meia largura\n'
     js += '  ATLAS.veiculo = %s;\n' % json.dumps(VEIC, sort_keys=True)
+    js += '  // apoios: boca da metralhadora da porta do helicóptero (a partir do pé do desenho)\n  ATLAS.apoio = %s;\n' % json.dumps(APOIO, sort_keys=True)
     js += '  // zumbis: [altura andando, x dos olhos, y dos olhos] a partir do chão (desenho olhando para a esquerda)\n'
     js += '  ATLAS.zumbi = %s;\n})();\n' % json.dumps(ZALT, separators=(',', ':'), sort_keys=True)
     open(os.path.join(RAIZ, "js", "jogo", "arte", "atlas_novo.js"), "w").write(js)
@@ -139,4 +151,4 @@ def enxuga():
     print("folha antiga: %d -> %d quadros, %dx%d" % (len(q), len(nq), L, y + alt))
 
 if __name__ == '__main__':
-    tudo(); soldados(); veiculos(); zumbis(); escreve(); enxuga()
+    tudo(); soldados(); veiculos(); apoios(); zumbis(); escreve(); enxuga()

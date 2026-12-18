@@ -19,6 +19,7 @@ const Cena = (function() {
     jipe: [35, 66], tanque: [183, 76], misseis: [17, 100], blindado: [80, 77], torreta: [78, 37] };
   const NOVO = ATLAS.soldado || {};   // soldados já desenhados no estilo definitivo (os outros seguem com o desenho antigo)
   Object.keys(NOVO).forEach(function(id) { BOCA[id] = [NOVO[id].boca[0], -NOVO[id].boca[1]]; });
+  const ALT_HELI = 98;   // altura mínima do pé do helicóptero na tela (o desenho tem 96 px: assim a hélice não sai por cima)
   const VEIC = ATLAS.veiculo || {};   // veículos e torreta do chão no estilo definitivo (em camadas: rodas, corpo e arma)
   Object.keys(VEIC).forEach(function(id) { BOCA[id] = [VEIC[id].boca[0], -VEIC[id].boca[1]]; });
   const fx = [], falas = [], textos = [], luzes = [], pocas = [];
@@ -535,8 +536,8 @@ const Cena = (function() {
     });
     B.aereos.forEach(function(a) {
       const x = a.x - C.x; if (x < -200 || x > C.vw + 200) return;
-      if (a.tipo === "heli") { const y = Math.max(74, ceuY(a.y)) + Math.sin(tempo * 3) * 3; spr("heli_" + (Math.floor(tempo * 24) % 2), x, y, a.vx < -60); }
-      else spr("bombardeiro", x, Math.max(52, ceuY(a.y)));
+      if (a.tipo === "heli") { const y = Math.max(ALT_HELI, ceuY(a.y)) + Math.sin(tempo * 3) * 3; spr("heli_" + (Math.floor(tempo * 24) % 2), x, y, a.vx < -60); }
+      else spr("bombardeiro", x, Math.max(88, ceuY(a.y)));   // 88: o avião inteiro cabe na tela
     });
   }
 
@@ -697,7 +698,8 @@ const Cena = (function() {
           if (Math.random() < 0.3) fumaca(e.x + b[0] + 4, y - 2, true);
           Som.tocar(e.forte ? "tiroForte" : e.veiculo ? "metralha" : "tiro"); break;
         }
-        case "tiroHeli": bala(e.x + 30, Math.max(74, ceuY(e.y)) - 22, e.x2 + aleatorio(-6, 6), yRua - aleatorio(20, 50), 1); Som.tocar("metralha"); break;
+        case "tiroHeli": { const hb = ATLAS.apoio ? ATLAS.apoio.heli.boca : [30, -22], yh = Math.max(ALT_HELI, ceuY(e.y));   // sai da metralhadora da porta
+          bala(e.x + hb[0], yh + hb[1], e.x2 + aleatorio(-6, 6), yRua - aleatorio(20, 50), 1); luz(e.x - C.x + hb[0], yh + hb[1], 20, "255,190,100", 0.7); Som.tocar("metralha"); break; }
         case "recargaTanque": capsula(e.x - 6, faixaY(e.p || 0) - 58, faixaY((e.p || 0) + 5) + 1, -aleatorio(50, 90), 2); Som.tocar("culatra"); break;   // o estojo vazio pula para fora e a culatra fecha
         case "radio": radio = { t: 0, dur: 2.6, txt: t("fala_artilharia") }; fx.push({ k: "alvo", x: e.x, y: faixaY(0), r: 150, t: 0, vida: 1.9 }); Som.tocar("radio"); break;
         case "assobio": Som.tocar("assobio"); fx.push({ k: "alvo", x: e.x, y: faixaY(0), r: 60, t: 0, vida: 0.8 }); break;

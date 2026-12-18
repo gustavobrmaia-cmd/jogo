@@ -126,7 +126,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     veículos recuam. Arrastar o esquadrão para trás do muro novo salva.
 - **Arte definitiva**: `ferramentas/arte/boneco.py` (formas em pixel + sombreado em 4 tons), `soldado.py` (as 6 tropas a pé: colete, bolsos,
   boca que mexe, recarga, granada), `zumbi.py` (os 35 zumbis: lê `js/jogo/dados/zumbis.js`), `veiculo.py` (jipe, tanque, lança-mísseis,
-  blindado, torreta do chão e mina), `defesas_novas.py` (metralhadora do muro, arame). Contorno cinza-escuro, sem luz de borda.
+  blindado, torreta do chão e mina), `apoio.py` (helicóptero, bombardeiro, projéteis, caixa), `defesas_novas.py` (metralhadora do muro, arame). Contorno cinza-escuro, sem luz de borda.
   `python3 ferramentas/arte/atlas_novo.py` (~40 s) gera `img/atlas1.png` (tropas, veículos, defesas), `img/atlas2.png` (zumbis) e
   `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS (os de mesmo nome substituem os antigos) sem refazer a folha antiga.
   - Soldados: quadros `n_<carta>_...`, pontos em `ATLAS.soldado`, desenho em `soldadoNovo` (`cena.js`). Carta nova: classe em `soldado.py` + `SOLDADOS`.
@@ -135,7 +135,9 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   - Veículos em camadas: `nv_<id>_r0..r3` (rodas/lagartas girando), `_c` (corpo), `_a` (arma, recua no tiro); `ATLAS.veiculo[id]` tem a boca
     do cano, o coice e o tamanho; desenho em `veiculoNovo`/`torretaChao` (`cena.js`). Se mudar a boca do tanque ou do lança-mísseis no desenho,
     acertar `boca` em `js/jogo/dados/cartas.js` (de onde o projétil sai; altura no mundo = pixels / 0,45). Conferir: `python3 ferramentas/arte/veiculo.py saida.png`.
-  - Ainda no desenho antigo (folha `img/atlas0.png`): apoios aéreos (helicóptero, bombardeiro, míssil, obus), explosões e o cenário.
+  - Apoios (`apoio.py`): helicóptero (2 quadros de hélice), bombardeiro, míssil, foguete, obus, bomba, granada e caixa de suprimentos,
+    com os mesmos nomes de antes; `ATLAS.apoio.heli.boca` = metralhadora da porta. Conferir: `python3 ferramentas/arte/apoio.py saida.png`.
+  - Ainda no desenho antigo (folha `img/atlas0.png`): explosões, fumaça, gosma, muro, prédios da base e o cenário.
   - `atlas_novo.py` termina enxugando a folha antiga (`enxuga()`): tira os quadros que as folhas novas substituíram e reempacota
     (645 KB -> 98 KB). `atlas.py` traz os antigos de volta; por isso rode SEMPRE `atlas_novo.py` depois dele.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
