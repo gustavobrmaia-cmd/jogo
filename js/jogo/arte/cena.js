@@ -17,6 +17,8 @@ const Cena = (function() {
   // de onde sai o tiro, a partir do pé do desenho: [para a frente, para cima]
   const BOCA = { fuzileiros: [54, 57], metralhadora: [60, 57], atiradores: [69, 56], lancachamas: [56, 57], bazuca: [57, 64], medicos: [50, 57], granadeiros: [51, 56],
     jipe: [35, 66], tanque: [183, 76], misseis: [17, 100], blindado: [80, 77], torreta: [78, 37] };
+  const NOVO = ATLAS.soldado || {};   // soldados já desenhados no estilo definitivo (os outros seguem com o desenho antigo)
+  Object.keys(NOVO).forEach(function(id) { BOCA[id] = [NOVO[id].boca[0], -NOVO[id].boca[1]]; });
   const fx = [], falas = [], textos = [], luzes = [], pocas = [];
   let radio = null, DT = 0.016;   // aviso do rádio (artilharia) e o tempo do quadro (para quem anima por conta própria)
   // construções da base, na calçada do fundo (x do mundo). Os muros ficam em 640, 1010 e 1380.
@@ -390,6 +392,45 @@ const Cena = (function() {
       } });
     });
   }
+  // clarão na boca do cano (d = 1 atirando para a direita, -1 para a esquerda)
+  function fogoBoca(x, y, d) {
+    g.globalCompositeOperation = "lighter";
+    px(d > 0 ? x : x - 11, y - 1, 11, 3, "#f26a1b"); px(d > 0 ? x : x - 8, y - 1, 8, 3, "#ffad2b"); px(d > 0 ? x + 2 : x - 4, y - 5, 2, 11, "#ffad2b");
+    px(d > 0 ? x + 1 : x - 5, y - 3, 4, 7, "#ffe45c"); px(d > 0 ? x : x - 5, y - 1, 5, 3, "#fffbe0");
+    px(d > 0 ? x + 5 : x - 7, y - 4, 2, 2, "#ffad2b"); px(d > 0 ? x + 5 : x - 7, y + 3, 2, 2, "#ffad2b");
+    g.globalCompositeOperation = "source-over";
+  }
+  function falando(uid, k) { for (let i = 0; i < falas.length; i++) if (falas[i].uid === uid && falas[i].k === k && falas[i].t < 2.1) return true; return false; }
+  // soldado no estilo definitivo: o quadro sai do estado do motor (correndo, jogando granada, recarregando, atirando, falando, parado)
+  function soldadoNovo(e, m, id, a, x, y, vira, morrendo, alfa) {
+    const pre = "n_" + id + "_", P = NOVO[id], d = vira ? -1 : 1;
+    if (morrendo) {
+      if (m.atropelado) sprPe(pre + "m0", x - 2, y - 1, -1.45, alfa * 0.9, vira);   // derrubado pela horda: some no meio da poeira
+      else sprPe(pre + "m0", x - 3, y - 1 + (1 - alfa) * 3, -(1 - alfa) * 1.5, alfa, vira);
+      return;
+    }
+    if (m.tiroV > 0) m.tiroV -= DT / 0.22;
+    if (m.pisado > 0) {   // um zumbi passou por cima: cai e levanta (se aguentou)
+      sombra(x - 2, y + 1, 16); sprPe(pre + "m0", x - 2, y - 1, -1.3 * Math.sin(Math.min(1, m.pisado / 0.6) * Math.PI * 0.5 + 0.2), 1, vira);
+      if (m.vida < m.max) barra(x - 2, y - 92, 16, m.vida / m.max, "#5dffb0"); return;
+    }
+    let nome, dy = 0, atira = false;
+    if (e.andando) nome = pre + "a" + (Math.floor(tempo * 10 + m.k * 2) % 6);
+    else if (m.lanca > 0) nome = pre + "g" + Math.min(7, Math.floor((1 - m.lanca / 0.72) * 8));                      // granada: pega, arma o braço, solta, volta
+    else if (m.recarga > 0) nome = pre + "r" + Math.min(9, Math.floor((1 - m.recarga / (a.recarga || 1)) * 10));     // recarga inteira, do carregador velho à trava
+    else if (m.tiroV > 0) { nome = pre + "t" + Math.min(3, Math.floor((1 - m.tiroV) * 4)); atira = m.tiroV > 0.72; } // coice e volta
+    else if (falando(e.uid, m.k)) nome = pre + ["mb1", "mb2", "mb1", "m0"][Math.floor(tempo * 9) % 4];                // mexe a boca enquanto fala
+    else if ((tempo * 0.8 + e.uid * 1.37 + m.k * 0.61) % 3.4 < 0.12) nome = pre + "mp";                               // pisca
+    else nome = pre + "m" + (Math.floor(tempo * 1.6 + m.k * 0.6 + e.uid * 0.37) % 2);                                 // respira
+    if (m.abaixa > 0 && !e.andando) dy = 3;
+    if (m.comemora > 0) dy = -Math.abs(Math.sin(tempo * 9 + m.k * 1.3)) * 7;
+    sombra(x - 1, y + 1, 15);
+    spr(nome, x, y + dy, vira, 1);
+    if (m.dor > 0) clarear(nome, x, y + dy, vira, 0.5);
+    if (atira) { const bx = x + (P.boca[0] - 2) * d, by = y + dy + P.boca[1] - 1; fogoBoca(bx, by, d); luz(bx + 4 * d, by, 24, "255,190,100", 0.7); }
+    if (CL.a >= 0.3 && !e.andando) luz(x + (P.lanterna[0] + 6) * d, y + dy + P.lanterna[1], 9, "255,244,190", 0.45);   // no escuro, a lanterna do ombro acende
+    if (m.vida < m.max) barra(x - 2, y - 92, 16, m.vida / m.max, "#5dffb0");
+  }
   function membro(e, m, lista) {
     if (e.lugar === "topo") { torretaMuro(e, m, lista); return; }
     if (e.carta.arma.tipo === "arame") { arameDeitado(e, m, lista); return; }
@@ -420,6 +461,7 @@ const Cena = (function() {
         return;
       }
       // soldado
+      if (NOVO[id]) { soldadoNovo(e, m, id, a, x, y, vira || (e.andando && e.alvoX < e.x - 1), morrendo, alfa); return; }   // correndo para trás, vira o corpo
       let nome = "s_" + id + "_m", dy = 0;
       if (morrendo) {
         if (m.atropelado) { sprPe("s_" + id + "_m", x - 2, y - 1, -1.45, alfa * 0.9, vira); return; }   // derrubado pela horda: some no meio da poeira
@@ -654,9 +696,10 @@ const Cena = (function() {
             if (Math.random() < 0.2) fumaca(bx + 3, by - 2, true);
             Som.tocar("metralha"); break;
           }
-          const b = BOCA[e.id] || [50, 57], y = faixaY(e.p || 0) - b[1];
+          const b = BOCA[e.id] || [50, 57], y = faixaY(e.p || 0) - b[1], N = NOVO[e.id];
           bala(e.x + b[0], y, x2, y2, e.forte ? 2 : e.veiculo ? 1 : 0);
-          capsula(e.x + b[0] - 28, y - 2, faixaY(e.p || 0) + 1);   // a cápsula pula da arma, cai no chão e quica
+          if (N) { const sq = esquadrao(B, e.uid), mm = sq && sq.membros.filter(function(o) { return o.k === e.k; })[0]; if (mm) mm.tiroV = 1; }   // o boneco dá o coice
+          capsula(e.x + (N ? N.janela[0] : b[0] - 28), N ? faixaY(e.p || 0) + N.janela[1] : y - 2, faixaY(e.p || 0) + 1);   // a cápsula pula da arma, cai no chão e quica
           if (Math.random() < 0.3) fumaca(e.x + b[0] + 4, y - 2, true);
           Som.tocar(e.forte ? "tiroForte" : e.veiculo ? "metralha" : "tiro"); break;
         }
@@ -727,7 +770,7 @@ const Cena = (function() {
         case "saiDoChao": poeira(e.x, yRua, 10); pedacos(e.x, yRua, 6, ["#5a3a5a", "#4e3252", "#74506a"]); Som.tocar("golpe"); break;
         case "baixa": if (e.atropelado) { Som.tocar("baixa"); break; } fumaca(e.x, yRua - 40); if (e.veiculo) { quadros("exp_", 7, e.x, yRua - 40, 0.5, 1.5); Som.tocar("explosaoGrande"); } else Som.tocar("baixa"); break;
         case "cura": texto(e.x, yRua - 110, "+", "#5dffb0", 30, 0.8); for (let k = 0; k < 3; k++) grao(e.x + aleatorio(-10, 10), yRua - 60, 0, -aleatorio(20, 40), "#5dffb0", 0.6, 2, 0, true); break;
-        case "recarrega": { const b = BOCA[e.id]; if (b) capsula(e.x + b[0] - 22, faixaY(e.p || 0) - b[1] + 6, faixaY(e.p || 0) + 1, aleatorio(-12, 12), 1); Som.tocar("recarga"); break; }   // o carregador vazio cai
+        case "recarrega": { const b = BOCA[e.id]; if (b && !NOVO[e.id]) capsula(e.x + b[0] - 22, faixaY(e.p || 0) - b[1] + 6, faixaY(e.p || 0) + 1, aleatorio(-12, 12), 1); Som.tocar("recarga"); break; }   // o carregador vazio cai
         case "superaqueceu":
           if (e.topo) { const P = topoXY(e.x, e.faixa); for (let k = 0; k < 3; k++) fumaca(P.x + 35, P.y - 25 - k * 8, true); }
           else for (let k = 0; k < 3; k++) fumaca(e.x + 50, yRua - 60 - k * 8, true);

@@ -126,7 +126,9 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 - **Arte definitiva (em andamento)**: `ferramentas/arte/boneco.py` (esqueleto + sombreado), `soldado.py` (soldado de ~90 px com colete, bolsos,
   boca que mexe, recarga e granada), `defesas_novas.py` (metralhadora do muro, arame). `python3 ferramentas/arte/atlas_novo.py` (segundos) gera
   `img/atlas1.png` + `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS sem refazer a folha antiga. Contorno cinza-escuro, sem luz de borda.
-  Falta redesenhar nesse estilo: os 7 tipos de soldado, veículos e os 35 zumbis.
+  Os **fuzileiros** já usam o soldado novo no jogo (`soldadoNovo` em `cena.js`: quadros `n_<carta>_...`, pontos em `ATLAS.soldado`);
+  para pôr outra carta, acrescentar a classe em `soldado.py` e a carta em `SOLDADOS` (`atlas_novo.py`).
+  Falta redesenhar nesse estilo: os outros soldados (atiradores, lança-chamas, bazuca, médicos, granadeiros), veículos e os 35 zumbis.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
   `--versus` mede robô x robô no Humanos x Zumbis (meta: mesmo nível divide as vitórias); `--versus --cartas` mede cada carta da horda.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

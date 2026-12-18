@@ -128,8 +128,12 @@ module.exports = async function mecanicas(pg, confere) {
     B.recursos = 99999; const carta = [...document.querySelectorAll("#cartas .carta")].filter((c) => c.dataset.id === "metralhadora")[0];
     if (carta) Jogo.acao("carta", carta);
     const q = ATLAS.q, tem = ["t_base", "t_ico", "arame_0", "arame_2", "t_arma_0_0", "t_arma_6_3"].every((n) => !!q[n]) && !!Cena.IMG.folhas[q.t_base[0]];
-    return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado };
+    // soldado no estilo definitivo: todos os quadros existem e o tiro do motor vira coice no boneco
+    const quadros = ["m0", "m1", "mp", "mb1", "mb2", "t0", "t3", "r0", "r9", "g0", "g7", "a0", "a5"].filter((n) => !q["n_fuzileiros_" + n]);
+    const coice = B.esquadroes.some((e) => e.id === "fuzileiros" && e.membros.some((m) => m.tiroV !== undefined));
+    return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado, faltam: quadros.join(","), coice: coice, pontos: !!(ATLAS.soldado && ATLAS.soldado.fuzileiros && ATLAS.soldado.fuzileiros.boca) };
   });
+  confere("fuzileiro novo: quadros de mira, boca, tiro, recarga, granada e corrida na folha; o tiro dá coice no boneco", d.faltam === "" && d.coice && d.pontos, JSON.stringify(d));
   confere("folha nova carregada (metralhadora do muro e arame deitado)", d.tem, JSON.stringify(d));
   confere("toque na carta da metralhadora já monta no muro (sem escolher lugar)", !d.carta || (d.topo1 === d.topo0 + 1 && !d.sel), JSON.stringify(d));
   await pg.waitForTimeout(500);

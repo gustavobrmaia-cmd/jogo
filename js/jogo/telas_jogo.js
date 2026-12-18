@@ -94,7 +94,7 @@ const TelasJogo = (function() {
   // ---------- Humanos x Zumbis ----------
   function versus() {
     const rh = el("vsRetH"), rz = el("vsRetZ");
-    if (!rh.firstChild) { rh.appendChild(Jogo.icone("s_fuzileiros_m")); rz.appendChild(Jogo.icone("z_civil_a0")); }
+    if (!rh.firstChild) { rh.appendChild(Jogo.icone(ATLAS.q.n_fuzileiros_m0 ? "n_fuzileiros_m0" : "s_fuzileiros_m")); rz.appendChild(Jogo.icone("z_civil_a0")); }
     const bs = el("vsNiveis").children; for (let i = 0; i < bs.length; i++) bs[i].classList.toggle("marcado", +bs[i].dataset.n === Progresso.d.vsNivel);
   }
   function menu() {

@@ -25,7 +25,7 @@ const Jogo = (function() {
   // ---------- ícones (um quadro do atlas num <canvas>) ----------
   function quadroCarta(id) {
     const c = CARTA[id];
-    return c.tipo === "soldado" ? "s_" + id + "_m" : c.tipo === "veiculo" ? "v_" + id + "_0" : id === "torreta" ? "d_torreta_0" : id === "metralhadora" ? "t_ico" : id === "arame" ? "arame_0" : "d_" + id;
+    return c.tipo === "soldado" ? (ATLAS.q["n_" + id + "_m0"] ? "n_" + id + "_m0" : "s_" + id + "_m") : c.tipo === "veiculo" ? "v_" + id + "_0" : id === "torreta" ? "d_torreta_0" : id === "metralhadora" ? "t_ico" : id === "arame" ? "arame_0" : "d_" + id;
   }
   function quadroSuporte(id) { return { artilharia: "obus", missil: "missil", helicoptero: "heli_0", bombardeio: "bombardeiro", suprimentos: "caixa_p" }[id]; }
   // retrato = só a parte de cima do boneco (cabeça, tronco e arma), para aparecer grande na carta
