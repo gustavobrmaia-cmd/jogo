@@ -6,15 +6,17 @@
 //   "atras"  = vaga atrás do muro da frente (atira por cima do muro)
 //   "frente" = na frente do muro da frente (arame, minas, blindado que segura os zumbis)
 //   "muro"   = não ocupa vaga: age no muro da frente (reforço)
+//   "topo"   = em cima do muro da frente (2 por muro): metralhadora automática, sem ninguém; zumbi não alcança, mas cai junto com o muro
 // arma: como cada membro ataca (motor/batalha.js). nivel: +15% de vida e dano por nível (cópias das caixas).
 // Números ajustados com ferramentas/sim/fases.js.
 // =========================
 const CARTAS = [
   // ---------- soldados ----------
-  { id: "fuzileiros", tipo: "soldado", custo: 200, lugar: "atras", membros: 3, vida: 70,
-    arma: { tipo: "bala", dano: 11, cadencia: 1.1, alcance: 460, pente: 6, recarga: 1.6 } },
-  { id: "metralhadora", tipo: "soldado", custo: 350, lugar: "atras", membros: 2, vida: 80,
-    arma: { tipo: "bala", dano: 6, cadencia: 9, alcance: 420, calor: 0.06, esfria: 0.35, superaquece: 2.6 } },   // cano esquenta
+  { id: "fuzileiros", tipo: "soldado", custo: 200, lugar: "atras", membros: 3, vida: 70,                     // de vez em quando um deles joga uma granada
+    arma: { tipo: "bala", dano: 11, cadencia: 1.1, alcance: 460, pente: 6, recarga: 1.6, granada: { cada: 24, dano: 32, raio: 56, alcance: 400, empurra: 0.55 } } },
+  // metralhadora automática no alto do muro: não recarrega, mas o cano esquenta (a ponta fica em brasa) e ela para até esfriar
+  { id: "metralhadora", tipo: "defesa", custo: 350, lugar: "topo", membros: 1, vida: 1,
+    arma: { tipo: "bala", dano: 8, cadencia: 9, alcance: 520, calor: 0.06, esfria: 0.35, superaquece: 2.6 } },
   { id: "atiradores", tipo: "soldado", custo: 300, lugar: "atras", membros: 2, vida: 55,
     arma: { tipo: "bala", dano: 62, cadencia: 0.42, alcance: 950, pente: 4, recarga: 2.2, mira: "forte" } },
   { id: "lancachamas", tipo: "soldado", custo: 400, lugar: "atras", membros: 2, vida: 85,
@@ -24,7 +26,7 @@ const CARTAS = [
   { id: "medicos", tipo: "soldado", custo: 250, lugar: "atras", membros: 2, vida: 60,
     arma: { tipo: "cura", dano: 14, alcance: 300 } },                                                         // cura por segundo
   { id: "granadeiros", tipo: "soldado", custo: 380, lugar: "atras", membros: 3, vida: 65,
-    arma: { tipo: "granada", dano: 40, cadencia: 0.5, alcance: 600, raio: 60 } },
+    arma: { tipo: "granada", dano: 40, cadencia: 0.5, alcance: 600, raio: 60, empurra: 0.6 } },
   // ---------- veículos ----------
   { id: "jipe", tipo: "veiculo", custo: 500, lugar: "atras", membros: 1, vida: 450,
     arma: { tipo: "bala", dano: 8, cadencia: 7, alcance: 440, calor: 0.035, esfria: 0.4, superaquece: 2 } },
@@ -40,7 +42,7 @@ const CARTAS = [
   { id: "torreta", tipo: "defesa", custo: 400, lugar: "atras", membros: 1, vida: 380,
     arma: { tipo: "bala", dano: 10, cadencia: 4.5, alcance: 480 } },
   { id: "minas", tipo: "defesa", custo: 250, lugar: "frente", membros: 4, vida: 1,
-    arma: { tipo: "mina", dano: 140, raio: 75 } },
+    arma: { tipo: "mina", dano: 140, raio: 75, empurra: 0.8 } },                                               // quem sobra voa longe
   { id: "reforco", tipo: "defesa", custo: 300, lugar: "muro", membros: 0, vida: 0,
     arma: { tipo: "reforco", dano: 900 } }                                                                    // conserta o muro da frente
 ];
@@ -48,7 +50,7 @@ const CARTA = {}; CARTAS.forEach(function(c) { CARTA[c.id] = c; });
 
 // SUPORTES: botões com recarga (segundos). "suprimentos" só 1 vez por camada (volta quando um muro cai).
 const SUPORTES = [
-  { id: "artilharia", recarga: 24, dano: 130, raio: 95, tiros: 3 },
+  { id: "artilharia", recarga: 24, dano: 85, raio: 90, tiros: 5, atraso: 1.1 },   // pedido pelo rádio; os obuses caem do céu um a um
   { id: "missil", recarga: 38, dano: 420, raio: 125, subsolo: true },
   { id: "helicoptero", recarga: 48, dano: 9, duracao: 9 },
   { id: "bombardeio", recarga: 58, dano: 160, raio: 85, bombas: 8 },

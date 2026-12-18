@@ -113,5 +113,20 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 - **Música** (`js/jogo/musica.js`): feita na hora, sem arquivo — trilhas "menu", "batalha" e "chefe"; as camadas entram conforme a onda
   (`trilha()` no `jogo.js`). Sai pelo canal de música do `Som` (volume das opções; cala nos anúncios).
 - **Mapa**: cada fase é um quadrinho com o céu do clima dela (`TelasJogo.mapa`).
+- **Humanos x Zumbis (versus)**: `js/jogo/dados/horda.js` (cartas da horda e números em `VERSUS`), robôs dos dois lados em `js/jogo/motor/ia.js`.
+  Contra o computador ou 2 jogadores no mesmo aparelho. Falta o online (rede do Poki).
+- **Mecânicas de detalhe** (pedido do dono; testes em `ferramentas/testes/mecanicas.js`):
+  - **Metralhadora** = defesa automática **no alto do muro** (`lugar: "topo"`, 2 por muro, sem soldado): não recarrega, o cano esquenta
+    (`calor/esfria/superaquece`), a ponta fica em brasa e ela para até esfriar. Zumbi não alcança; cai junto com o muro. Um toque na carta já monta.
+  - **Soldados** têm pente e recarregam; **fuzileiros jogam granada** (`arma.granada`). Granada, mina e canhão **arremessam** os zumbis vivos (`empurra`).
+  - **Arame** deitado ao longo da rua (2 rolos): freia, arranha e vai se gastando. **Artilharia**: aviso do rádio e depois os obuses caem um a um.
+  - **Tanque**: depois do tiro o cano fumega (`m.fumaca`), o estojo sai e a culatra fecha (`recargaTanque`) antes do próximo.
+  - **Muro caiu**: os soldados de trás dele FICAM (`e.cercado`) e a horda passa por cima (`atropelar`: nuvem de poeira, sem mostrar direito);
+    veículos recuam. Arrastar o esquadrão para trás do muro novo salva.
+- **Arte definitiva (em andamento)**: `ferramentas/arte/boneco.py` (esqueleto + sombreado), `soldado.py` (soldado de ~90 px com colete, bolsos,
+  boca que mexe, recarga e granada), `defesas_novas.py` (metralhadora do muro, arame). `python3 ferramentas/arte/atlas_novo.py` (segundos) gera
+  `img/atlas1.png` + `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS sem refazer a folha antiga. Contorno cinza-escuro, sem luz de borda.
+  Falta redesenhar nesse estilo: os 7 tipos de soldado, veículos e os 35 zumbis.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
+  `--versus` mede robô x robô no Humanos x Zumbis (meta: mesmo nível divide as vitórias); `--versus --cartas` mede cada carta da horda.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

@@ -54,7 +54,7 @@ TEXTOS.ro = {
   fala_recarregando: "Reîncarc!",
   fala_quente: "Arde rău!",
   fala_medico: "Rezistă!",
-  fala_recua: "Retragerea!",
+  fala_recua: "Retragerea!", fala_firmes: "Rezistați!", fala_artilharia: "Artilerie, foc!", fala_granada: "Grenadă!",
   fala_fogo: "Foc!",
   fala_chefe: "Ce uriaș!",
   fala_vitoria: "Liber!",

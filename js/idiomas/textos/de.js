@@ -54,7 +54,7 @@ TEXTOS.de = {
   fala_recarregando: "Lade nach!",
   fala_quente: "Das glüht!",
   fala_medico: "Halt durch!",
-  fala_recua: "Rückzug!",
+  fala_recua: "Rückzug!", fala_firmes: "Stellung halten!", fala_artilharia: "Artillerie, Feuer!", fala_granada: "Granate!",
   fala_fogo: "Feuer!",
   fala_chefe: "Ist der riesig!",
   fala_vitoria: "Alles frei!",

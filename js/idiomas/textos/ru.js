@@ -54,7 +54,7 @@ TEXTOS.ru = {
   fala_recarregando: "Перезаряжаю!",
   fala_quente: "Раскалился!",
   fala_medico: "Держись!",
-  fala_recua: "Отходим!",
+  fala_recua: "Отходим!", fala_firmes: "Держаться!", fala_artilharia: "Артиллерия, огонь!", fala_granada: "Граната!",
   fala_fogo: "Огонь!",
   fala_chefe: "Какой огромный!",
   fala_vitoria: "Чисто!",

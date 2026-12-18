@@ -54,7 +54,7 @@ TEXTOS.fr = {
   fala_recarregando: "Je recharge !",
   fala_quente: "Ça chauffe !",
   fala_medico: "Tiens bon !",
-  fala_recua: "Repli !",
+  fala_recua: "Repli !", fala_firmes: "Tenez bon !", fala_artilharia: "Artillerie, feu !", fala_granada: "Grenade !",
   fala_fogo: "Feu !",
   fala_chefe: "Il est énorme !",
   fala_vitoria: "Zone dégagée !",

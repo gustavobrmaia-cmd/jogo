@@ -34,7 +34,7 @@ TEXTOS.pt = {
   c_medicos: "Médicos", c_granadeiros: "Granadeiros", c_jipe: "Jipe", c_tanque: "Tanque", c_misseis: "Lança-mísseis", c_blindado: "Blindado",
   c_arame: "Arame", c_torreta: "Torreta", c_minas: "Minas", c_reforco: "Reforço do muro",
   s_artilharia: "Artilharia", s_missil: "Míssil", s_helicoptero: "Helicóptero", s_bombardeio: "Bombardeio", s_suprimentos: "Suprimentos",
-  fala_vem: "Lá vêm eles!", fala_recarregando: "Recarregando!", fala_quente: "Tá fervendo!", fala_medico: "Aguenta aí!", fala_recua: "Recuar!",
+  fala_vem: "Lá vêm eles!", fala_recarregando: "Recarregando!", fala_quente: "Tá fervendo!", fala_medico: "Aguenta aí!", fala_recua: "Recuar!", fala_firmes: "Aguenta firme!", fala_artilharia: "Artilharia, fogo!", fala_granada: "Granada!",
   fala_fogo: "Fogo!", fala_chefe: "Olha o tamanho!", fala_vitoria: "Limpo!", fala_vitoria_chefe: "Caiu o grandão!", fala_suprimentos: "Chegou minério!", fala_heli: "Apoio no ar!",
   configuracoes: "Configurações",
   pausado: "Pausado",

@@ -45,6 +45,11 @@
   E("rugido", function(a, s, t) { tom(a, s, t, "sawtooth", 110, 50, 0.6, 0.16); chiado(a, s, t, 0.6, 0.12, 500, 100); });
   E("baixa", function(a, s, t) { tom(a, s, t, "triangle", 420, 160, 0.22, 0.1); });
   E("recarga", function(a, s, t) { tom(a, s, t, "square", 900, 900, 0.02, 0.04); tom(a, s, t, "square", 600, 600, 0.03, 0.04, 0.09); });
+  // rádio: dois bipes e chiado de estática · assobio: obus caindo · culatra: o canhão do tanque fechando · pisa: a horda passando por cima
+  E("radio", function(a, s, t) { tom(a, s, t, "square", 1250, 1250, 0.06, 0.05); tom(a, s, t, "square", 1650, 1650, 0.07, 0.05, 0.09); chiado(a, s, t, 0.55, 0.05, 2600, 1800, "bandpass", 0.18); tom(a, s, t, "square", 900, 900, 0.05, 0.04, 0.78); });
+  E("assobio", function(a, s, t) { tom(a, s, t, "sine", 2100, 480, 0.75, 0.05); });
+  E("culatra", function(a, s, t) { tom(a, s, t, "square", 190, 110, 0.06, 0.09); chiado(a, s, t, 0.05, 0.08, 3200, 900); tom(a, s, t, "square", 420, 300, 0.04, 0.07, 0.16); chiado(a, s, t, 0.07, 0.09, 1800, 500, "lowpass", 0.16); tom(a, s, t, "triangle", 1900, 1500, 0.09, 0.03, 0.3); });
+  E("pisa", function(a, s, t) { tom(a, s, t, "sine", 95, 42, 0.11, 0.15); chiado(a, s, t, 0.1, 0.07, 420, 120); });
   E("chiado", function(a, s, t) { chiado(a, s, t, 0.5, 0.06, 6000, 2500, "highpass"); });
   E("reforco", function(a, s, t) { tom(a, s, t, "square", 520, 520, 0.05, 0.07); tom(a, s, t, "square", 780, 780, 0.08, 0.07, 0.06); chiado(a, s, t, 0.06, 0.05, 4000, 2000, "highpass"); });
   E("carta", function(a, s, t) { tom(a, s, t, "triangle", 300, 520, 0.09, 0.12); chiado(a, s, t, 0.06, 0.04, 2000, 600); });

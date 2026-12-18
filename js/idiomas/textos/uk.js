@@ -54,7 +54,7 @@ TEXTOS.uk = {
   fala_recarregando: "Перезаряджаю!",
   fala_quente: "Розпікся!",
   fala_medico: "Тримайся!",
-  fala_recua: "Відходимо!",
+  fala_recua: "Відходимо!", fala_firmes: "Триматися!", fala_artilharia: "Артилерія, вогонь!", fala_granada: "Граната!",
   fala_fogo: "Вогонь!",
   fala_chefe: "Який величезний!",
   fala_vitoria: "Чисто!",

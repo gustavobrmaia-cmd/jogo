@@ -34,7 +34,7 @@ TEXTOS.en = {
   c_medicos: "Medics", c_granadeiros: "Grenadiers", c_jipe: "Jeep", c_tanque: "Tank", c_misseis: "Rocket Truck", c_blindado: "Armored Car",
   c_arame: "Barbed Wire", c_torreta: "Turret", c_minas: "Mines", c_reforco: "Wall Repair",
   s_artilharia: "Artillery", s_missil: "Missile", s_helicoptero: "Helicopter", s_bombardeio: "Air Strike", s_suprimentos: "Supplies",
-  fala_vem: "Here they come!", fala_recarregando: "Reloading!", fala_quente: "It's boiling!", fala_medico: "Hang in there!", fala_recua: "Fall back!",
+  fala_vem: "Here they come!", fala_recarregando: "Reloading!", fala_quente: "It's boiling!", fala_medico: "Hang in there!", fala_recua: "Fall back!", fala_firmes: "Hold the line!", fala_artilharia: "Artillery, fire!", fala_granada: "Grenade!",
   fala_fogo: "Fire!", fala_chefe: "Look at the size!", fala_vitoria: "All clear!", fala_vitoria_chefe: "Big one's down!", fala_suprimentos: "Ore delivered!", fala_heli: "Air support!",
   configuracoes: "Settings",
   pausado: "Paused",

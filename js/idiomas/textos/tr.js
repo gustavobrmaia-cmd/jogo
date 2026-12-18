@@ -54,7 +54,7 @@ TEXTOS.tr = {
   fala_recarregando: "Şarjör değiştiriyorum!",
   fala_quente: "Kızdı bu!",
   fala_medico: "Dayan!",
-  fala_recua: "Geri çekilin!",
+  fala_recua: "Geri çekilin!", fala_firmes: "Dayanın!", fala_artilharia: "Topçu, ateş!", fala_granada: "El bombası!",
   fala_fogo: "Ateş!",
   fala_chefe: "Şunun boyuna bak!",
   fala_vitoria: "Temiz!",

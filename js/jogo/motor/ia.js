@@ -42,6 +42,7 @@ const IA = (function() {
   // ---------- horda ----------
   // fácil: demora e escolhe ao acaso. normal: escolhe conforme a defesa, entre o que dá para pagar na hora.
   // difícil: mais rápido, e escolhe primeiro o que quer e junta praga até dar (quem gasta na hora só compra o barato).
+  const POUPA = 0.4;   // chance de o robô normal juntar praga para um zumbi caro em vez de gastar no que dá na hora
   function horda(st, dt) {
     const B = Batalha.B; if (!B || !B.versus || B.estado !== "batalha") return;
     st.t -= dt; if (st.t > 0) return;
@@ -52,7 +53,8 @@ const IA = (function() {
         h_inchado: m.vida > m.max * 0.3 ? 2.5 : 0.8, h_toupeiras: fabs >= 2 ? 1.6 : 0.3, h_blindados: 3, h_gigante: 4, h_chefe: 6 };
     // o difícil escolhe primeiro o que quer mandar e junta praga até dar (senão só compraria o que é barato)
     if (st.guarda) { const r = Batalha.jogarHorda(st.guarda); if (r === "praga" && B.tBatalha < st.tGuarda) return; st.guarda = null; if (r === true) return; }
-    const ops = Object.keys(peso).filter(function(id) { const r = Batalha.hordaPronta(id); return r === true || (st.nivel === 2 && r === "praga"); });
+    const poupa = st.nivel === 2 || (st.nivel === 1 && Math.random() < POUPA);   // o normal às vezes também junta praga para um zumbi grande
+    const ops = Object.keys(peso).filter(function(id) { const r = Batalha.hordaPronta(id); return r === true || (poupa && r === "praga"); });
     if (!ops.length) return;
     let tot = 0; ops.forEach(function(id) { tot += peso[id]; });
     let r = Math.random() * tot;

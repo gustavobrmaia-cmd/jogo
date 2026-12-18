@@ -54,7 +54,7 @@ TEXTOS.vi = {
   fala_recarregando: "Đang nạp đạn!",
   fala_quente: "Nóng quá rồi!",
   fala_medico: "Cố lên!",
-  fala_recua: "Rút lui!",
+  fala_recua: "Rút lui!", fala_firmes: "Giữ vững!", fala_artilharia: "Pháo binh, bắn!", fala_granada: "Lựu đạn!",
   fala_fogo: "Bắn!",
   fala_chefe: "Nhìn nó to chưa kìa!",
   fala_vitoria: "Sạch bóng!",

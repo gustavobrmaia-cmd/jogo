@@ -54,7 +54,7 @@ TEXTOS.ja = {
   fala_recarregando: "リロード中！",
   fala_quente: "熱くなってる！",
   fala_medico: "がんばれ！",
-  fala_recua: "後退！",
+  fala_recua: "後退！", fala_firmes: "持ちこたえろ！", fala_artilharia: "砲兵、撃て！", fala_granada: "グレネード！",
   fala_fogo: "撃て！",
   fala_chefe: "でかいぞ！",
   fala_vitoria: "クリア！",

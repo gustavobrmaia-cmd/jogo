@@ -110,9 +110,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("toque no lugar marcado põe o esquadrão", (await B(pg, "B.esquadroes.length")) === 1 && (await B(pg, "B.recursos")) === 1300, await B(pg, "B.esquadroes.length + '/' + B.recursos"));
     await pg.ev(() => Jogo.acao("carta", el("cartas").children[0])); await espera(60);   // solta a carta
     if (tipo === "pc") {
-      await pg.keyboard.press("Digit2"); await espera(80); await pg.keyboard.down("Enter"); await espera(90); await pg.keyboard.up("Enter"); await espera(120);
-      confere("teclado: 2 escolhe a carta e Enter põe no campo", (await B(pg, "B.esquadroes.length")) === 2, await B(pg, "B.esquadroes.length"));
-      await pg.keyboard.press("Digit2"); await espera(60);
+      await pg.keyboard.press("Digit3"); await espera(80); await pg.keyboard.down("Enter"); await espera(90); await pg.keyboard.up("Enter"); await espera(120);
+      confere("teclado: 3 escolhe a carta e Enter põe no campo", (await B(pg, "B.esquadroes.length")) === 2, await B(pg, "B.esquadroes.length"));
+      await pg.keyboard.press("Digit3"); await espera(60);
       const prevenido = await pg.ev(() => { const r = {}; ["ArrowDown", " "].forEach((k) => { const e = new KeyboardEvent("keydown", { key: k, code: k === " " ? "Space" : k, bubbles: true, cancelable: true }); window.dispatchEvent(e); r[k] = e.defaultPrevented; window.dispatchEvent(new KeyboardEvent("keyup", { key: k, code: k === " " ? "Space" : k, bubbles: true })); }); const w = new WheelEvent("wheel", { deltaY: 100, cancelable: true }); window.dispatchEvent(w); r.roda = w.defaultPrevented; return r; });
       confere("setas, espaço e roda do mouse não rolam a página de fora", prevenido.ArrowDown && prevenido[" "] && prevenido.roda, JSON.stringify(prevenido));
     }
@@ -185,8 +185,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("caixa aberta: 3 prêmios, tudo dentro da tela", cx.tela === "caixa" && cx.premios === 3 && cx.caixas === 0 && cx.fora === 0, JSON.stringify(cx));
     botao = await botaoPremiado(pg, "t-caixa", '[data-acao="seguir"]');
     confere("caixa extra por vídeo: botão premiado certo e o normal ao lado/acima", botao.visivel && botao.video && !verde(botao.cor) && botao.normalMaior && botao.normalAntes, JSON.stringify(botao));
-    await pg.ev(() => Telas.acao("maisUma", el("caixaMais"))); await espera(1000);
-    log = await pg.log();
+    await pg.ev(() => Telas.acao("maisUma", el("caixaMais")));
+    for (let k = 0; k < 30; k++) { await espera(200); log = await pg.log(); if (log[log.length - 1] === "adEnd") break; }   // espera o vídeo de mentira acabar (aparelho lento demora mais)
+    await espera(300); log = await pg.log();
     confere("caixa extra: rewardedBreak sem gameplayStart, mais 3 prêmios e o botão some", log.slice(-3).join(",") === "rewardedBreak,adStart,adEnd" && (await telaAtual(pg)) === "caixa" && await pg.ev(() => el("caixaPremios").children.length === 3 && el("caixaMais").classList.contains("escondido")), log.slice(-3).join(","));
     await pg.ev(() => Telas.acao("seguir")); await espera(1000);
     log = await pg.log();
@@ -255,6 +256,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("gameplayStart/Stop nunca repetem seguidos", semRepetir(log));
     confere("nenhum evento durante anúncio (nem Game Events)", nadaNoAnuncio(log));
     confere("Game Events de sessão mandados", log.some((n) => /^measure:session\/(first-visit|returning)/.test(n)) && log.some((n) => /^measure:session\/lang-/.test(n)));
+    // ---- mecânicas da batalha (metralhadora do muro, recarga, granada, arame, artilharia, tanque, atropelo): ver mecanicas.js ----
+    if (nome === "PC 16:9" || nome === "celular em pé") await require("./mecanicas.js")(pg, confere);
     // ---- idiomas: nenhum texto faltando nem estourando o botão ----
     if (nome === "PC 16:9" || nome === "celular em pé" || nome === "quadro do Poki 836x470") {
       await pg.ev(() => { Poki.jogando(false); Telas.ir("mapa"); TelasJogo.deck(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); TelasJogo.caixa(Progresso.abrirCaixa(), { proxima: 2 }); });

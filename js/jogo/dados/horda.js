@@ -24,7 +24,7 @@ const HORDA_ID = {}; HORDA.forEach(function(c) { HORDA_ID[c.id] = c; });
 
 const VERSUS = {
   tempo: 210,            // segundos que os humanos precisam aguentar
-  forca: 3.0,            // vida dos zumbis no começo (como "forca" de uma fase)
+  forca: 3.5,            // vida dos zumbis no começo (como "forca" de uma fase)
   forcaCresce: 0.012,    // + isto por segundo de luta
   muro: 1,
   clima: "noite",

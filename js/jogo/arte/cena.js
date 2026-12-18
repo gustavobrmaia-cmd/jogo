@@ -18,6 +18,7 @@ const Cena = (function() {
   const BOCA = { fuzileiros: [54, 57], metralhadora: [60, 57], atiradores: [69, 56], lancachamas: [56, 57], bazuca: [57, 64], medicos: [50, 57], granadeiros: [51, 56],
     jipe: [35, 66], tanque: [183, 76], misseis: [17, 100], blindado: [80, 77], torreta: [78, 37] };
   const fx = [], falas = [], textos = [], luzes = [], pocas = [];
+  let radio = null, DT = 0.016;   // aviso do rádio (artilharia) e o tempo do quadro (para quem anima por conta própria)
   // construções da base, na calçada do fundo (x do mundo). Os muros ficam em 640, 1010 e 1380.
   const BASE = [["b_tenda", 150], ["b_caixas", 232], ["b_holofote", 300], ["b_qg", 440], ["b_torre", 582],
     ["b_antena", 712], ["b_holofote", 752], ["b_tenda", 818], ["b_caixas", 884], ["b_torre", 944],
@@ -321,7 +322,7 @@ const Cena = (function() {
         spr("muro" + tp + "_" + (k > 0.66 ? 0 : k > 0.33 ? 1 : 2), x + tre, y);
         if (k > 1.001) spr("d_reforco", x + tre, y, false, 0.92);
         if (m.golpe > 0) clarear("muro" + tp + "_0", x + tre, y, false, 0.35);
-        if (m === Batalha.muroFrente() || k < 1) barra(x + 2, y - 122, 44, k, k > 0.5 ? "#5dffb0" : k > 0.25 ? "#ffd23f" : "#ff4f6a");
+        if (m === Batalha.muroFrente() || k < 1) barra(x + 2, y - 104, 40, k, k > 0.5 ? "#5dffb0" : k > 0.25 ? "#ffd23f" : "#ff4f6a");   // na cara do muro (em cima dele ficam as metralhadoras)
       } });
     });
   }
@@ -350,19 +351,61 @@ const Cena = (function() {
   }
 
   // ---------- esquadrões ----------
+  // onde a chapa da metralhadora pisa no muro: a de perto na fileira da frente, a outra duas fileiras para o fundo (x no mundo, y na arte)
+  function topoXY(x, faixa) { return { x: x + (faixa ? 1 : 9), y: C.topo + A.rua - 5 - (faixa ? 113 : 136) }; }
+  function topoPos(e) { return topoXY(e.x, e.faixa); }
+  function esquadrao(B, uid) { for (let i = 0; i < B.esquadroes.length; i++) if (B.esquadroes[i].uid === uid) return B.esquadroes[i]; return null; }
+  function sprPe(nome, x, y, ang, alfa, vira) { const f = Q[nome]; if (f) sprGira(nome, x, y, ang, 1, alfa, vira, f[5] / f[3], f[6] / f[4]); }   // girado em volta do pé
+  // metralhadora automática no alto do muro: gira sozinha para o zumbi em que atira; a ponta do cano vai ficando em brasa
+  function torretaMuro(e, m, lista) {
+    const P = topoPos(e), x = P.x - C.x; if (x < -120 || x > C.vw + 120 || !m.vivo) return;
+    lista.push({ y: C.topo + A.rua + 36 + e.faixa, f: function() {
+      const T = ATLAS.torreta, py = P.y - 25;   // o pivô da arma
+      const alvo = m.mira > 0 && m.alvoX ? Math.atan2(faixaY(2) - 26 * (m.alvoT || 1) - py, Math.max(30, m.alvoX - P.x)) * 57.3 : 15 + Math.sin(tempo * 0.7 + e.uid) * 9;   // parada, varre o campo devagar
+      m.angV = m.angV === undefined ? alvo : m.angV + (alvo - m.angV) * Math.min(1, DT * 10);
+      let i = 0; for (let k = 1; k < T.ang.length; k++) if (Math.abs(T.ang[k] - m.angV) < Math.abs(T.ang[i] - m.angV)) i = k;
+      m.angI = i; if (m.coiceV > 0) m.coiceV -= DT * 14;
+      const c = m.quente > 0 ? (m.quente > 1 ? 3 : 2) : m.calor > 0.8 ? 3 : m.calor > 0.55 ? 2 : m.calor > 0.3 ? 1 : 0;
+      const a = T.ang[i] / 57.3, co = m.coiceV > 0.5 ? 2 : m.coiceV > 0 ? 1 : 0, b = T.boca[i];
+      spr("t_base", x, P.y);
+      spr("t_arma_" + i + "_" + c, x - Math.round(Math.cos(a) * co), py - Math.round(Math.sin(a) * co));
+      if (m.coiceV > 0.4) luz(x + b[0], py + b[1], 26, "255,190,100", 0.8);
+      if (c >= 2) luz(x + b[0] - 5, py + b[1], 8 + c * 2, "255,70,40", 0.45 + (c - 2) * 0.3);
+      if (m.quente > 0 && Math.random() < 0.3) fumaca(P.x + b[0] - 4, py + b[1] - 4, true);   // esperando esfriar: sai vapor da ponta
+    } });
+  }
+  // arame farpado deitado ao longo da rua: dois rolos (um no fundo, um na frente); os zumbis atravessam por dentro, entre um e outro
+  function arameDeitado(e, m, lista) {
+    const xm = e.x + m.dx + 40, x = xm - C.x; if (x < -130 || x > C.vw + 130) return;
+    const k = m.vida / m.max, q = "arame_" + (k > 0.6 ? 0 : k > 0.28 ? 1 : 2), alfa = m.vivo ? 1 : Math.max(0, (m.morto === undefined ? 0.8 : m.morto) / 0.8);
+    const B = Batalha.B, preso = m.vivo && B.zumbis.some(function(z) { return z.vivo && !z.sub && z.x > xm - 70 && z.x < xm + 70; });
+    if (preso && Math.random() < 0.12) { const z = B.zumbis.filter(function(o) { return o.vivo && !o.sub && o.x > xm - 70 && o.x < xm + 70; })[0]; if (z) faiscas(z.x + aleatorio(-10, 10), faixaY(z.p) - aleatorio(6, 22), 2); }
+    [-9, 8].forEach(function(p, i) {
+      const y = faixaY(p);
+      lista.push({ y: y + 0.5, f: function() {
+        const treme = preso ? Math.round(Math.sin(tempo * 38 + i * 2.1)) : 0;
+        sombra(x + (i ? -4 : 4), y + 2, 74);
+        spr(q, x + (i ? -4 : 4) + treme, y + 2, i === 1, alfa);
+        if (i === 1 && m.vivo && k < 1) barra(x, faixaY(-9) - 34, 30, k, "#c8c6e0");
+      } });
+    });
+  }
   function membro(e, m, lista) {
+    if (e.lugar === "topo") { torretaMuro(e, m, lista); return; }
+    if (e.carta.arma.tipo === "arame") { arameDeitado(e, m, lista); return; }
     const id = e.id, a = e.carta.arma, x = e.x + m.dx - C.x; if (x < -220 || x > C.vw + 120) return;
     const y = faixaY(m.p);
     lista.push({ y: y, f: function() {
       const morrendo = !m.vivo, alfa = morrendo ? Math.max(0, (m.morto === undefined ? 0.8 : m.morto) / 0.8) : 1, vira = e.virado < 0;
       if (a.tipo === "mina") { if (!morrendo) { spr("d_minas", x, y + 2); if (Math.floor(tempo * 3 + m.k) % 2) luz(x, y - 5, 7, "255,80,80", 0.7); } return; }
-      if (a.tipo === "arame") { sombra(x + 40, y + 1, 50); spr("d_arame", x + 40, y + 2, false, alfa); if (m.vivo && m.vida < m.max) barra(x + 40, y - 46, 30, m.vida / m.max, "#c8c6e0"); return; }
       if (e.tipo === "veiculo") {
         const atira = m.recuo > 0.55, nome = "v_" + id + "_" + (atira ? 1 : 0), treme = e.andando ? Math.round(Math.sin(tempo * 22)) : 0;
         sombra(x, y + 1, id === "tanque" ? 120 : 70);
         spr(nome, x - (atira ? 2 : 0), y + treme + (morrendo ? (1 - alfa) * 6 : 0), vira, alfa);
         if (m.dor > 0) clarear(nome, x, y + treme, vira, 0.4);
         if (atira && BOCA[id]) luz(x + BOCA[id][0], y - BOCA[id][1], id === "tanque" ? 70 : 34, "255,190,100", 0.8);
+        if (m.fumaca > 0 && m.vivo && Math.random() < 0.08 + m.fumaca * 0.14)   // depois do tiro o canhão fica fumegando até recarregar
+          fumaca(e.x + m.dx + (BOCA[id][0] + aleatorio(-6, 8)) * (vira ? -1 : 1), y - BOCA[id][1] - aleatorio(0, 6) - (2.2 - m.fumaca) * 6, true);
         if (morrendo && Math.random() < 0.4) fumaca(e.x + m.dx + aleatorio(-30, 30), y - 30);
         if (m.vivo && m.vida < m.max) barra(x, y - (id === "tanque" ? 132 : 104), 34, m.vida / m.max, "#5dffb0");
         return;
@@ -378,7 +421,20 @@ const Cena = (function() {
       }
       // soldado
       let nome = "s_" + id + "_m", dy = 0;
-      if (morrendo) { sprGira("s_" + id + "_m", x - 6, y - 4 + (1 - alfa) * 4, -(1 - alfa) * 1.5, 1, alfa, vira, 0.4, 0.95); return; }
+      if (morrendo) {
+        if (m.atropelado) { sprPe("s_" + id + "_m", x - 2, y - 1, -1.45, alfa * 0.9, vira); return; }   // derrubado pela horda: some no meio da poeira
+        sprGira("s_" + id + "_m", x - 6, y - 4 + (1 - alfa) * 4, -(1 - alfa) * 1.5, 1, alfa, vira, 0.4, 0.95); return;
+      }
+      if (m.pisado > 0) {   // um zumbi passou por cima: cai e levanta (se aguentou)
+        sombra(x - 2, y + 1, 16); sprPe("s_" + id + "_m", x - 2, y - 1, -1.3 * Math.sin(Math.min(1, m.pisado / 0.6) * Math.PI * 0.5 + 0.2), 1, vira); clarear("s_" + id + "_m", x, y, vira, 0.25);
+        if (m.vida < m.max) barra(x - 2, y - 100, 16, m.vida / m.max, "#5dffb0"); return;
+      }
+      if (m.lanca > 0) {   // jogando granada: leva o braço atrás (inclina) e solta para a frente
+        const antes = m.lanca > 0.34, ang = antes ? -0.34 * (0.72 - m.lanca) / 0.38 : 0.3 * (m.lanca / 0.34);
+        sombra(x - 2, y + 1, 14); sprPe("s_" + id + "_r", x, y, ang, 1, vira);
+        if (antes) sprGira("granada", x - 9 + ang * 30, y - 84, tempo * 3, 1);
+        if (m.vida < m.max) barra(x - 2, y - 100, 16, m.vida / m.max, "#5dffb0"); return;
+      }
       if (e.andando) nome = "s_" + id + "_a" + (Math.floor(tempo * 10 + m.k * 2) % 6);
       else if (m.recarga > 0) nome = "s_" + id + "_r";
       else if (m.atirando ? Math.floor(tempo * 14) % 3 !== 0 : (m.mira > 0.31 || m.recuo > 0.6)) nome = "s_" + id + "_t";
@@ -452,6 +508,10 @@ const Cena = (function() {
   const CORES_FOGO = ["#fffbe0", "#ffe45c", "#ffad2b", "#f26a1b"], CORES_GOSMA = ["#8dffb4", "#3f8a5a", "#d8ffe0"], CORES_PO = ["#6a5a78", "#a898b0", "#4a3a6a"];
   function grao(x, y, vx, vy, cor, vida, tam, grav, brilha) { if (fx.length < 420) fx.push({ k: "p", x: x, y: y, vx: vx, vy: vy, cor: cor, t: 0, vida: vida, tam: tam || 1, grav: grav === undefined ? 300 : grav, brilha: brilha }); }
   function quadros(pre, n, x, y, dur, esc) { fx.push({ k: "q", pre: pre, n: n, x: x, y: y, t: 0, vida: dur, esc: esc || 1 }); }
+  // coisa pequena que cai da arma e fica no chão um instante: 0 = cápsula de latão, 1 = carregador vazio, 2 = estojo do canhão
+  function capsula(x, y, chao, vx, tipo) { if (fx.length < 400) fx.push({ k: "cap", x: x, y: y, vx: vx === undefined ? -aleatorio(25, 70) : vx, vy: -aleatorio(70, 130), chao: chao, tipo: tipo || 0, q: 0, t: 0, vida: tipo ? 2.4 : 1.5 }); }
+  // nuvem de poeira de briga: a horda passando por cima de quem ficou (não dá para ver direito o que acontece lá dentro)
+  function briga(x, y, forte) { fx.push({ k: "briga", x: x, y: y, t: 0, vida: forte ? 1.5 : 0.7, forte: !!forte, s: Math.random() * 9 }); }
   function fumaca(x, y, pequena) { quadros("fum_", 4, x, y, pequena ? 0.4 : 0.7, pequena ? 0.5 : 1); }
   function fogo(x, y) { grao(x, y, aleatorio(-10, 10), -aleatorio(20, 50), CORES_FOGO[Math.floor(Math.random() * 4)], 0.35, 2, -40, true); }
   function faiscas(x, y, n, amarela) { for (let k = 0; k < n; k++) grao(x, y, aleatorio(-70, 70), -aleatorio(20, 110), amarela ? CORES_FOGO[k % 3] : "#c8f4ff", aleatorio(0.2, 0.5), 1, 320, true); }
@@ -491,6 +551,24 @@ const Cena = (function() {
         e.vy += e.grav * dt; e.x += e.vx * dt; e.y += e.vy * dt;
         if (e.brilha) g.globalCompositeOperation = "lighter";
         g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; px(x, e.y, e.tam, e.tam, e.cor); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+      } else if (e.k === "cap") {
+        if (e.q < 2) {
+          e.vy += 520 * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+          if (e.y >= e.chao && e.vy > 0) { e.y = e.chao; e.q++; if (e.q < 2) { e.vy *= -0.32; e.vx *= 0.5; } }
+        }
+        const pe = e.q < 2 && Math.floor(e.t * 22) % 2 === 1;   // girando no ar
+        g.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1;
+        if (e.tipo === 1) { if (pe) { px(x, e.y - 3, 5, 3, "#2a2e3e"); px(x, e.y - 3, 5, 1, "#5d6478"); } else { px(x, e.y - 5, 3, 5, "#2a2e3e"); px(x, e.y - 5, 1, 5, "#5d6478"); } }
+        else if (e.tipo === 2) { if (pe) { px(x, e.y - 7, 3, 7, "#b0801e"); px(x, e.y - 7, 1, 7, "#ffe9a0"); } else { px(x, e.y - 3, 7, 3, "#b0801e"); px(x, e.y - 3, 7, 1, "#ffe9a0"); } }
+        else if (pe) { px(x, e.y - 2, 1, 2, "#ffd23f"); } else { px(x, e.y - 1, 2, 1, "#ffd23f"); }
+        g.globalAlpha = 1;
+      } else if (e.k === "briga") {
+        const n = e.forte ? 6 : 3, a = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1;
+        for (let j = 0; j < n; j++) {
+          const f = Math.floor(e.t * 9 + j * 1.7 + e.s) % 4, ang = j * 2.4 + e.s + e.t * 3, r = (e.forte ? 16 : 9) * (0.5 + 0.5 * Math.sin(e.t * 7 + j));
+          sprGira("fum_" + f, x + Math.cos(ang) * r, e.y - 16 + Math.sin(ang) * r * 0.5 - (e.forte ? 8 : 0), 0, e.forte ? 1.15 : 0.8, a * 0.92);
+        }
+        if (e.forte && Math.random() < dt * 14) grao(e.x + aleatorio(-14, 14), e.y - aleatorio(8, 34), aleatorio(-90, 90), -aleatorio(60, 160), ["#3f5230", "#63804a", "#d8d2c0", "#a898b0"][Math.floor(Math.random() * 4)], 0.5, 2, 520);   // pedaços de farda e poeira pulando
       } else if (e.k === "q") {
         const nome = e.pre + Math.min(e.n - 1, Math.floor(k * e.n));
         if (e.esc === 1) { const f = Q[nome]; if (f) g.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], R(x - f[3] / 2), R(e.y - f[4] / 2), f[3], f[4]); }
@@ -568,14 +646,27 @@ const Cena = (function() {
     B.eventos.forEach(function(e) {
       switch (e.t) {
         case "tiro": {
+          const tam = e.tam || 1, y2 = faixaY(e.p2 === undefined ? 0 : e.p2) - (30 + Math.random() * 34) * tam, x2 = e.x2 - 8 * tam + aleatorio(-4, 4);
+          if (e.topo) {   // metralhadora do muro: a bala sai da boca do cano lá no alto; as cápsulas caem atrás do muro
+            const sq = esquadrao(B, e.uid); if (!sq) break;
+            const P = topoPos(sq), mm = sq.membros[0], bc = ATLAS.torreta.boca[mm.angI || 0], bx = P.x + bc[0], by = P.y - 25 + bc[1];
+            mm.coiceV = 1; bala(bx, by, x2, y2, 1); capsula(P.x - 6, P.y - 27, faixaY(sq.faixa ? 9 : -10) + 1, -aleatorio(40, 95));
+            if (Math.random() < 0.2) fumaca(bx + 3, by - 2, true);
+            Som.tocar("metralha"); break;
+          }
           const b = BOCA[e.id] || [50, 57], y = faixaY(e.p || 0) - b[1];
-          const tam = e.tam || 1, y2 = faixaY(e.p2 === undefined ? 0 : e.p2) - (30 + Math.random() * 34) * tam;
-          bala(e.x + b[0], y, e.x2 - 8 * tam + aleatorio(-4, 4), y2, e.forte ? 2 : e.veiculo ? 1 : 0);
-          grao(e.x + b[0] - 28, y - 2, -aleatorio(25, 70), -aleatorio(70, 130), "#ffd23f", 0.6, 2, 520);   // cápsula pulando da arma
+          bala(e.x + b[0], y, x2, y2, e.forte ? 2 : e.veiculo ? 1 : 0);
+          capsula(e.x + b[0] - 28, y - 2, faixaY(e.p || 0) + 1);   // a cápsula pula da arma, cai no chão e quica
           if (Math.random() < 0.3) fumaca(e.x + b[0] + 4, y - 2, true);
           Som.tocar(e.forte ? "tiroForte" : e.veiculo ? "metralha" : "tiro"); break;
         }
         case "tiroHeli": bala(e.x + 30, Math.max(74, ceuY(e.y)) - 22, e.x2 + aleatorio(-6, 6), yRua - aleatorio(20, 50), 1); Som.tocar("metralha"); break;
+        case "recargaTanque": capsula(e.x - 6, faixaY(e.p || 0) - 58, faixaY((e.p || 0) + 5) + 1, -aleatorio(50, 90), 2); Som.tocar("culatra"); break;   // o estojo vazio pula para fora e a culatra fecha
+        case "radio": radio = { t: 0, dur: 2.6, txt: t("fala_artilharia") }; fx.push({ k: "alvo", x: e.x, y: faixaY(0), r: 150, t: 0, vida: 1.9 }); Som.tocar("radio"); break;
+        case "assobio": Som.tocar("assobio"); fx.push({ k: "alvo", x: e.x, y: faixaY(0), r: 60, t: 0, vida: 0.8 }); break;
+        case "arremessa": break;   // (o boneco inclina para trás em membro(); o som sai quando a granada larga a mão: "lanca")
+        case "atropela": briga(e.x, faixaY(e.p || 0), e.morreu); poeira(e.x, faixaY(e.p || 0), e.morreu ? 8 : 3); if (e.morreu) C.tremor = Math.max(C.tremor, 0.15); Som.tocar("pisa"); break;
+        case "torretaCaiu": { const P = topoXY(e.x, e.faixa); quadros("exp_", 7, P.x, P.y - 22, 0.45, 0.9); pedacos(P.x, P.y, 9, ["#4a5068", "#7a829c", "#e0a012"]); break; }
         case "canhao": for (let k = 0; k < 4; k++) fumaca(e.x + 190 + k * 8, faixaY(e.p || 0) - 78 - k * 3); poeira(e.x, faixaY(e.p || 0), 6); C.tremor = Math.max(C.tremor, 0.25); Som.tocar("canhao"); break;
         case "foguete": fumaca(e.x - 30, faixaY(e.p || 0) - 62); Som.tocar("foguete"); break;
         case "salva": fumaca(e.x - 10, yRua - 104); fumaca(e.x - 22, yRua - 96); Som.tocar("foguete"); break;
@@ -634,10 +725,13 @@ const Cena = (function() {
         case "chefe": Som.tocar("rugido"); C.tremor = 0.5; alerta = 1; break;
         case "caiu": poeira(e.x, yRua, 5); break;
         case "saiDoChao": poeira(e.x, yRua, 10); pedacos(e.x, yRua, 6, ["#5a3a5a", "#4e3252", "#74506a"]); Som.tocar("golpe"); break;
-        case "baixa": fumaca(e.x, yRua - 40); if (e.veiculo) { quadros("exp_", 7, e.x, yRua - 40, 0.5, 1.5); Som.tocar("explosaoGrande"); } else Som.tocar("baixa"); break;
+        case "baixa": if (e.atropelado) { Som.tocar("baixa"); break; } fumaca(e.x, yRua - 40); if (e.veiculo) { quadros("exp_", 7, e.x, yRua - 40, 0.5, 1.5); Som.tocar("explosaoGrande"); } else Som.tocar("baixa"); break;
         case "cura": texto(e.x, yRua - 110, "+", "#5dffb0", 30, 0.8); for (let k = 0; k < 3; k++) grao(e.x + aleatorio(-10, 10), yRua - 60, 0, -aleatorio(20, 40), "#5dffb0", 0.6, 2, 0, true); break;
-        case "recarrega": Som.tocar("recarga"); break;
-        case "superaqueceu": for (let k = 0; k < 3; k++) fumaca(e.x + 50, yRua - 60 - k * 8, true); Som.tocar("chiado"); break;
+        case "recarrega": { const b = BOCA[e.id]; if (b) capsula(e.x + b[0] - 22, faixaY(e.p || 0) - b[1] + 6, faixaY(e.p || 0) + 1, aleatorio(-12, 12), 1); Som.tocar("recarga"); break; }   // o carregador vazio cai
+        case "superaqueceu":
+          if (e.topo) { const P = topoXY(e.x, e.faixa); for (let k = 0; k < 3; k++) fumaca(P.x + 35, P.y - 25 - k * 8, true); }
+          else for (let k = 0; k < 3; k++) fumaca(e.x + 50, yRua - 60 - k * 8, true);
+          Som.tocar("chiado"); break;
         case "reforco": faiscas(e.x, C.topo - 10, 10); faiscas(e.x, C.topo + 30, 8); texto(e.x, C.topo - 90, "+", "#7ae8ff", 44); Som.tocar("reforco"); break;
         case "suprimentos": fx.push({ k: "caixa", x: e.x, y: faixaY(6), t: 0, vida: 3 }); texto(e.x, C.topo - 70, "+" + e.valor, "#ffe066", 40, 1.6); Som.tocar("moeda"); break;
         case "carta": poeira(e.x, yRua, 8); Som.tocar("carta"); break;
@@ -645,7 +739,7 @@ const Cena = (function() {
         case "fabricaCaiu": { const f = B.fabricas.filter(function(ff) { return ff.x === e.x; })[0]; if (f) f.caiu = true; quadros("exp_", 7, e.x, pisoSub() - 46, 0.6, 1.8); pedacos(e.x, pisoSub(), 14, ["#96484a", "#7c88a8", "#f8c832"]); C.tremor = 0.5; Som.tocar("explosaoGrande"); break; }
         case "fala": falas.push({ uid: e.uid, k: e.k, texto: t(e.chave), t: 0 }); break;
         case "suporte": Som.tocar(e.id === "helicoptero" ? "heli" : e.id === "bombardeio" ? "aviao" : "apito"); break;
-        case "arameCaiu": poeira(e.x + 40, yRua, 6); break;
+        case "arameCaiu": poeira(e.x + 40, yRua, 8); pedacos(e.x + 40, yRua + 10, 8, ["#5d6478", "#9aa4ba", "#2e3240"]); break;
       }
     });
     B.eventos.length = 0;
@@ -692,7 +786,29 @@ const Cena = (function() {
       gt.lineWidth = 6; gt.strokeStyle = "#150e2a"; gt.lineJoin = "round"; gt.strokeText(e.txt, x, y); gt.fillStyle = e.cor; gt.fillText(e.txt, x, y);
       gt.globalAlpha = 1; gt.textAlign = "left";
     }
-    if (!B) { falas.length = 0; return; }
+    if (!B) { falas.length = 0; radio = null; return; }
+    if (radio) {   // pedido de artilharia pelo rádio: aparelho, ondas e a frase
+      const r = radio; r.t += dt;
+      if (r.t > r.dur) radio = null;
+      else {
+        const u = Math.max(2, Math.round(C.esc * 1.5)), entra = Math.min(1, r.t * 7), tam = Math.round(u * 9.5);
+        gt.font = "800 " + tam + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif";
+        const wt = gt.measureText(r.txt).width, w = wt + u * 30, h = u * 15;
+        // deitado: no canto esquerdo, logo abaixo dos contadores (a dica do meio fica livre) · em pé: no meio, abaixo da dica
+        const x = Math.round(Visor.empe ? C.rx + C.vw * C.esc / 2 - w / 2 : C.rx + u * 5 - (1 - entra) * u * 8), y = Math.round(Visor.empe ? C.ry + C.vh * C.esc * 0.3 - (1 - entra) * u * 5 : Math.max(88, C.ry + u * 4));
+        gt.globalAlpha = r.t > r.dur - 0.4 ? (r.dur - r.t) / 0.4 : entra;
+        gt.fillStyle = "#150e2a"; gt.fillRect(x - u, y - u, w + u * 2, h + u * 2); gt.fillStyle = "#2c3a2a"; gt.fillRect(x, y, w, h); gt.fillStyle = "#3f5230"; gt.fillRect(x, y, w, u);
+        const rx = x + u * 3, ry = y + u * 4;   // o aparelho
+        gt.fillStyle = "#150e2a"; gt.fillRect(rx - u, ry - u, u * 9, u * 10); gt.fillRect(rx + u * 5, ry - u * 5, u * 2, u * 5);
+        gt.fillStyle = "#63804a"; gt.fillRect(rx, ry, u * 7, u * 8); gt.fillStyle = "#96b673"; gt.fillRect(rx, ry, u * 7, u); gt.fillStyle = "#252f1e"; gt.fillRect(rx + u, ry + u * 2, u * 5, u * 2);
+        gt.fillStyle = "#c8c6e0"; gt.fillRect(rx + u * 5.5, ry - u * 4, u, u * 4);
+        gt.fillStyle = Math.floor(r.t * 8) % 2 ? "#ff5a4a" : "#7a2a2a"; gt.fillRect(rx + u, ry + u * 5.5, u * 1.5, u * 1.5);
+        gt.fillStyle = "#252f1e"; for (let i = 0; i < 3; i++) gt.fillRect(rx + u * 3.4 + i * u * 1.1, ry + u * 5.5, u * 0.6, u * 1.5);
+        gt.fillStyle = "#b6f08a"; for (let i = 0; i < 7; i++) { const a = Math.round(u * (1.5 + 4.5 * Math.abs(Math.sin(r.t * 13 + i * 1.3)))); gt.fillRect(x + u * 13 + i * u * 1.6, y + h / 2 - a / 2, u, a); }   // a voz saindo
+        gt.fillStyle = "#f2ffe0"; gt.textAlign = "left"; gt.textBaseline = "middle"; gt.fillText(r.txt, x + u * 26, y + h / 2 + u * 0.5); gt.textBaseline = "alphabetic";
+        gt.globalAlpha = 1;
+      }
+    }
     if (faixaOnda) {
       const f = faixaOnda; f.t += dt; if (f.t > f.dur) faixaOnda = null;
       else {
@@ -750,7 +866,7 @@ const Cena = (function() {
 
   // ---------- quadro ----------
   function desenhar(gt, B, dt) {
-    tempo += dt; qualidade(); layout();
+    tempo += dt; DT = dt; qualidade(); layout();
     if (!pronto) { gt.fillStyle = "#2a1a66"; gt.fillRect(0, 0, Visor.largura, Visor.altura); return; }
     if (C.livre > 0) C.livre -= dt;
     if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas) C.alvoX = Batalha.muroFrente().x - C.vw * (C.foco ? C.foco : B.estado === "preparando" ? 0.56 : Visor.empe ? 0.44 : 0.42);
@@ -811,7 +927,7 @@ const Cena = (function() {
     const B = Batalha.B; if (!B) return null;
     const wx = mundoX(sx), ay = arteY(sy); let melhor = null, dm = 1e9;
     B.esquadroes.forEach(function(e) {
-      if (e.lugar === "muro" || e.carta.arma.tipo === "mina") return;
+      if (e.lugar === "muro" || e.lugar === "topo" || e.carta.arma.tipo === "mina") return;   // (a metralhadora do muro não se arrasta)
       e.membros.forEach(function(m) {
         const y = faixaY(m.p), alt = e.tipo === "veiculo" ? 120 : 100, meio = e.tipo === "veiculo" ? 70 : 26;
         const d = Math.abs(e.x + m.dx - wx) + Math.abs(ay - (y - alt * 0.4)) * 0.6;
@@ -838,6 +954,6 @@ const Cena = (function() {
     mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, mira: null, campoDeTiro: campoDeTiro,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, IMG: IMG, qualidade: QL,
-    limparEfeitos: function() { faixaOnda = null; fx.length = 0; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
+    limparEfeitos: function() { faixaOnda = null; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
     CLIMAS: CLIMAS };
 })();

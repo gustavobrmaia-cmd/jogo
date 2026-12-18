@@ -54,7 +54,7 @@ TEXTOS.id = {
   fala_recarregando: "Isi peluru!",
   fala_quente: "Panas banget!",
   fala_medico: "Bertahanlah!",
-  fala_recua: "Mundur!",
+  fala_recua: "Mundur!", fala_firmes: "Bertahan!", fala_artilharia: "Artileri, tembak!", fala_granada: "Granat!",
   fala_fogo: "Tembak!",
   fala_chefe: "Lihat besarnya!",
   fala_vitoria: "Aman!",

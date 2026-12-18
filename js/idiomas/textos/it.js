@@ -54,7 +54,7 @@ TEXTOS.it = {
   fala_recarregando: "Ricarico!",
   fala_quente: "Sta bollendo!",
   fala_medico: "Resisti!",
-  fala_recua: "Ritirata!",
+  fala_recua: "Ritirata!", fala_firmes: "Tenete duro!", fala_artilharia: "Artiglieria, fuoco!", fala_granada: "Granata!",
   fala_fogo: "Fuoco!",
   fala_chefe: "Guarda che gigante!",
   fala_vitoria: "Via libera!",

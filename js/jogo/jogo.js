@@ -25,7 +25,7 @@ const Jogo = (function() {
   // ---------- ícones (um quadro do atlas num <canvas>) ----------
   function quadroCarta(id) {
     const c = CARTA[id];
-    return c.tipo === "soldado" ? "s_" + id + "_m" : c.tipo === "veiculo" ? "v_" + id + "_0" : id === "torreta" ? "d_torreta_0" : "d_" + id;
+    return c.tipo === "soldado" ? "s_" + id + "_m" : c.tipo === "veiculo" ? "v_" + id + "_0" : id === "torreta" ? "d_torreta_0" : id === "metralhadora" ? "t_ico" : id === "arame" ? "arame_0" : "d_" + id;
   }
   function quadroSuporte(id) { return { artilharia: "obus", missil: "missil", helicoptero: "heli_0", bombardeio: "bombardeiro", suprimentos: "caixa_p" }[id]; }
   // retrato = só a parte de cima do boneco (cabeça, tronco e arma), para aparecer grande na carta
@@ -191,7 +191,7 @@ const Jogo = (function() {
     if (nome === "carta") {
       const id = origem.dataset.id, c = CARTA[id];
       if (B.recursos < c.custo) { aviso(t("sem_recurso")); Som.tocar("erro"); return; }
-      if (c.lugar === "muro") { jogar(id); return; }
+      if (c.lugar === "muro" || c.lugar === "topo") { jogar(id); return; }   // reforço e metralhadora do muro: um toque e já vão para o muro da frente
       selecionar(id);
     } else if (nome === "suporte") {
       const i = +origem.dataset.i;
@@ -234,7 +234,7 @@ const Jogo = (function() {
       const e = Entrada.eixo(); if (Math.abs(e.x) > 0.2 && !Entrada.bloqueado) Cena.rolar(e.x * 900 * dt);
       if (j.ctlH && (Entrada.apertou("cima") || Entrada.apertou("baixo"))) {
         const n = B.deck.length, d = Entrada.apertou("baixo") ? 1 : -1; j.selI = ((j.selI < 0 ? (d > 0 ? -1 : 0) : j.selI) + d + n) % n;
-        const id = B.deck[j.selI]; j.sel = null; if (CARTA[id].lugar !== "muro") selecionar(id); else j.sel = id;
+        const id = B.deck[j.selI]; j.sel = null; if (CARTA[id].lugar !== "muro" && CARTA[id].lugar !== "topo") selecionar(id); else j.sel = id;
       }
       if (Entrada.apertou("confirmar")) { if (j.sel) jogar(j.sel); else if (B.estado === "preparando" && (B.esquadroes.length || !j.ctlH)) acao("iniciar"); else if (B.estado === "batalha" && j.ctlH) Batalha.atirarMorteiro(); }
       Cena.mira = j.ctlH && B.estado === "batalha" && !j.sel && !j.pego && Entrada.dispositivo === "mouse" && Telas.atual === "jogo" && Cena.campoDeTiro(p.x, p.y) ? { x: p.x, y: p.y } : null;

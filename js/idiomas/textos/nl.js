@@ -54,7 +54,7 @@ TEXTOS.nl = {
   fala_recarregando: "Herladen!",
   fala_quente: "Hij gloeit!",
   fala_medico: "Hou vol!",
-  fala_recua: "Terugtrekken!",
+  fala_recua: "Terugtrekken!", fala_firmes: "Houd stand!", fala_artilharia: "Artillerie, vuur!", fala_granada: "Granaat!",
   fala_fogo: "Vuur!",
   fala_chefe: "Wat een reus!",
   fala_vitoria: "Alles veilig!",

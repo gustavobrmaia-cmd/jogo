@@ -54,7 +54,7 @@ TEXTOS.pl = {
   fala_recarregando: "Przeładowuję!",
   fala_quente: "Ale gorąco!",
   fala_medico: "Trzymaj się!",
-  fala_recua: "Odwrót!",
+  fala_recua: "Odwrót!", fala_firmes: "Trzymać się!", fala_artilharia: "Artyleria, ognia!", fala_granada: "Granat!",
   fala_fogo: "Ognia!",
   fala_chefe: "Ale wielki!",
   fala_vitoria: "Czysto!",

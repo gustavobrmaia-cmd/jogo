@@ -54,7 +54,7 @@ TEXTOS.es = {
   fala_recarregando: "¡Recargando!",
   fala_quente: "¡Está ardiendo!",
   fala_medico: "¡Aguanta!",
-  fala_recua: "¡Retirada!",
+  fala_recua: "¡Retirada!", fala_firmes: "¡Resistan!", fala_artilharia: "¡Artillería, fuego!", fala_granada: "¡Granada!",
   fala_fogo: "¡Fuego!",
   fala_chefe: "¡Mira qué tamaño!",
   fala_vitoria: "¡Despejado!",

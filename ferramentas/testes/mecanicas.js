@@ -1,0 +1,136 @@
+"use strict";
+// =========================
+// TESTES DAS MECÂNICAS DA BATALHA (rodam dentro do jogo aberto no navegador de teste; chamados por base.js).
+// O motor é adiantado à mão (Batalha.passo) dentro de cada cena, para o resultado não depender do relógio.
+// Confere: metralhadora automática no alto do muro (esquenta, para, volta; zumbi não alcança; cai com o muro),
+// fuzileiros recarregando e jogando granada (zumbi voa), arame deitado (freia, arranha e se gasta),
+// artilharia pedida pelo rádio (obuses caindo um a um), canhão do tanque fumegando e recarregando,
+// e a horda atropelando quem ficou para trás do muro caído.
+// =========================
+module.exports = async function mecanicas(pg, confere) {
+  await pg.evaluate(() => { Poki.jogando(false); Progresso.d.fase = Math.max(Progresso.d.fase, 6); Telas.ir("jogo", { fase: 5 }); });
+  await pg.waitForTimeout(900);
+  const r = await pg.evaluate(() => {
+    const o = {}, Bt = Batalha, B = Bt.B, dt = 1 / 30;
+    let evs = [];
+    // adianta o motor; "antes" roda a cada passo (segurar zumbis no lugar, deixá-los duros...)
+    const passo = (seg, antes) => { for (let t = 0; t < seg; t += dt) { if (antes) antes(); Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
+    const quantos = (tipo, f) => evs.filter((e) => e.t === tipo && (!f || f(e))).length;
+    const duro = (z) => { z.vida = z.max = 1e6; };
+    B.recursos = 99999; B.ondas = []; B.zumbis.length = 0;   // sem as ondas da fase: só os zumbis que o teste põe
+
+    // ---- metralhadora: vai para o alto do muro, sozinha; cabem duas ----
+    const mx = Bt.muroFrente().x;
+    const g1 = Bt.jogarCarta("metralhadora"), g2 = Bt.jogarCarta("metralhadora"), g3 = Bt.jogarCarta("metralhadora");
+    o.topo = typeof g1 === "object" && g1.lugar === "topo" && g1.tipo === "defesa" && g1.membros.length === 1 && g1.x === mx && typeof g2 === "object" && g2.faixa !== g1.faixa && g3 === "vaga";
+    o.topoD = [typeof g1 === "object" ? g1.lugar + "/" + g1.tipo + "/" + g1.membros.length : g1, typeof g2 === "object" ? g2.faixa : g2, g3].join(" ");
+    const fz = Bt.jogarCarta("fuzileiros");
+    Bt.comecar();
+    // ---- atira sozinha, sem recarregar; o cano esquenta, ela para e depois volta ----
+    let zs = []; for (let k = 0; k < 4; k++) { const z = Bt.criarZumbi("z_civil", mx + 300 + k * 20, 0); zs.push(z); }
+    const segura = () => zs.forEach((z, k) => { duro(z); z.x = mx + 300 + k * 20; });
+    const m1 = g1.membros[0]; let tQuente = -1, tirosQuente = 0, voltou = false, t = 0, calorMax = 0;
+    for (; t < 22 && !voltou; t += dt) {
+      segura(); const jaQuente = m1.quente > 0; Bt.passo(dt);
+      B.eventos.forEach((e) => { evs.push(e); if (e.t === "tiro" && e.uid === g1.uid) { if (jaQuente) tirosQuente++; else if (tQuente >= 0) voltou = true; } });
+      B.eventos.length = 0; calorMax = Math.max(calorMax, m1.calor);
+      if (tQuente < 0 && m1.quente > 0) tQuente = t;
+    }
+    o.esquenta = tQuente > 2 && tirosQuente === 0 && voltou && quantos("superaqueceu", (e) => e.topo) >= 1 && quantos("recarrega", (e) => e.uid === g1.uid) === 0 && quantos("tiro", (e) => e.topo && e.uid === g1.uid) > 20;
+    o.esquentaD = "quente aos " + tQuente.toFixed(1) + "s, tiros com o cano quente " + tirosQuente + ", voltou " + voltou + ", tiros " + quantos("tiro", (e) => e.uid === g1.uid);
+    // ---- fuzileiros: pente acaba -> recarrega (sem atirar enquanto isso) ----
+    const tirosF = quantos("tiro", (e) => e.uid === fz.uid), recF = quantos("recarrega", (e) => e.uid === fz.uid);
+    o.recarga = recF >= 3 && tirosF >= recF * 5 && tirosF <= (recF + 3) * 6 + 3;
+    o.recargaD = "tiros " + tirosF + " recargas " + recF;
+    // ---- granada: o fuzileiro joga, e quem está perto da explosão sai voando ----
+    evs = []; zs.forEach((z, k) => { z.x = mx + 200 + k * 9; }); const seguraG = () => zs.forEach((z) => { if (!z.voando) duro(z); });
+    fz.membros.forEach((m) => { m.gran = 0.05; });
+    let voaram = 0; for (let tt = 0; tt < 4; tt += dt) { seguraG(); Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; voaram = Math.max(voaram, zs.filter((z) => z.voando).length); }
+    o.granada = quantos("arremessa") >= 1 && quantos("lanca", (e) => e.mao) >= 1 && quantos("explosao") >= 1 && voaram >= 1;
+    o.granadaD = "arremessos " + quantos("arremessa") + " lançadas " + quantos("lanca", (e) => e.mao) + " explosões " + quantos("explosao") + " voando " + voaram;
+    // ---- zumbi não alcança a metralhadora: bate no muro e ela continua inteira ----
+    zs.forEach((z) => { z.vivo = false; }); B.zumbis.length = 0; evs = [];
+    const muro = Bt.muroFrente(), vidaMuro0 = muro.vida; zs = [Bt.criarZumbi("z_civil", mx + 40, 0), Bt.criarZumbi("z_civil", mx + 46, 0)];
+    passo(4, () => zs.forEach(duro));
+    o.alcanca = muro.vida < vidaMuro0 && g1.membros[0].vivo && g2.membros[0].vivo && g1.membros[0].vida === g1.membros[0].max;
+    o.alcancaD = "muro " + Math.round(vidaMuro0) + " -> " + Math.round(muro.vida);
+    // ---- arame deitado: quem passa fica lento, se arranha, e o arame vai se gastando até acabar ----
+    zs.forEach((z) => { z.vivo = false; }); B.zumbis.length = 0; evs = []; muro.vida = muro.max;
+    const ar = Bt.jogarCarta("arame"), am = ar.membros[0];
+    const dentro = Bt.criarZumbi("z_civil", ar.x + 100, 0), fora = Bt.criarZumbi("z_civil", ar.x + 400, 0); dentro.vida = dentro.max = fora.vida = fora.max = 5000;
+    B.esquadroes.forEach((e) => { e.membros.forEach((m) => { m.cd = 99; }); });   // ninguém atira: só o arame age
+    const xd = dentro.x, xf = fora.x; passo(1.5, () => B.esquadroes.forEach((e) => e.membros.forEach((m) => { m.cd = 99; m.gran = 99; })));
+    const andouD = xd - dentro.x, andouF = xf - fora.x;
+    o.arame = ar.lugar === "frente" && andouD > 3 && andouD < andouF * 0.7 && dentro.vida < 5000 && fora.vida === 5000 && am.vida < am.max && am.vivo;
+    o.arameD = "andou no arame " + andouD.toFixed(1) + " x fora " + andouF.toFixed(1) + ", vida " + Math.round(dentro.vida) + ", arame " + Math.round(am.vida) + "/" + am.max;
+    am.vida = 1; dentro.x = ar.x + 60; passo(1.2, () => B.esquadroes.forEach((e) => e.membros.forEach((m) => { m.cd = 99; m.gran = 99; })));
+    o.arameFim = !am.vivo && quantos("arameCaiu") === 1;
+    // ---- artilharia: pedido pelo rádio e os obuses caem um depois do outro ----
+    dentro.vivo = fora.vivo = false; B.zumbis.length = 0; evs = [];
+    const iA = B.suportes.findIndex((s) => s.id === "artilharia"); let art = "sem artilharia no deck";
+    if (iA >= 0) {
+      B.suportes[iA].cd = 0; const usou = Bt.usarSuporte(iA, mx + 300), obuses = B.voos.filter((v) => v.tipo === "obus");
+      const comecos = obuses.map((v) => v.t).sort((a, b) => b - a), espacados = comecos.every((v, k) => k === 0 || comecos[k - 1] - v > 0.2);
+      const radio0 = evs.length; B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0;
+      const radioNaHora = quantos("radio") === 1, exp0 = quantos("explosao");
+      passo(0.9); const cedo = quantos("explosao");   // ainda no rádio: nada caiu
+      passo(3.6);
+      o.artilharia = usou === true && obuses.length === SUPORTE.artilharia.tiros && obuses.length >= 4 && espacados && radioNaHora && cedo === exp0 && quantos("assobio") === obuses.length && quantos("explosao") === obuses.length && obuses.every((v) => v.de.y < -500 && Math.abs(v.para.x - (mx + 300)) <= 100);
+      art = "obuses " + obuses.length + " espaçados " + espacados + " rádio " + radioNaHora + " cedo " + (cedo - exp0) + " assobios " + quantos("assobio") + " explosões " + quantos("explosao");
+    }
+    o.artilhariaD = art;
+    // ---- tanque: atira, o cano fica fumegando, a culatra fecha (recarga) e só então atira de novo ----
+    evs = []; const tq = Bt.jogarCarta("tanque"); let ordem = "";
+    if (typeof tq === "object") {
+      const alvo = Bt.criarZumbi("z_civil", tq.x + 300, 0); let fum = 0;
+      for (let tt = 0; tt < 14 && quantos("canhao") < 2; tt += dt) { duro(alvo); alvo.x = tq.x + 300; alvo.voando = false; alvo.y = 0; Bt.passo(dt); B.eventos.forEach((e) => { evs.push(e); if (e.t === "canhao") ordem += "T"; if (e.t === "recargaTanque") ordem += "R"; }); B.eventos.length = 0; fum = Math.max(fum, tq.membros[0].fumaca || 0); }
+      o.tanque = ordem === "TRT" && fum > 1.5; ordem += " fumaça " + fum.toFixed(1); alvo.vivo = false;
+    } else ordem = String(tq);
+    o.tanqueD = ordem;
+    // ---- o muro cai: as metralhadoras dele caem junto; os soldados ficam e a horda passa por cima ----
+    B.zumbis.length = 0; evs = []; const fzX = fz.x, vivos0 = fz.membros.filter((m) => m.vivo).length;
+    fz.membros.forEach((m) => { m.vida = m.max; });
+    zs = []; for (let k = 0; k < 8; k++) zs.push(Bt.criarZumbi("z_civil", mx + 30 + k * 6, 0));
+    const calma = () => { zs.forEach(duro); B.esquadroes.forEach((e) => e.membros.forEach((m) => { m.cd = 99; m.gran = 99; })); };   // ninguém atira: o teste é a horda chegando e passando
+    muro.vida = 1; for (let k = 0; k < 16 && muro.vivo; k++) passo(0.5, calma);
+    const caiu = !muro.vivo && Bt.muroFrente() !== muro;
+    o.muroCai = caiu && !g1.membros[0].vivo && !g2.membros[0].vivo && quantos("torretaCaiu") === 2 && fz.cercado === true && fz.x === fzX && (typeof tq !== "object" || tq.alvoX < Bt.muroFrente().x);
+    o.muroCaiD = "caiu " + caiu + " torretas " + quantos("torretaCaiu") + " cercado " + fz.cercado + " x " + fzX + "->" + fz.x;
+    passo(9, calma);
+    const baixas = quantos("baixa", (e) => e.atropelado), pisadas = quantos("atropela");
+    o.atropelo = pisadas >= vivos0 && baixas >= 1;
+    o.atropeloD = "pisadas " + pisadas + " baixas " + baixas + " vivos " + fz.membros.filter((m) => m.vivo).length + "/" + vivos0;
+    // ---- quem o jogador puxa para trás do muro novo se salva ----
+    const fz2 = Bt.jogarCarta("fuzileiros");
+    if (typeof fz2 === "object") { fz2.cercado = true; const v = Bt.vagaLivre("atras"); o.salva = !!v && Bt.mover(fz2, v.x, v.faixa) && fz2.cercado === false; } else o.salva = false;
+    zs.forEach((z) => { z.vivo = false; }); B.zumbis.length = 0;
+    // deixa montada uma cena com tudo para o desenho rodar de verdade nos próximos quadros
+    Bt.jogarCarta("metralhadora"); Bt.jogarCarta("arame"); for (let k = 0; k < 6; k++) Bt.criarZumbi("z_civil", Bt.muroFrente().x + 150 + k * 30, 0);
+    if (iA >= 0) { B.suportes[iA].cd = 0; Bt.usarSuporte(iA); }
+    return o;
+  });
+  confere("metralhadora: carta de defesa que vai para o alto do muro, sem soldado (cabem duas)", r.topo, r.topoD);
+  confere("metralhadora: atira sozinha sem recarregar; o cano esquenta, ela para e volta", r.esquenta, r.esquentaD);
+  confere("fuzileiros: o pente acaba e eles recarregam", r.recarga, r.recargaD);
+  confere("fuzileiros jogam granada e os zumbis da explosão saem voando", r.granada, r.granadaD);
+  confere("zumbi não alcança a metralhadora do muro (bate no muro)", r.alcanca, r.alcancaD);
+  confere("arame deitado: freia e arranha quem passa, e vai se gastando", r.arame, r.arameD);
+  confere("arame gasto some", r.arameFim);
+  confere("artilharia: pedido pelo rádio, depois os obuses caem do céu um a um", r.artilharia, r.artilhariaD);
+  confere("tanque: tiro, cano fumegando, recarga e tiro de novo", r.tanque, r.tanqueD);
+  confere("muro cai: as metralhadoras dele caem junto, os soldados ficam e o tanque recua", r.muroCai, r.muroCaiD);
+  confere("a horda passa por cima de quem ficou (atropelo)", r.atropelo, r.atropeloD);
+  confere("esquadrão puxado para trás do muro novo se salva", r.salva);
+  // o desenho de tudo isso (metralhadora no muro, arame, rádio, obuses, cápsulas) roda sem erro e o toque na carta monta a metralhadora
+  await pg.waitForTimeout(1600);
+  const d = await pg.evaluate(() => {
+    const B = Batalha.B, topo0 = B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length;
+    B.recursos = 99999; const carta = [...document.querySelectorAll("#cartas .carta")].filter((c) => c.dataset.id === "metralhadora")[0];
+    if (carta) Jogo.acao("carta", carta);
+    const q = ATLAS.q, tem = ["t_base", "t_ico", "arame_0", "arame_2", "t_arma_0_0", "t_arma_6_3"].every((n) => !!q[n]) && !!Cena.IMG.folhas[q.t_base[0]];
+    return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado };
+  });
+  confere("folha nova carregada (metralhadora do muro e arame deitado)", d.tem, JSON.stringify(d));
+  confere("toque na carta da metralhadora já monta no muro (sem escolher lugar)", !d.carta || (d.topo1 === d.topo0 + 1 && !d.sel), JSON.stringify(d));
+  await pg.waitForTimeout(500);
+};
