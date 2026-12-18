@@ -21,7 +21,7 @@ const Batalha = (function() {
       muros: MUNDO.muros.map(function(x, i) { const v = Math.round(MUNDO.vidaMuro[i] * f.muro); return { x: x, vida: v, max: v, vivo: true, i: i }; }),
       camada: 0, fabricas: MUNDO.fabricasX.map(function(x, i) { return { x: x, y: FAB_Y, viva: i === 0, vida: 750, max: 750, i: i, anima: 0 }; }),
       esquadroes: [], zumbis: [], voos: [], fila: [], suportes: [], aereos: [], seq: 1,
-      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0 } };
+      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0 }, combo: 0, comboT: -9, lento: 0 };
     (suportes || []).forEach(function(id) { B.suportes.push({ id: id, cd: 0, usadoCamada: false }); });
     // agenda das ondas (cada onda começa "pausa" segundos depois da anterior terminar de sair)
     let t = 0;
@@ -174,8 +174,12 @@ const Batalha = (function() {
   }
   function matar(z) {
     z.vivo = false; B.mortos++;
+    // SEQUÊNCIA: abates seguidos (menos de MUNDO.combo.tempo s entre um e outro) contam; a cada marco vem um bônus de minério
+    B.combo = B.tBatalha - B.comboT < MUNDO.combo.tempo ? B.combo + 1 : 1; B.comboT = B.tBatalha;
+    if (MUNDO.combo.marcos.indexOf(B.combo) >= 0) { const bonus = B.combo * MUNDO.combo.bonus; B.recursos += bonus; ev({ t: "combo", n: B.combo, bonus: bonus }); }
     B.recursos += z.d.premio * MUNDO.premioZumbi;
-    ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe, premio: Math.round(z.d.premio * MUNDO.premioZumbi) });
+    ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe, lanca: z.lanca || 0, premio: Math.round(z.d.premio * MUNDO.premioZumbi) });
+    if (z.chefe) B.lento = 1.1;   // câmera lenta (quem usa é o Jogo; o simulador ignora)
     if (z.d.comp === "explosivo") explodir(z.x, z.y, z.d.raio, 60, "zumbis");   // o inchado estoura e machuca os vizinhos
     if (z.chefe) fala(null, "fala_vitoria_chefe");
   }
@@ -189,7 +193,8 @@ const Batalha = (function() {
       const dist = Math.abs(z.x - x);
       if (dist <= raio) {
         let k = 1 - dist / raio * 0.5; if (extra && extra.blindagem && (z.d.bala || z.chefe)) k *= extra.blindagem;
-        dano(z, v * k, true);
+        z.lanca = z.x >= x - 6 ? 1 : -1; dano(z, v * k, true); z.lanca = 0;
+        if (z.vivo && !z.chefe && z.d.comp !== "gigante" && !z.sub && !z.voando && !(extra && extra.empurra)) z.tranco = Math.max(z.tranco || 0, (MUNDO.tranco || 0) * k / z.d.tam);
         if (extra && extra.empurra && z.vivo && !z.chefe && z.d.comp !== "gigante" && !z.sub) { z.voando = true; z.vy = -rnd(380, 560); z.vx = rnd(160, 320); z.girov = rnd(6, 12); }
         else if (extra && extra.empurra && !z.vivo && !z.sub) ev({ t: "voou", x: z.x, id: z.id, tam: z.d.tam });
       }
@@ -245,6 +250,7 @@ const Batalha = (function() {
       if (z.y >= 0 && z.vy > 0) { z.y = 0; z.voando = false; z.giro = 0; z.vx = 0; ev({ t: "caiu", x: z.x }); dano(z, 15, true); }
       return;
     }
+    if (z.tranco > 0) { const t = Math.min(z.tranco, 130 * dt); z.x += t; z.tranco -= t; }
     if (z.queima > 0) { z.queima -= dt; dano(z, 9 * dt, true); }
     if (z.buff > 0) z.buff -= dt;
     let vel = d.vel * (z.buff > 0 ? 1.5 : 1) * (z.lento > 0 ? 0.5 : 1);
@@ -465,7 +471,7 @@ const Batalha = (function() {
     B.zumbis = B.zumbis.filter(function(z) { return z.vivo; });
     passoVoos(dt); passoAereos(dt);
     if (B.estado === "batalha" && !B.fila.length && !B.zumbis.length) {
-      B.estado = "vitoria"; ev({ t: "vitoria" });
+      B.estado = "vitoria"; ev({ t: "vitoria" }); B.lento = Math.max(B.lento || 0, 0.7);
       B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { m.comemora = 3; }); }); fala(null, "fala_vitoria");
     }
   }

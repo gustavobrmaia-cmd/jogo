@@ -73,5 +73,5 @@ const Som = (function() {
     const s = a.createBufferSource(); s.buffer = buffers[nome]; s.loop = true; s.connect(canalMusica); s.start(); musicaAtual = s;
   }
   return { tocar: tocar, efeito: efeito, carregar: carregar, musica: musica, aplicar: aplicar,
-    get ligado() { return !!a && a.state === "running"; }, get calado() { return mudoAnuncio || Save.config.mudo; } };
+    get ligado() { return !!a && a.state === "running"; }, get ctx() { return a; }, get canalMusica() { return canalMusica; }, get calado() { return mudoAnuncio || Save.config.mudo; } };
 })();

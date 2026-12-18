@@ -186,7 +186,8 @@ const Jogo = (function() {
   // ---------- relógio ----------
   function passo(dt) {
     if (!B || !j.ativo) return;
-    for (let k = 0; k < j.vel; k++) Batalha.passo(dt);
+    const lento = B.lento > 0; if (lento) B.lento -= dt;   // câmera lenta: chefe caindo e o último zumbi da fase
+    for (let k = 0; k < j.vel; k++) Batalha.passo(lento ? dt * 0.3 : dt);
     if (j.vivo && (B.estado === "vitoria" || B.estado === "derrota")) {
       j.tFim += dt;
       if (!j.avisou) { j.avisou = true; selecionar(null); Som.tocar(B.estado === "vitoria" ? "vitoria" : "derrota"); }
@@ -213,9 +214,18 @@ const Jogo = (function() {
     Cena.cam.area = { x: 0, y: 0, w: L, h: Math.max(200, A - hp) };
     g.fillStyle = "#150e2a"; g.fillRect(0, 0, L, A);
     Cena.desenhar(g, B, Math.min(0.05, relogio()));
+    trilha();
+  }
+  // a música acompanha a batalha: calma montando o exército, cresce a cada onda, muda no chefe, cala no fim
+  function trilha() {
+    if (B && j.vivo) {
+      if (B.estado === "vitoria" || B.estado === "derrota") Musica.tocar("", 0);
+      else { const chefe = B.zumbis.some(function(z) { return z.chefe; }); Musica.tocar(chefe ? "chefe" : "batalha", Telas.atual !== "jogo" || B.estado === "preparando" ? 0 : chefe ? 3 : Math.max(1, Math.min(3, 1 + B.onda))); }
+    } else Musica.tocar("menu", Telas.atual === "menu" ? 2 : 1);
+    Musica.passo();
   }
   let antes = 0;
-  function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return (Telas.atual === "jogo" || Telas.atual === "menu") && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) : d * 0.0001; }
+  function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return (Telas.atual === "jogo" || Telas.atual === "menu") && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) * (B && B.lento > 0 && j.vivo ? 0.4 : 1) : d * 0.0001; }
 
   return { carregar: carregar, iniciarFase: iniciarFase, passo: passo, quadro: quadro, desenhar: desenhar, reviver: reviver, acao: acao, icone: icone,
     quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, vitrine: vitrine, jogar: jogar,

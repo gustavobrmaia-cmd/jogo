@@ -55,5 +55,8 @@
   E("derrota", function(a, s, t) { [392, 330, 262, 196].forEach(function(f, i) { tom(a, s, t, "triangle", f, f * 0.97, 0.26, 0.14, i * 0.2); }); });
   E("caixa", function(a, s, t) { [660, 880, 1320].forEach(function(f, i) { tom(a, s, t, "square", f, f, 0.1, 0.07, i * 0.07); }); chiado(a, s, t, 0.3, 0.06, 5000, 1500, "highpass"); });
   E("estrela", function(a, s, t) { tom(a, s, t, "square", 1047, 1568, 0.14, 0.08); });
+  E("trovao", function(a, s, t) { chiado(a, s, t, 0.25, 0.2, 3000, 400, "lowpass", 0.2); chiado(a, s, t, 1.6, 0.3, 500, 40, "lowpass", 0.25); tom(a, s, t, "sine", 60, 25, 1.2, 0.25, 0.3); });
+  E("pepita", function(a, s, t) { tom(a, s, t, "square", 1568, 2093, 0.05, 0.022); });
+  E("combo", function(a, s, t) { [784, 988, 1175, 1568].forEach(function(f, i) { tom(a, s, t, "square", f, f, 0.08, 0.06, i * 0.05); }); });
   E("inicio", function(a, s, t) { tom(a, s, t, "sawtooth", 220, 440, 0.5, 0.08); tom(a, s, t, "sawtooth", 330, 660, 0.5, 0.06, 0.05); });
 })();

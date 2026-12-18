@@ -22,7 +22,9 @@ const MUNDO = {
   vista: 340,                 // ninguém atira em zumbi que ainda não chegou a esta distância do muro (tudo acontece na tela)
   vidaZumbi: 0.7,             // HORDAS: mais zumbis, cada um mais fraco (ver o fim deste arquivo)
   premioZumbi: 0.35,          // recurso por zumbi derrubado = premio do zumbi x isto
-  morteiro: { recarga: 1.3, dano: 55, raio: 58 }   // o morteiro do comandante: quem atira é o jogador (toque no campo)
+  morteiro: { recarga: 1.3, dano: 55, raio: 58 },  // o morteiro do comandante: quem atira é o jogador (toque no campo)
+  tranco: 16,                 // explosão empurra para trás quem sobrou (dividido pelo tamanho do zumbi)
+  combo: { tempo: 2.6, marcos: [10, 25, 50, 100, 150, 200], bonus: 2 }   // sequência de abates: em cada marco ganha (abates x bonus) de minério
 };
 const FASES = [
   { forca: 1.2, muro: 1, moedas: 120, ondas: [
@@ -81,5 +83,8 @@ FASES.forEach(function(f) { f.ondas.forEach(function(o, k) {
   o.pausa = k ? Math.round(o.pausa * 0.6) : 3;
   o.grupos.forEach(function(g) { if (!/^b_/.test(g[0]) && g[1] > 1) { g[1] = Math.round(g[1] * 1.5); g[2] = +(g[2] / 1.5).toFixed(2); } });
 }); });
+// CLIMA de cada fase (o céu, a luz e o tempo mudam: ver CLIMAS em js/jogo/arte/cena.js)
+const CLIMA_FASE = ["tarde", "ocaso", "noite", "chuva", "nevoa", "tempestade", "breu", "toxico", "garoa", "sangue"];
+FASES.forEach(function(f, i) { f.clima = CLIMA_FASE[i] || "tarde"; });
 FASES.forEach(function(f, i) { f.n = i + 1; f.chefe = f.ondas.some(function(o) { return o.grupos.some(function(g) { return /^b_/.test(g[0]); }); }); });
 function totalZumbis(f) { return f.ondas.reduce(function(s, o) { return s + o.grupos.reduce(function(a, g) { return a + g[1]; }, 0); }, 0); }

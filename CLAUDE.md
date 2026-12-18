@@ -85,7 +85,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 ## JOGO 4: Last Wall (Última Muralha) — defesa contra hordas, de lado, com cartas
 
 - **Arte**: pixel art estilizada "neo-noir" (cabeças redondas, cores vivas), desenhada por código em Python — nada de arte feita por IA.
-  `python3 ferramentas/arte/atlas.py` (~1 min; precisa de Pillow e numpy) gera `img/atlas0.png`, `img/cena/*.png` e `js/jogo/arte/atlas.js`.
+  `python3 ferramentas/arte/atlas.py` (~4 min; precisa de Pillow e numpy) gera `img/atlas0.png`, `img/cena/*.png` e `js/jogo/arte/atlas.js`.
   Regras para o Poki: sem sangue (gosma verde), sem costela à mostra, cruz verde (não vermelha), sem estrelas/bandeiras/insígnias.
 - **Motor** (`js/jogo/motor/batalha.js`): combate em 1 dimensão (x). Cada vaga tem 2 faixas de profundidade (0 = longe, 1 = perto) só para
   caber dois esquadrões no mesmo x (o "2.5D"); as duas fileiras ficam desencontradas (`desloc`). Zumbis entram a `MUNDO.entrada` do muro da
@@ -101,6 +101,17 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   Mapa e cartas pelo menu. A 1ª batalha da sessão entra sem anúncio.
 - **Interface em pixel** (`estilo.css`): fonte Jersey 15 (latim) e Pixelify Sans (cirílico), as duas OFL e dentro de `fonte/`; vietnamita e japonês usam a
   fonte do sistema. Cantos em degrau (`--canto`). Os dígitos da Pixelify são ruins de ler (5 parece S): por isso o latim é Jersey.
-- **Muro com volume**: `volume()` em `ferramentas/arte/atlas.py` estica a face do muro até o fundo da rua. **Balas**: `bala()` em `cena.js` (só visual; o dano é do motor).
+- **Muro com volume**: `volume()` em `ferramentas/arte/atlas.py` repete a face do muro em fileiras até o fundo da rua (cada uma mais apagada). **Balas**: `bala()` em `cena.js` (só visual; o dano é do motor).
+- **Clima e luz** (`CLIMAS` em `cena.js`; `CLIMA_FASE` em `fases.js` diz o de cada fase): tarde, ocaso, noite, chuva, névoa, tempestade (raios), breu,
+  tóxico, garoa e lua vermelha. Cada clima tem o seu céu (`ferramentas/arte/cenario.py` -> `img/cena/ceu*.png`), tinge a cidade de longe, acende
+  janelas e neons (`*_e.png` = só o que brilha, somado por cima) e escurece a rua com um **véu que as luzes furam** (`escurecer`): postes, holofotes
+  do muro, tiros e explosões clareiam de verdade. São DUAS telas: `telaF` (céu e cidade) e `tela` (rua, tropa, zumbis: só esta leva o véu).
+  Efeito que brilha é desenhado depois do véu (`efeitos(dt, true)`); o resto, antes. Clima novo = uma linha em `CLIMAS`.
+- **Impacto**: explosão arremessa quem morreu (`lanca` no evento `morte`) e empurra quem sobrou (`MUNDO.tranco`), deixa o chão queimado; o minério
+  do zumbi voa até o contador; **sequência de abates** (`B.combo`, marcos em `MUNDO.combo`) dá bônus de minério; câmera lenta (`B.lento`) quando
+  cai um chefe e o último zumbi; faixa de VITÓRIA/DERROTA com confete.
+- **Música** (`js/jogo/musica.js`): feita na hora, sem arquivo — trilhas "menu", "batalha" e "chefe"; as camadas entram conforme a onda
+  (`trilha()` no `jogo.js`). Sai pelo canal de música do `Som` (volume das opções; cala nos anúncios).
+- **Mapa**: cada fase é um quadrinho com o céu do clima dela (`TelasJogo.mapa`).
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

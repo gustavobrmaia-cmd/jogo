@@ -42,11 +42,17 @@ const TelasJogo = (function() {
   }
 
   // ---------- mapa ----------
+  const ASTRO_X = { ceu: 50, ceu_o: 31, ceu_n: 74, ceu_t: 50, ceu_v: 36, ceu_x: 23, ceu_s: 50 };   // onde está o sol/lua em cada céu (% do fundo)
   function mapa() {
     const s = Progresso.d, g = el("mapaFases"); g.textContent = "";
     el("mapaMoedas").textContent = fmt(s.moedas); el("mapaEstrelas").textContent = Progresso.totalEstrelas() + "/" + FASES.length * 3;
     FASES.forEach(function(f, i) {
-      const n = i + 1, b = novo("button", "fase" + (n > s.fase ? " trancada" : "") + (n === s.fase ? " atual" : "")); b.dataset.acao = "fase"; b.dataset.n = n; b.disabled = n > s.fase;
+      const n = i + 1, b = novo("button", "fase" + (n > s.fase ? " trancada" : "") + (n === s.fase ? " atual" : "") + (f.chefe ? " chefe" : "")); b.dataset.acao = "fase"; b.dataset.n = n; b.disabled = n > s.fase;
+      // cada fase mostra o céu do seu clima (noite, tempestade, lua vermelha...) com a cidade na frente
+      const cl = Cena.CLIMAS[f.clima] || Cena.CLIMAS.tarde;
+      b.style.backgroundImage = "linear-gradient(rgba(21,14,42,0) 35%, rgba(21,14,42,.8)), url(img/cena/meio.png), url(img/cena/" + cl.ceu + ".png)";
+      b.style.backgroundPosition = "center, " + (n * 37 % 100) + "% 100%, " + (ASTRO_X[cl.ceu] || 50) + "% 86%";
+      if (f.chefe) b.appendChild(novo("em", "ico-zumbi"));
       b.appendChild(novo("b", "", String(n)));
       const e = novo("span", "estrelinhas"); for (let k = 0; k < 3; k++) e.appendChild(novo("i", k < (s.estrelas[n] || 0) ? "cheia" : "")); b.appendChild(e);
       g.appendChild(b);

@@ -16,25 +16,20 @@ def poeT(nome, par, luz=True, esp=False):  # par = (Tela, ancora lógica)
     if esp: im = im.transpose(Image.FLIP_LEFT_RIGHT); anc = (im.width - anc[0], anc[1])
     poe(nome, im, anc, luz)
 
-def volume(im, dx=18, dy=46):
-    """Dá profundidade a um muro: a face de frente ganha um corpo que vai até o fundo da rua (para cima e para a direita),
-    com a lateral na sombra, o tampo claro e contorno escuro. Assim o muro atravessa as duas fileiras em vez de parecer um poste."""
+def volume(im, dx=16, dy=46, n=5):
+    """Dá profundidade a um muro: a MESMA face repetida em fileiras até o fundo da rua (cada uma mais para cima, um tiquinho
+    para a direita e mais apagada). É como os jogos de luta de rua desenham uma cerca que atravessa a rua: dá para ver que é
+    grosso e que cruza as duas filas, sem inventar um 'telhado' torto em cima do muro."""
     import numpy as np
-    a = np.array(im.convert("RGBA")); h, w = a.shape[:2]; out = np.zeros((h + dy, w + dx, 4), dtype=np.uint8)
-    op = a[:, :, 3] > 0; media = a[op][:, :3].astype(float).mean(axis=0)
-    noite = np.array([24, 12, 48.0]); lado = media * .5 + noite * .5; lado2 = media * .4 + noite * .6; topo = np.minimum(255, media * .86 + np.array([255, 190, 150]) * .2); topo2 = topo * .82
-    primeiro = op & ~np.roll(op, 1, axis=0); primeiro[0] = op[0]; y0 = int(np.argmax(op.any(axis=1))); primeiro[y0 + 14:] = False
-    tampo = primeiro | np.roll(primeiro, 1, axis=0); tampo &= op
-    linhas = np.zeros_like(op); linhas[::9] = True   # juntas horizontais na lateral
-    for i in range(dy, 0, -1):
-        ox = int(round(dx * i / dy)); oy = dy - i; reg = out[oy:oy + h, ox:ox + w]
-        reg[op] = np.append(lado, 255).astype(np.uint8); reg[op & linhas] = np.append(lado2, 255).astype(np.uint8)
-        reg[tampo] = np.append(topo2 if i % 11 == 0 else topo, 255).astype(np.uint8)
-    cheio = out[:, :, 3] > 0; borda = cheio & ~(np.roll(cheio, 1, 0) & np.roll(cheio, -1, 0) & np.roll(cheio, 1, 1) & np.roll(cheio, -1, 1))
-    out[borda] = np.array([20, 10, 40, 255], dtype=np.uint8)
-    reg = out[dy:dy + h, 0:w]; reg[op] = a[op]
-    return Image.fromarray(out, "RGBA")
-def poeMuro(nome, par, dx=18, dy=46):
+    a = np.array(im.convert("RGBA")); h, w = a.shape[:2]; out = Image.new("RGBA", (w + dx, h + dy), (0, 0, 0, 0)); noite = np.array([30, 16, 62.0])
+    for i in range(n - 1, -1, -1):   # do fundo para a frente
+        k = i / (n - 1); c = a.astype(np.float32).copy(); f = .16 + .44 * k if i else 0
+        c[..., :3] = c[..., :3] * (1 - f) + noite * f
+        if i:   # sombra da fileira da frente caindo no pé desta
+            yy = np.arange(h)[:, None]; s_ = np.clip((yy - (h - 30)) / 30.0, 0, 1) * .25; c[..., :3] *= (1 - s_[..., None])
+        out.alpha_composite(Image.fromarray(c.astype(np.uint8), "RGBA"), (int(round(dx * k)), int(round(dy * (1 - k)))))
+    return out
+def poeMuro(nome, par, dx=16, dy=46):
     T, a = par; k = getattr(T, 'k', 1); im = ilumina(T.img()); bb = im.getbbox(); im = im.crop(bb); anc = (a[0] * k - bb[0], a[1] * k - bb[1])
     v = volume(im, dx, dy); Q[nome] = (v, (int(round(anc[0])), int(round(anc[1] + dy))))
 

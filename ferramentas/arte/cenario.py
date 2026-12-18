@@ -19,33 +19,70 @@ def brilho(im, raio=5, forca=.5):
     mx = h[:, :, :3].max(2, keepdims=True); h[:, :, :3] = np.where(mx > 0, h[:, :, :3] * 255.0 / np.maximum(mx, 1), 0)
     out = im.copy(); out.alpha_composite(Image.fromarray(h.astype(np.uint8), "RGBA")); o = np.array(out); o[em] = a[em]; return Image.fromarray(o, "RGBA")
 
-def ceu(W=1120, extra=380):
-    C = Tela(W, CH + 2); rnd = random.Random(11); lim = B4[C.Y % 4, C.X % 4]; C.a[:, :, 3] = 255
-    fx = [(0, '#2a1a66'), (40, '#4a2488'), (82, '#8a2c96'), (124, '#d63c86'), (164, '#ff6a5a'), (202, '#ff9a48'), (CH + 2, '#ffd870')]
-    for (y0, c0), (y1, c1) in zip(fx, fx[1:]):
-        r = (C.Y >= y0) & (C.Y < y1); t = np.round((C.Y - y0) / (y1 - y0) * 8) / 8; C.a[r & (t <= lim), :3] = hexa(c0); C.a[r & (t > lim), :3] = hexa(c1)
-    for _ in range(W * 140 // 800):
-        x, y = rnd.randint(0, W - 1), rnd.randint(0, 92); C.px(x, y, hexa(rnd.choice(('#d8c8ff', '#8a7ac8', '#ffffff', '#6a5aa8'))))
+# CÉUS: um por clima (js/jogo/arte/cena.js CLIMAS). grad = cores de cima para baixo; alto = o céu de cima (celular em pé).
+CEUS = {
+    'ceu':   dict(grad=['#2a1a66', '#4a2488', '#8a2c96', '#d63c86', '#ff6a5a', '#ff9a48', '#ffd870'], alto=['#0e0830', '#190e48', '#2a1a66'], estrelas=1,
+                  astro=(.5, 196, 84, ['#ffb866', '#ffdf8a', '#fff3c0'], '#ff8548'), nuvens=['#6a2470', '#c8456a', '#ff8a5c', '#4a1c62'], passaros=True),
+    'ceu_o': dict(grad=['#120b3c', '#22145e', '#3e2084', '#6e2c92', '#a83c8c', '#dc5a7a', '#ff9070'], alto=['#070420', '#0c0730', '#120b3c'], estrelas=2,
+                  astro=(.36, 232, 60, ['#ff7a5c', '#ffa870', '#ffd8a0'], '#e8506a'), nuvens=['#2e1658', '#6a3084', '#c05080', '#1e0e44']),
+    'ceu_n': dict(grad=['#060824', '#0a0f38', '#0f184e', '#162666', '#1e367e', '#284a96', '#3460aa'], alto=['#020314', '#04051c', '#060824'], estrelas=4,
+                  astro=(.68, 74, 34, ['#5a78c8', '#dfe8ff', '#ffffff'], None), crateras='#b4c4ec', nuvens=['#0e1844', '#20347a', '#4a68b8', '#080e30']),
+    'ceu_t': dict(grad=['#080a1c', '#0e1228', '#161c38', '#1e2848', '#2a3858', '#384a6a', '#4a5e7c'], alto=['#04050e', '#060814', '#080a1c'], estrelas=0,
+                  astro=None, nuvens=['#10162e', '#243050', '#40557a', '#0a0e20'], muitas=3),
+    'ceu_v': dict(grad=['#34446e', '#4a5c88', '#6a7aa2', '#8e98b8', '#b0b4c8', '#d0c8cc', '#f0dcc4'], alto=['#161e44', '#243058', '#34446e'], estrelas=.3,
+                  astro=(.4, 168, 44, ['#e8d4bc', '#f6ead4', '#fffaf0'], None), nuvens=['#62729e', '#94a0c0', '#c8cce0', '#50608e'], muitas=2),
+    'ceu_x': dict(grad=['#03121a', '#062228', '#0a3836', '#105244', '#1a7052', '#32965c', '#62c46c'], alto=['#01080e', '#020d14', '#03121a'], estrelas=1.5,
+                  astro=(.3, 84, 28, ['#2c8a5c', '#b8ffc8', '#eafff0'], None), crateras='#8ae0a4', nuvens=['#093430', '#1a664e', '#48b06a', '#052424']),
+    'ceu_s': dict(grad=['#12031a', '#24082a', '#400c38', '#661244', '#92204c', '#c03852', '#e85c5c'], alto=['#06010c', '#0c0214', '#12031a'], estrelas=1.5,
+                  astro=(.5, 128, 62, ['#8a1438', '#f04a5e', '#ff9c8c'], '#b0203e'), crateras='#d83c54', nuvens=['#340a2c', '#761844', '#c63c5a', '#1e061c']),
+}
+def degrade(C, cores, y0, y1):
+    lim = B4[C.Y % 4, C.X % 4]; n = len(cores) - 1
+    for i in range(n):
+        a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
+        r = (C.Y >= a) & (C.Y < b); t = np.round((C.Y - a) / (b - a) * 8) / 8; C.a[r & (t <= lim), :3] = hexa(cores[i]); C.a[r & (t > lim), :3] = hexa(cores[i + 1])
+def estrelas(C, rnd, n, ymax):
+    for _ in range(int(n)):
+        x, y = rnd.randint(1, C.w - 2), rnd.randint(1, ymax); C.px(x, y, hexa(rnd.choice(('#d8c8ff', '#8a7ac8', '#ffffff', '#6a5aa8'))))
         if rnd.random() < .08: C.px(x - 1, y, hexa('#8a7ac8'), 3, 1); C.px(x, y - 1, hexa('#8a7ac8'), 1, 3); C.px(x, y, hexa('#ffffff'))
-    sx, sy = W * .5, 196
-    C.cor(C.elipse(sx, sy, 84, 84), hexa('#ffb866')); C.cor(C.elipse(sx, sy, 78, 78), hexa('#ffdf8a')); C.cor(C.elipse(sx, sy, 68, 68), hexa('#fff3c0'))
-    for i, y in enumerate(range(int(sy) - 20, int(sy) + 60, 10)): C.cor(C.elipse(sx, sy, 84, 84) & (C.Y >= y) & (C.Y < y + 1 + i // 2), hexa('#ff8548'))
-    for x, y, rx in ((120, 116, 84), (330, 90, 62), (450, 146, 96), (50, 162, 60), (600, 110, 54), (250, 156, 50), (560, 60, 40), (180, 50, 46), (720, 136, 70), (760, 76, 44), (870, 112, 76), (950, 58, 48), (1020, 152, 84), (1085, 94, 52)):
-        m = C.elipse(x, y, rx, 4) | C.elipse(x + rx * .3, y - 4, rx * .5, 3.4) | C.elipse(x - rx * .4, y + 3, rx * .4, 2.4)
-        C.cor(m, hexa('#6a2470')); C.cor(C.faixa(m, 0, 1, 2), hexa('#c8456a')); C.cor(C.faixa(m, 0, 1, 1), hexa('#ff8a5c')); C.cor(C.faixa(m, 0, -1, 1), hexa('#4a1c62'))
-    for bx_, by_ in ((90, 70), (104, 76), (300, 40), (410, 100), (690, 58)): C.px(bx_, by_, hexa('#1c1034'), 2, 1); C.px(bx_ - 2, by_ - 1, hexa('#1c1034'), 2, 1); C.px(bx_ + 2, by_ - 1, hexa('#1c1034'), 2, 1)
+def ceu(tipo='ceu', W=1120, extra=380):
+    cf = CEUS[tipo]; C = Tela(W, CH + 2); rnd = random.Random(11); C.a[:, :, 3] = 255
+    degrade(C, cf['grad'], 0, CH + 2)
+    estrelas(C, rnd, W * 140 // 800 * cf['estrelas'], 92 if cf['estrelas'] <= 1 else 150)
+    if cf['astro']:
+        fx_, sy, r, cs, risca = cf['astro']; sx = W * fx_
+        C.cor(C.elipse(sx, sy, r, r), hexa(cs[0])); C.cor(C.elipse(sx, sy, r * .93, r * .93), hexa(cs[1])); C.cor(C.elipse(sx, sy, r * .81, r * .81), hexa(cs[2]))
+        if risca:
+            for i, y in enumerate(range(int(sy - r * .24), int(sy + r * .72), max(4, int(r * .12)))): C.cor(C.elipse(sx, sy, r, r) & (C.Y >= y) & (C.Y < y + 1 + i // 2), hexa(risca))
+        if cf.get('crateras'):
+            for dx, dy, cr in ((-.3, -.25, .2), (.25, .1, .26), (-.1, .4, .16), (.42, -.38, .1), (-.5, .2, .09)):
+                C.cor(C.elipse(sx + dx * r, sy + dy * r, cr * r, cr * r * .85) & C.elipse(sx, sy, r * .8, r * .8), hexa(cf['crateras']))
+    nv = cf['nuvens']; lista = [(120, 116, 84), (330, 90, 62), (450, 146, 96), (50, 162, 60), (600, 110, 54), (250, 156, 50), (560, 60, 40), (180, 50, 46), (720, 136, 70), (760, 76, 44), (870, 112, 76), (950, 58, 48), (1020, 152, 84), (1085, 94, 52)]
+    for k in range(1, cf.get('muitas', 1)):
+        lista += [((x * 7 + 190 * k) % W, 20 + (y * 3 + 47 * k) % 190, rx + 30 * k) for x, y, rx in lista[:14]]
+    for x, y, rx in lista:
+        g_ = 1.6 if cf.get('muitas') else 1
+        m = C.elipse(x, y, rx, 4 * g_) | C.elipse(x + rx * .3, y - 4 * g_, rx * .5, 3.4 * g_) | C.elipse(x - rx * .4, y + 3 * g_, rx * .4, 2.4 * g_)
+        C.cor(m, hexa(nv[0])); C.cor(C.faixa(m, 0, 1, 2), hexa(nv[1])); C.cor(C.faixa(m, 0, 1, 1), hexa(nv[2])); C.cor(C.faixa(m, 0, -1, 1), hexa(nv[3]))
+    if cf.get('passaros'):
+        for bx_, by_ in ((90, 70), (104, 76), (300, 40), (410, 100), (690, 58)): C.px(bx_, by_, hexa('#1c1034'), 2, 1); C.px(bx_ - 2, by_ - 1, hexa('#1c1034'), 2, 1); C.px(bx_ + 2, by_ - 1, hexa('#1c1034'), 2, 1)
     base = C.img()
-    # céu alto (celular em pé mostra muito mais céu): noite com estrelas por cima do pôr do sol
-    A = Tela(W, extra); A.a[:, :, 3] = 255; lim = B4[A.Y % 4, A.X % 4]
-    fx = [(0, '#0e0830'), (extra * .45, '#190e48'), (extra, '#2a1a66')]
-    for (y0, c0), (y1, c1) in zip(fx, fx[1:]):
-        r = (A.Y >= y0) & (A.Y < y1); t = np.round((A.Y - y0) / (y1 - y0) * 8) / 8; A.a[r & (t <= lim), :3] = hexa(c0); A.a[r & (t > lim), :3] = hexa(c1)
-    for _ in range(W * extra // 900):
-        x, y = rnd.randint(1, W - 2), rnd.randint(1, extra - 2); A.px(x, y, hexa(rnd.choice(('#d8c8ff', '#8a7ac8', '#ffffff', '#6a5aa8', '#6a5aa8'))))
-        if rnd.random() < .07: A.px(x - 1, y, hexa('#8a7ac8'), 3, 1); A.px(x, y - 1, hexa('#8a7ac8'), 1, 3); A.px(x, y, hexa('#ffffff'))
+    # céu alto (celular em pé mostra muito mais céu)
+    A = Tela(W, extra); A.a[:, :, 3] = 255; degrade(A, cf['alto'], 0, extra)
+    estrelas(A, rnd, W * extra // 900 * max(.4, cf['estrelas']), extra - 2)
     out = Image.new("RGBA", (W, extra + base.height)); out.paste(A.img(), (0, 0)); out.paste(base, (0, extra))
     return out
-
+# só o que brilha (janelas, neon, lâmpadas) + um halo: à noite o jogo soma isto por cima da camada escurecida
+def emissivo(im, lim=226):
+    a = np.array(im.convert("RGBA")).astype(np.int32); v = a[..., :3].max(axis=2); mn = a[..., :3].min(axis=2)
+    m = (a[..., 3] > 200) & (v >= lim) & (v - mn >= 60)
+    o = np.zeros_like(a); o[m] = a[m]; o[..., 3] = np.where(m, 255, 0)
+    nucleo = Image.fromarray(o.astype(np.uint8), "RGBA")
+    pre = o.copy().astype(np.float32); pre[..., :3] *= (pre[..., 3:4] / 255.0)
+    bl = np.array(Image.fromarray(pre.astype(np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(4))).astype(np.float32)
+    al = np.clip(bl[..., 3] * 1.7, 0, 150); rgb = np.where(bl[..., 3:4] > 1, bl[..., :3] / np.maximum(bl[..., 3:4], 1) * 255, 0)
+    halo = np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8); out = Image.fromarray(halo, "RGBA"); out.alpha_composite(nucleo)
+    return out
 def predio(C, x, w, h, cor, luzc, nivel, sem, base):
     rnd = random.Random(sem); W = C.w; cb, cl = hexa(cor), hexa(luzc); esc = mist(cb, NOITE, .35); top = base - h; m = C.ret(x, top, w, h + 2)
     for _ in range(rnd.randint(1, 3)):
@@ -231,9 +268,11 @@ def chao(W=640):
 
 def gerar(pasta):
     os.makedirs(pasta, exist_ok=True); r = {}
-    for nome, im in (('ceu', ceu()), ('longe', longe()), ('meio', meio()), ('chao', chao())): im.save(os.path.join(pasta, nome + '.png'), optimize=True); r[nome] = im
+    for nome, im in [(k, ceu(k)) for k in CEUS] + [('longe', longe()), ('meio', meio()), ('chao', chao())]: im.save(os.path.join(pasta, nome + '.png'), optimize=True); r[nome] = im
+    for nome in ('longe', 'meio'): emissivo(r[nome]).save(os.path.join(pasta, nome + '_e.png'), optimize=True)
     p, cones = perto(); r['perto'] = p
-    for i in range(3): p.crop((i * 1000, 0, i * 1000 + 1000, p.height)).save(os.path.join(pasta, 'perto%d.png' % i), optimize=True)
+    for i in range(3):
+        c = p.crop((i * 1000, 0, i * 1000 + 1000, p.height)); c.save(os.path.join(pasta, 'perto%d.png' % i), optimize=True); emissivo(c).save(os.path.join(pasta, 'perto%d_e.png' % i), optimize=True)
     return r, cones
 def amostra(r, cam, W=640):
     T = VH - RUA - SUBH; v = Image.new("RGBA", (W, VH), (0, 0, 0, 255)); hc = r['ceu'].height; v.alpha_composite(r['ceu'].crop((240, hc - T, 240 + W, hc)))

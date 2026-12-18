@@ -140,6 +140,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("tocar no campo atira o morteiro onde tocou", mt.tiros === 1 && mt.cd > 0 && Math.abs((mt.voo || 0) - alvo[2]) < 30, JSON.stringify(mt) + " alvo " + Math.round(alvo[2]));
     await toca(pg, tipo, alvo[0], alvo[1]);
     confere("morteiro recarregando não atira de novo", (await B(pg, "B.morteiro.tiros")) === 1);
+    // ---- clima (céu, luz, chuva: um por fase) e música da batalha ----
+    const amb = await pg.ev(() => ({ climas: FASES.every((f) => !!Cena.CLIMAS[f.clima]), ceus: Object.keys(Cena.CLIMAS).every((k) => !!Cena.IMG[Cena.CLIMAS[k].ceu]), musica: Musica.nome, nivel: Musica.nivel }));
+    confere("toda fase tem clima e o céu de cada clima carregou", amb.climas && amb.ceus, JSON.stringify(amb));
+    confere("na batalha toca a trilha de batalha", amb.musica === "batalha" && amb.nivel >= 1, JSON.stringify(amb));
     // ---- pausa (Start do controle) e volta (com intervalo comercial) ----
     await pad(pg, 9);
     log = await pg.log();
