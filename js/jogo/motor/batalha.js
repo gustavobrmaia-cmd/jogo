@@ -455,15 +455,16 @@ const Batalha = (function() {
       } else if (a.tipo === "foguete" || a.tipo === "canhao" || a.tipo === "granada") {
         m.cd = 1 / a.cadencia * rnd(0.9, 1.1);
         const reto = a.tipo !== "granada", dur = Math.max(0.25, (z.x - x0) / (a.tipo === "canhao" ? 1500 : reto ? 750 : 520));
-        B.voos.push({ tipo: a.tipo, de: { x: x0 + (e.tipo === "veiculo" ? 20 : 42), y: e.tipo === "veiculo" ? -40 : -122 }, para: { x: z.x - z.d.vel * dur * 0.8, y: -10 }, t: 0, dur: dur, arco: reto ? 0 : 140, dano: a.dano * fn, raio: a.raio, empurra: a.empurra, blindagem: a.blindagem });
+        const bc = e.carta.boca || (e.tipo === "veiculo" ? [20, -40] : [42, -122]);
+        B.voos.push({ tipo: a.tipo, de: { x: x0 + bc[0], y: bc[1] }, para: { x: z.x - z.d.vel * dur * 0.8, y: -10 }, t: 0, dur: dur, arco: reto ? 0 : 140, dano: a.dano * fn, raio: a.raio, empurra: a.empurra, blindagem: a.blindagem });
         m.recuo = 1; if (a.tipo === "canhao") { m.fumaca = 2.2; m.carregar = true; }
         ev({ t: a.tipo === "canhao" ? "canhao" : a.tipo === "granada" ? "lanca" : "foguete", x: x0, p: m.p });
         if (a.tipo === "canhao" && Math.random() < 0.25) fala(e, "fala_fogo");
       } else if (a.tipo === "salva") {
         m.cd = 1 / a.cadencia;
         const vistaS = muroFrente().x + MUNDO.vista, alvos = B.zumbis.filter(function(o) { return o.vivo && !o.sub && o.x - x0 <= a.alcance && o.x > x0 && o.x <= vistaS; });
-        for (let k = 0; k < a.salva; k++) { const o = alvos[Math.floor(Math.random() * alvos.length)] || z; B.voos.push({ tipo: "foguete", de: { x: x0, y: -50 }, para: { x: o.x + rnd(-30, 30), y: -10 }, t: -k * 0.12, dur: 0.8, arco: 220, dano: a.dano * fn, raio: a.raio }); }
-        m.recuo = 1; ev({ t: "salva", x: x0 });
+        for (let k = 0; k < a.salva; k++) { const o = alvos[Math.floor(Math.random() * alvos.length)] || z; B.voos.push({ tipo: "foguete", de: { x: x0 + (e.carta.boca ? e.carta.boca[0] : 0), y: e.carta.boca ? e.carta.boca[1] : -50 }, para: { x: o.x + rnd(-30, 30), y: -10 }, t: -k * 0.12, dur: 0.8, arco: 220, dano: a.dano * fn, raio: a.raio }); }
+        m.recuo = 1; ev({ t: "salva", x: x0, p: m.p });
       }
       if (a.pente) { m.pente--; if (m.pente <= 0) { m.recarga = a.recarga; ev({ t: "recarrega", x: x0, p: m.p, id: e.id, uid: e.uid, k: m.k }); if (Math.random() < 0.12) fala(e, "fala_recarregando"); } }
     });

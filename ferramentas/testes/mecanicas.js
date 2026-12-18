@@ -135,14 +135,21 @@ module.exports = async function mecanicas(pg, confere) {
     const outras = { atiradores: 1, lancachamas: 0, bazuca: 1, medicos: 0, granadeiros: 0 }, semQuadro = [];
     Object.keys(outras).forEach((id) => { ["m0", "m1", "mp", "mb1", "mb2", "t0", "t3", "a0", "a5"].concat(outras[id] ? ["r0", "r9"] : []).forEach((n) => { if (!q["n_" + id + "_" + n]) semQuadro.push(id + "_" + n); });
       if (!(ATLAS.soldado[id] && ATLAS.soldado[id].boca)) semQuadro.push(id + ":pontos"); });
+    // veículos em camadas (rodas em 4 fases, corpo e arma), torreta do chão (base + arma em 4 calores) e mina
+    const semVeic = [];
+    ["jipe", "tanque", "misseis", "blindado"].forEach((id) => { ["r0", "r1", "r2", "r3", "c", "a"].forEach((n) => { if (!q["nv_" + id + "_" + n]) semVeic.push(id + "_" + n); });
+      const V = ATLAS.veiculo && ATLAS.veiculo[id]; if (!(V && V.boca && V.alt > 0 && V.larg > 0)) semVeic.push(id + ":pontos"); if (q["v_" + id + "_0"][0] === 0) semVeic.push(id + ":carta antiga"); });
+    ["nd_torreta_b", "nd_torreta_a0", "nd_torreta_a3", "d_torreta_0", "d_minas"].forEach((n) => { if (!q[n] || q[n][0] === 0) semVeic.push(n); });
+    if (!(CARTA.tanque.boca && CARTA.misseis.boca)) semVeic.push("boca nas cartas");
     // os 35 zumbis: todos na folha dos zumbis novos, com os quadros que a cena pede (4 passos para os grandes, 6 para os outros, 2 de golpe)
     const fz = ATLAS.folhas.indexOf("img/atlas2.png"), semZumbi = [];
     ZUMBIS.forEach((zd) => { const id = zd.id, n = zd.comp === "chefe" || zd.comp === "gigante" ? 4 : 6, nomes = ["b0", "b1"]; for (let i = 0; i < n; i++) nomes.push("a" + i);
       nomes.forEach((k) => { const f = q[id + "_" + k]; if (!f || f[0] !== fz) semZumbi.push(id + "_" + k); }); if (!(ATLAS.zumbi && ATLAS.zumbi[id])) semZumbi.push(id + ":olhos"); });
-    return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado, faltam: quadros.join(","), coice: coice, pontos: !!(ATLAS.soldado && ATLAS.soldado.fuzileiros && ATLAS.soldado.fuzileiros.boca), semQuadro: semQuadro.join(","), nz: ZUMBIS.length, semZumbi: semZumbi.slice(0, 8).join(","), fz: fz >= 0 && !!Cena.IMG.folhas[fz] };
+    return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado, faltam: quadros.join(","), coice: coice, pontos: !!(ATLAS.soldado && ATLAS.soldado.fuzileiros && ATLAS.soldado.fuzileiros.boca), semQuadro: semQuadro.join(","), semVeic: semVeic.join(","), nz: ZUMBIS.length, semZumbi: semZumbi.slice(0, 8).join(","), fz: fz >= 0 && !!Cena.IMG.folhas[fz] };
   });
   confere("fuzileiro novo: quadros de mira, boca, tiro, recarga, granada e corrida na folha; o tiro dá coice no boneco", d.faltam === "" && d.coice && d.pontos, JSON.stringify(d));
   confere("atiradores, lança-chamas, bazuca, médicos e granadeiros no estilo definitivo (quadros e pontos na folha)", d.semQuadro === "", d.semQuadro);
+  confere("jipe, tanque, lança-mísseis, blindado, torreta do chão e mina no estilo definitivo (camadas e pontos na folha)", d.semVeic === "", d.semVeic);
   confere("os 35 zumbis no estilo definitivo (todos os quadros na folha dos zumbis, carregada)", d.nz === 35 && d.semZumbi === "" && d.fz, d.nz + " " + d.semZumbi + " " + d.fz);
   confere("folha nova carregada (metralhadora do muro e arame deitado)", d.tem, JSON.stringify(d));
   confere("toque na carta da metralhadora já monta no muro (sem escolher lugar)", !d.carta || (d.topo1 === d.topo0 + 1 && !d.sel), JSON.stringify(d));

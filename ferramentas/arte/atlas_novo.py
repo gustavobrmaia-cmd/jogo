@@ -8,6 +8,9 @@
 #   t_arma_<a>_<c>    a arma em 7 inclinações (a) e 4 calores (c: 0 fria .. 3 ponta do cano em brasa); âncora = o pivô
 #   t_ico             suporte + arma juntos (desenho da carta)
 #   arame_0..2        arame farpado deitado ao longo da rua (inteiro, amassado, quase no fim); âncora = meio do pé
+#   nv_<veículo>_r0..r3 · _c · _a   veículo em camadas: rodas/lagartas (4 fases de giro), corpo e arma (âncora = o chão no meio do veículo)
+#   v_<veículo>_0     o veículo inteiro (desenho da carta)
+#   nd_torreta_b · nd_torreta_a0..a3   torreta do chão: base (tripé e sacos) e a arma em 4 calores · d_torreta_0 (carta) · d_minas (mina)
 #   <zumbi>_a0.., _b0, _b1   os 35 zumbis (folha img/atlas2.png); substituem os quadros antigos de mesmo nome
 #   n_<carta>_<q>     soldado no estilo definitivo (âncora = o chão entre os pés). Quadros:
 #                     m0 m1 (mira, respirando) · mp (piscando) · mb1 mb2 (boca falando) · t0..t3 (tiro: coice e volta)
@@ -18,11 +21,12 @@ from PIL import Image
 import defesas_novas as D
 import soldado as S
 import zumbi as Zm
+import veiculo as Vc
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ANGS = [4, 11, 19, 27, 36, 46, 58]       # graus para baixo (a arma fica no alto do muro e mira nos zumbis lá embaixo)
 CALOR = [0.0, 0.4, 0.72, 1.0]
-Q = {}; QZ = {}; ZALT = {}; BOCA = []; SOLD = {}
+Q = {}; QZ = {}; ZALT = {}; BOCA = []; SOLD = {}; VEIC = {}
 # carta do jogo -> (classe em soldado.py, quais animações além de mira/tiro/corrida: r = recarga, g = granada)
 SOLDADOS = {'fuzileiros': ('fuzil', 'rg'), 'atiradores': ('sniper', 'r'), 'lancachamas': ('chamas', ''), 'bazuca': ('bazuca', 'r'), 'medicos': ('medico', ''), 'granadeiros': ('granada', '')}
 
@@ -53,6 +57,24 @@ def soldados():
             poe('n_%s_%s' % (carta, nome), im, (S.CX, S.CHAO))
             if nome == 'm0':   # pontos úteis para o jogo, a partir da âncora: boca do cano, janela por onde sai a cápsula, lanterna do ombro, fundo do tubo
                 SOLD[carta] = dict((k, [int(round(pts[k][0] - S.CX)), int(round(pts[k][1] - S.CHAO))]) for k in ('boca', 'janela', 'lanterna', 'cabeca', 'tras') if k in pts)
+
+def veiculos():
+    """veículos em camadas (veiculo.py), torreta do chão e mina; os pontos que o jogo usa vão em ATLAS.veiculo"""
+    def pt(p, V): return [int(round(p[0] - V['CX'])), int(round(p[1] - V['CHAO']))]
+    for vid, fn in Vc.VEIC.items():
+        V = fn(); anc = (V['CX'], V['CHAO'])
+        for i, im in enumerate(V['rodas']): poe('nv_%s_r%d' % (vid, i), im, anc)
+        poe('nv_%s_c' % vid, V['corpo'], anc); poe('nv_%s_a' % vid, V['arma'], anc)
+        tudo_ = Vc.junta([V['rodas'][0], V['corpo'], V['arma']], V['W'], V['H']); poe('v_%s_0' % vid, tudo_, anc)
+        corpo = Vc.junta([V['rodas'][0], V['corpo']], V['W'], V['H'])
+        VEIC[vid] = dict(boca=pt(V['boca'], V), coice=V['coice'], tranco=V['tranco'], alt=V['alt'], larg=int(max(V['CX'] - corpo.getbbox()[0], corpo.getbbox()[2] - V['CX'])))
+        if 'tras' in V: VEIC[vid]['tras'] = pt(V['tras'], V)
+    T = Vc.torreta(); anc = (T['CX'], T['CHAO'])
+    poe('nd_torreta_b', T['base'], anc)
+    for i, im in enumerate(T['armas']): poe('nd_torreta_a%d' % i, im, anc)
+    poe('d_torreta_0', Vc.junta([T['base'], T['armas'][0]], T['W'], T['H']), anc)
+    VEIC['torreta'] = dict(boca=pt(T['boca'], T), coice=2, alt=int(T['CHAO'] - T['armas'][0].getbbox()[1]))
+    im, anc = Vc.mina(); poe('d_minas', im, anc)
 
 def zumbis():
     """os 35 zumbis (zumbi.py) numa folha só deles; os nomes dos quadros são os mesmos de antes (<id>_a0.., <id>_b0, <id>_b1)"""
@@ -86,9 +108,11 @@ def escreve():
     js += '  ATLAS.torreta = { ang: %s, boca: %s };\n' % (json.dumps(ANGS), json.dumps(BOCA))
     js += '  // soldados no estilo definitivo: pontos do desenho a partir do chão entre os pés (x para a frente, y para baixo)\n'
     js += '  ATLAS.soldado = %s;\n' % json.dumps(SOLD, sort_keys=True)
+    js += '  // veículos e torreta do chão: boca do cano a partir do chão no meio do veículo, quanto a arma recua no tiro (coice), quanto o corpo vai junto (tranco), altura e meia largura\n'
+    js += '  ATLAS.veiculo = %s;\n' % json.dumps(VEIC, sort_keys=True)
     js += '  // zumbis: [altura andando, x dos olhos, y dos olhos] a partir do chão (desenho olhando para a esquerda)\n'
     js += '  ATLAS.zumbi = %s;\n})();\n' % json.dumps(ZALT, separators=(',', ':'), sort_keys=True)
     open(os.path.join(RAIZ, "js", "jogo", "arte", "atlas_novo.js"), "w").write(js)
 
 if __name__ == '__main__':
-    tudo(); soldados(); zumbis(); escreve()
+    tudo(); soldados(); veiculos(); zumbis(); escreve()

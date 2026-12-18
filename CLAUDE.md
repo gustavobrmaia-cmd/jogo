@@ -123,12 +123,18 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   - **Tanque**: depois do tiro o cano fumega (`m.fumaca`), o estojo sai e a culatra fecha (`recargaTanque`) antes do próximo.
   - **Muro caiu**: os soldados de trás dele FICAM (`e.cercado`) e a horda passa por cima (`atropelar`: nuvem de poeira, sem mostrar direito);
     veículos recuam. Arrastar o esquadrão para trás do muro novo salva.
-- **Arte definitiva (em andamento)**: `ferramentas/arte/boneco.py` (esqueleto + sombreado), `soldado.py` (soldado de ~90 px com colete, bolsos,
-  boca que mexe, recarga e granada), `defesas_novas.py` (metralhadora do muro, arame). `python3 ferramentas/arte/atlas_novo.py` (segundos) gera
-  `img/atlas1.png` + `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS sem refazer a folha antiga. Contorno cinza-escuro, sem luz de borda.
-  Os **fuzileiros** já usam o soldado novo no jogo (`soldadoNovo` em `cena.js`: quadros `n_<carta>_...`, pontos em `ATLAS.soldado`);
-  para pôr outra carta, acrescentar a classe em `soldado.py` e a carta em `SOLDADOS` (`atlas_novo.py`).
-  Falta redesenhar nesse estilo: os outros soldados (atiradores, lança-chamas, bazuca, médicos, granadeiros), veículos e os 35 zumbis.
+- **Arte definitiva**: `ferramentas/arte/boneco.py` (formas em pixel + sombreado em 4 tons), `soldado.py` (as 6 tropas a pé: colete, bolsos,
+  boca que mexe, recarga, granada), `zumbi.py` (os 35 zumbis: lê `js/jogo/dados/zumbis.js`), `veiculo.py` (jipe, tanque, lança-mísseis,
+  blindado, torreta do chão e mina), `defesas_novas.py` (metralhadora do muro, arame). Contorno cinza-escuro, sem luz de borda.
+  `python3 ferramentas/arte/atlas_novo.py` (~40 s) gera `img/atlas1.png` (tropas, veículos, defesas), `img/atlas2.png` (zumbis) e
+  `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS (os de mesmo nome substituem os antigos) sem refazer a folha antiga.
+  - Soldados: quadros `n_<carta>_...`, pontos em `ATLAS.soldado`, desenho em `soldadoNovo` (`cena.js`). Carta nova: classe em `soldado.py` + `SOLDADOS`.
+  - Zumbis: mesmos nomes de antes (`<id>_a0..`, `<id>_b0/b1`); `ATLAS.zumbi[id]` = [altura, x e y dos olhos]. Folha de conferência:
+    `K=2 COLS=3 python3 ferramentas/arte/zumbi.py saida.png z_civil ...`.
+  - Veículos em camadas: `nv_<id>_r0..r3` (rodas/lagartas girando), `_c` (corpo), `_a` (arma, recua no tiro); `ATLAS.veiculo[id]` tem a boca
+    do cano, o coice e o tamanho; desenho em `veiculoNovo`/`torretaChao` (`cena.js`). Se mudar a boca do tanque ou do lança-mísseis no desenho,
+    acertar `boca` em `js/jogo/dados/cartas.js` (de onde o projétil sai; altura no mundo = pixels / 0,45). Conferir: `python3 ferramentas/arte/veiculo.py saida.png`.
+  - Ainda no desenho antigo (folha `img/atlas0.png`): apoios aéreos (helicóptero, bombardeiro, míssil, obus), explosões e o cenário.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
   `--versus` mede robô x robô no Humanos x Zumbis (meta: mesmo nível divide as vitórias); `--versus --cartas` mede cada carta da horda.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

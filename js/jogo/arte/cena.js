@@ -19,6 +19,8 @@ const Cena = (function() {
     jipe: [35, 66], tanque: [183, 76], misseis: [17, 100], blindado: [80, 77], torreta: [78, 37] };
   const NOVO = ATLAS.soldado || {};   // soldados já desenhados no estilo definitivo (os outros seguem com o desenho antigo)
   Object.keys(NOVO).forEach(function(id) { BOCA[id] = [NOVO[id].boca[0], -NOVO[id].boca[1]]; });
+  const VEIC = ATLAS.veiculo || {};   // veículos e torreta do chão no estilo definitivo (em camadas: rodas, corpo e arma)
+  Object.keys(VEIC).forEach(function(id) { BOCA[id] = [VEIC[id].boca[0], -VEIC[id].boca[1]]; });
   const fx = [], falas = [], textos = [], luzes = [], pocas = [];
   let radio = null, DT = 0.016;   // aviso do rádio (artilharia) e o tempo do quadro (para quem anima por conta própria)
   // construções da base, na calçada do fundo (x do mundo). Os muros ficam em 640, 1010 e 1380.
@@ -440,6 +442,38 @@ const Cena = (function() {
     if (CL.a >= 0.3 && !e.andando) luz(x + (P.lanterna[0] + 6) * d, y + dy + P.lanterna[1], 9, "255,244,190", 0.45);   // no escuro, a lanterna do ombro acende
     if (m.vida < m.max) barra(x - 2, y - 92, 16, m.vida / m.max, "#5dffb0");
   }
+  // veículo em camadas: as rodas giram quando ele anda, a arma recua no tiro e o corpo dá um tranco junto
+  function veiculoNovo(e, m, id, V, x, y, vira, morrendo, alfa) {
+    if (m.tiroV > 0) m.tiroV -= DT / 0.16;
+    if (e.andando) m.giroV = ((m.giroV || 0) + DT * 16) % 4;
+    const d = vira ? -1 : 1, coice = Math.max(m.tiroV > 0 ? m.tiroV : 0, m.recuo > 0 ? m.recuo : 0), pre = "nv_" + id + "_";
+    const treme = e.andando ? Math.round(Math.sin(tempo * 22)) : 0, afunda = morrendo ? (1 - alfa) * 6 : 0;
+    const xc = x - d * Math.round(coice * V.tranco), yc = y + treme + afunda, xa = x - d * Math.round(coice * V.coice);
+    sombra(x, y + 1, V.larg * 0.86);
+    spr(pre + "r" + Math.floor(m.giroV || 0), x, y + afunda, vira, alfa);
+    spr(pre + "c", xc, yc, vira, alfa); spr(pre + "a", xa, yc, vira, alfa);
+    if (m.dor > 0) { clarear(pre + "c", xc, yc, vira, 0.4); clarear(pre + "a", xa, yc, vira, 0.4); }
+    const bx = V.boca[0] * d, by = V.boca[1];
+    if (coice > 0.55) luz(x + bx, y + by, id === "tanque" ? 70 : 34, "255,190,100", 0.8);
+    if (e.carta.arma.calor && m.calor > 0.25) luz(x + bx - 12 * d, y + by, 12, "255,60,40", Math.min(1, m.calor) * 0.9);        // cano esquentando
+    if (m.quente > 0 && m.vivo && Math.random() < 0.25) fumaca(e.x + m.dx + bx - 10 * d, y + by - 2);
+    if (m.fumaca > 0 && m.vivo && Math.random() < 0.08 + m.fumaca * 0.14)   // depois do tiro o canhão fica fumegando até recarregar
+      fumaca(e.x + m.dx + bx + aleatorio(-6, 8) * d, y + by - aleatorio(0, 6) - (2.2 - m.fumaca) * 6, true);
+    if (morrendo && Math.random() < 0.4) fumaca(e.x + m.dx + aleatorio(-30, 30), y - 30);
+    if (m.vivo && m.vida < m.max) barra(x, y - V.alt - 8, 34, m.vida / m.max, "#5dffb0");
+  }
+  // torreta do chão: tripé e sacos de areia parados; a arma (a mesma automática do muro) treme no tiro e fica em brasa
+  function torretaChao(e, m, V, x, y, alfa) {
+    if (m.tiroV > 0) m.tiroV -= DT / 0.12;
+    const coice = m.tiroV > 0 ? m.tiroV : 0, c = m.quente > 0 ? 3 : m.calor > 0.75 ? 2 : m.calor > 0.4 ? 1 : 0;
+    sombra(x + 20, y + 1, 44);
+    spr("nd_torreta_b", x, y + 2, false, alfa); spr("nd_torreta_a" + c, x - Math.round(coice * V.coice), y + 2, false, alfa);
+    if (m.dor > 0) clarear("nd_torreta_b", x, y + 2, false, 0.4);
+    if (coice > 0.5) luz(x + V.boca[0], y + V.boca[1], 26, "255,190,100", 0.8);
+    if (m.calor > 0.4) luz(x + V.boca[0] - 10, y + V.boca[1], 14, "255,60,40", Math.min(1, m.calor) * 0.9);
+    if (m.quente > 0 && Math.random() < 0.3) fumaca(e.x + m.dx + V.boca[0] - 8, y + V.boca[1] - 4);
+    if (m.vivo && m.vida < m.max) barra(x + 10, y - V.alt - 8, 30, m.vida / m.max, "#5dffb0");
+  }
   function membro(e, m, lista) {
     if (e.lugar === "topo") { torretaMuro(e, m, lista); return; }
     if (e.carta.arma.tipo === "arame") { arameDeitado(e, m, lista); return; }
@@ -447,7 +481,9 @@ const Cena = (function() {
     const y = faixaY(m.p);
     lista.push({ y: y, f: function() {
       const morrendo = !m.vivo, alfa = morrendo ? Math.max(0, (m.morto === undefined ? 0.8 : m.morto) / 0.8) : 1, vira = e.virado < 0;
-      if (a.tipo === "mina") { if (!morrendo) { spr("d_minas", x, y + 2); if (Math.floor(tempo * 3 + m.k) % 2) luz(x, y - 5, 7, "255,80,80", 0.7); } return; }
+      if (a.tipo === "mina") { if (!morrendo) { spr("d_minas", x, y + 2); if (Math.floor(tempo * 3 + m.k) % 2) luz(x, y - 10, 7, "255,80,80", 0.7); } return; }
+      if (e.tipo === "veiculo" && VEIC[id]) { veiculoNovo(e, m, id, VEIC[id], x, y, vira, morrendo, alfa); return; }
+      if (id === "torreta" && VEIC.torreta) { torretaChao(e, m, VEIC.torreta, x, y, alfa); return; }
       if (e.tipo === "veiculo") {
         const atira = m.recuo > 0.55, nome = "v_" + id + "_" + (atira ? 1 : 0), treme = e.andando ? Math.round(Math.sin(tempo * 22)) : 0;
         sombra(x, y + 1, id === "tanque" ? 120 : 70);
@@ -707,7 +743,7 @@ const Cena = (function() {
           }
           const b = BOCA[e.id] || [50, 57], y = faixaY(e.p || 0) - b[1], N = NOVO[e.id];
           bala(e.x + b[0], y, x2, y2, e.forte ? 2 : e.veiculo ? 1 : 0);
-          if (N) { const sq = esquadrao(B, e.uid), mm = sq && sq.membros.filter(function(o) { return o.k === e.k; })[0]; if (mm) mm.tiroV = 1; }   // o boneco dá o coice
+          if (N || VEIC[e.id]) { const sq = esquadrao(B, e.uid), mm = sq && sq.membros.filter(function(o) { return o.k === e.k; })[0]; if (mm) mm.tiroV = 1; }   // o boneco (ou a arma do veículo) dá o coice
           capsula(e.x + (N ? N.janela[0] : b[0] - 28), N ? faixaY(e.p || 0) + N.janela[1] : y - 2, faixaY(e.p || 0) + 1);   // a cápsula pula da arma, cai no chão e quica
           if (Math.random() < 0.3) fumaca(e.x + b[0] + 4, y - 2, true);
           Som.tocar(e.forte ? "tiroForte" : e.veiculo ? "metralha" : "tiro"); break;
@@ -719,12 +755,14 @@ const Cena = (function() {
         case "arremessa": break;   // (o boneco inclina para trás em membro(); o som sai quando a granada larga a mão: "lanca")
         case "atropela": briga(e.x, faixaY(e.p || 0), e.morreu); poeira(e.x, faixaY(e.p || 0), e.morreu ? 8 : 3); if (e.morreu) C.tremor = Math.max(C.tremor, 0.15); Som.tocar("pisa"); break;
         case "torretaCaiu": { const P = topoXY(e.x, e.faixa); quadros("exp_", 7, P.x, P.y - 22, 0.45, 0.9); pedacos(P.x, P.y, 9, ["#4a5068", "#7a829c", "#e0a012"]); break; }
-        case "canhao": for (let k = 0; k < 4; k++) fumaca(e.x + 190 + k * 8, faixaY(e.p || 0) - 78 - k * 3); poeira(e.x, faixaY(e.p || 0), 6); C.tremor = Math.max(C.tremor, 0.25); Som.tocar("canhao"); break;
+        case "canhao": for (let k = 0; k < 4; k++) fumaca(e.x + BOCA.tanque[0] + 4 + k * 8, faixaY(e.p || 0) - BOCA.tanque[1] - 2 - k * 3); poeira(e.x, faixaY(e.p || 0), 6); C.tremor = Math.max(C.tremor, 0.25); Som.tocar("canhao"); break;
         case "foguete": { const N = NOVO.bazuca, yb = faixaY(e.p || 0);   // o sopro sai por trás do tubo
           if (N) { fumaca(e.x + N.tras[0] - 6, yb + N.tras[1]); fumaca(e.x + N.tras[0] - 18, yb + N.tras[1] + 3, true); fumaca(e.x + N.boca[0] + 4, yb + N.boca[1], true); }
           else fumaca(e.x - 30, yb - 62);
           Som.tocar("foguete"); break; }
-        case "salva": fumaca(e.x - 10, yRua - 104); fumaca(e.x - 22, yRua - 96); Som.tocar("foguete"); break;
+        case "salva": { const V = VEIC.misseis, yb = e.p === undefined ? yRua : faixaY(e.p);   // sopro por trás da caixa e fumaça na frente
+          if (V) { for (let k = 0; k < 3; k++) fumaca(e.x + V.tras[0] - k * 9, yb + V.tras[1] + k * 4); fumaca(e.x + V.boca[0], yb + V.boca[1], true); } else { fumaca(e.x - 10, yRua - 104); fumaca(e.x - 22, yRua - 96); }
+          Som.tocar("foguete"); break; }
         case "lanca": Som.tocar("lanca"); break;
         case "morteiro": { const y = faixaY(-3); for (let k = 0; k < 3; k++) fumaca(e.x + 16, y - 48 - k * 6, k > 0); poeira(e.x, y, 4);
           fx.push({ k: "alvo", x: e.x2, y: faixaY(0), r: MUNDO.morteiro.raio, t: 0, vida: e.dur }); C.tremor = Math.max(C.tremor, 0.1); Som.tocar("foguete"); break; }
