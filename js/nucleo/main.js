@@ -20,6 +20,7 @@
     entrar: function(d) { if (!d.voltou) Jogo.vitrine(); TelasJogo.menu(); },
     acoes: {
       jogar: function() { Telas.ir("jogo", { fase: faseAtual() }); },
+      versus: function() { Telas.ir("versus"); },
       mapa: function() { Telas.ir("mapa"); },
       deck: function() { Telas.abrir("deck"); },
       config: function() { Telas.abrir("config"); }
@@ -28,8 +29,9 @@
   Telas.registrar("jogo", {
     entrar: function(d) {
       if (d.voltou) d = { retomar: true };
-      if (d.fase) {
-        Jogo.iniciarFase(d.fase); batalhas++;
+      if (d.fase || d.versus) {
+        if (d.versus) Jogo.iniciarVersus(d.versus); else Jogo.iniciarFase(d.fase);
+        batalhas++;
         if (batalhas === 1) { rodando = true; Poki.jogando(true); Medidas.marco("partida-1"); return; }   // 1ª da sessão: sem anúncio (a pessoa acabou de chegar)
       }
       if (d.revive) { rodando = true; Poki.jogando(true); return; }   // voltou do anúncio premiado: sem intervalo comercial
@@ -38,7 +40,7 @@
     },
     sair: function() { rodando = false; },
     passo: function() { if (Entrada.apertou("pausa")) pausar(); },
-    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), velocidade: noJogo("velocidade") },
+    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
     voltar: function() { pausar(); }
   });
   function pausar() {
@@ -58,7 +60,7 @@
     entrar: function(d) { if (d.voltou) return; ultimo = d; ganhouExtra = false; TelasJogo.resultado(d); },
     acoes: {
       caixa: function() { Telas.ir("caixa", { premios: Progresso.pegarCaixa() }); },
-      denovo: function() { Telas.ir("jogo", { fase: ultimo.fase }); },
+      denovo: function() { Telas.ir("jogo", ultimo.versus ? { versus: ultimo.versus } : { fase: ultimo.fase }); },
       reviver: function(b) {
         if (b) b.disabled = true;
         Poki.premiado().then(function(assistiu) {
@@ -89,6 +91,18 @@
       }
     },
     voltar: function() { Telas.ir(this.comprada ? "mapa" : "menu"); }
+  });
+  // Humanos x Zumbis: escolhe o lado (contra o computador, na dificuldade marcada) ou 2 jogadores no mesmo aparelho
+  Telas.registrar("versus", {
+    entrar: function() { TelasJogo.versus(); },
+    acoes: {
+      vsHumanos: function() { Telas.ir("jogo", { versus: { lado: "humanos", nivel: Progresso.d.vsNivel } }); },
+      vsZumbis: function() { Telas.ir("jogo", { versus: { lado: "zumbis", nivel: Progresso.d.vsNivel } }); },
+      vsLocal: function() { Telas.ir("jogo", { versus: { lado: "local" } }); },
+      vsNivel: function(b) { Progresso.d.vsNivel = +b.dataset.n; Save.salvar(); TelasJogo.versus(); },
+      voltar: function() { Telas.ir("menu"); }
+    },
+    voltar: function() { Telas.ir("menu"); }
   });
   Telas.registrar("mapa", {
     entrar: function() { TelasJogo.mapa(); },
@@ -122,7 +136,7 @@
   Telas.registrar("girar", {});
   Avisos.ao("fimBatalha", function(d) { rodando = false; Poki.jogando(false); Telas.ir("resultado", d); });
   Avisos.ao("progressoApagado", function() { Progresso.garantir(); Telas.ir("menu"); });
-  Avisos.ao("idioma", function() { if (Jogo.ativo) el("hudFase").textContent = t("fase_n", Jogo.fase); if (Telas.atual === "mapa") TelasJogo.mapa(); TelasJogo.menu(); });
+  Avisos.ao("idioma", function() { if (Jogo.ativo) el("hudFase").textContent = Jogo.versus ? t("versus") : t("fase_n", Jogo.fase); if (Telas.atual === "mapa") TelasJogo.mapa(); TelasJogo.menu(); });
   Avisos.ao("girar", function(sim) {
     if (sim) { pausar(); Telas.abrir("girar"); }
     else if (Telas.atual === "girar") Telas.voltar();

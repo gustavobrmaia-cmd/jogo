@@ -714,7 +714,7 @@ const Cena = (function() {
     }
     if (B.combo !== combo.n) { if (B.combo > combo.n) combo.pop = 1; combo.n = B.combo; }
     const idade = B.tBatalha - B.comboT, janela = MUNDO.combo.tempo;
-    if (B.combo >= 5 && idade < janela && B.estado === "batalha" && Jogo.vivo) {   // sequência de abates (e o bônus de cada marco)
+    if (B.combo >= 5 && idade < janela && B.estado === "batalha" && Jogo.vivo && Jogo.ctlH) {   // sequência de abates (e o bônus de cada marco)
       const resto = 1 - idade / janela; combo.pop -= dt * 6; combo.tb += dt;
       const cor = B.combo >= 50 ? "#ff4fa3" : B.combo >= 25 ? "#ff7a3c" : B.combo >= 10 ? "#ffd23f" : "#ffffff";
       const tam = Math.round((B.combo >= 50 ? 86 : B.combo >= 25 ? 74 : B.combo >= 10 ? 64 : 54) * (1 + 0.3 * Math.max(0, combo.pop)));

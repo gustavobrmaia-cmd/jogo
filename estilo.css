@@ -157,7 +157,7 @@ h1, h2 { text-shadow: 0 calc(.6 * var(--u)) 0 var(--tinta); letter-spacing: .03e
 /* carta: moldura da cor do tipo, janela escura com o retrato, placa do preço embaixo */
 .carta, .sup { position: relative; font: inherit; font-family: var(--fonte); color: #fff; cursor: pointer; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; overflow: hidden;
   border: var(--px) solid var(--tinta); }
-.carta { --cor: #4b6fd6; --corE: #2a3c96; width: min(calc(13 * var(--u)), calc((100vw - 60 * var(--u)) / 10)); height: calc(18 * var(--u)); display: flex; flex-direction: column; align-items: stretch;
+.carta { --cor: #4b6fd6; --corE: #2a3c96; width: min(calc(13 * var(--u)), calc((100vw - (6.3 + var(--ns, 4) * 13.7 + var(--nc, 10) * 1.1) * var(--u)) / var(--nc, 10))); height: calc(18 * var(--u)); display: flex; flex-direction: column; align-items: stretch;
   background: linear-gradient(var(--cor), var(--corE)); box-shadow: inset 0 0 0 var(--px) rgba(255, 255, 255, .3); transition: transform .08s; }
 .carta.veiculo { --cor: #f08a3a; --corE: #a8461a; }
 .carta.defesa { --cor: #3fc3a3; --corE: #1c6f72; }
@@ -266,3 +266,54 @@ h2 small { font-size: .6em; color: var(--fraco); }
 /* derrota: os dois botões empilhados (normal em cima), para caber texto comprido em qualquer idioma */
 #resDerrota { grid-auto-flow: row; }
 @media (orientation: portrait) { #hudFase { display: none; } }   /* em pé a barra de cima é curta: a fase já aparece no menu e no mapa */
+
+/* =========================
+   MODO HUMANOS x ZUMBIS (versus)
+   ========================= */
+.btn.versus { display: flex; align-items: center; justify-content: center; gap: calc(2 * var(--u)); min-width: calc(52 * var(--u)); min-height: calc(11 * var(--u)); font-size: calc(5 * var(--u));
+  background: #7a3fd0; box-shadow: inset 0 calc(-1.4 * var(--px)) 0 #45208a, inset 0 var(--px) 0 rgba(255, 255, 255, .35); }
+.btn.versus .ico-zumbi { width: calc(6 * var(--u)); height: calc(6 * var(--u)); flex: none; }
+/* escolha do lado: dois cartões grandes, um azul (defender) e um verde (horda) */
+.lados { display: grid; grid-template-columns: 1fr 1fr; gap: calc(2.4 * var(--u)); width: 100%; }
+.lado { position: relative; font: inherit; font-family: var(--fonte); color: #fff; cursor: pointer; padding: calc(2 * var(--u)); border: var(--px) solid var(--tinta); clip-path: var(--canto);
+  display: flex; flex-direction: column; align-items: center; gap: calc(1 * var(--u)); min-height: calc(40 * var(--u)); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(#4b6fd6, #23307a); box-shadow: inset 0 0 0 var(--px) rgba(255, 255, 255, .3); transition: transform .08s; }
+.lado.zumbis { background: linear-gradient(#4fae4a, #1c5a2c); }
+.lado:hover { filter: brightness(1.12); } .lado:active { transform: translateY(calc(.5 * var(--u))); }
+.lado .retrato { flex: 1 1 0; min-height: calc(18 * var(--u)); width: 100%; display: flex; align-items: flex-end; justify-content: center; background: rgba(13, 8, 32, .55); }
+.lado .retrato canvas { height: calc(18 * var(--u)); width: auto; image-rendering: pixelated; }
+.lado b { font-size: calc(5.6 * var(--u)); line-height: 1; text-transform: uppercase; }
+.lado small { font-size: calc(3.4 * var(--u)); opacity: .9; text-align: center; }
+.niveis .btn { min-width: calc(24 * var(--u)); filter: saturate(.4) brightness(.7); }
+.niveis .btn.marcado { filter: none; background: #ff8a1f; box-shadow: inset 0 calc(-1.2 * var(--px)) 0 #b8540a, inset 0 var(--px) 0 rgba(255, 255, 255, .4); }
+#t-versus .caixa { gap: calc(2.2 * var(--u)); }
+@media (orientation: landscape) { #t-versus .caixa { width: min(94vw, calc(120 * var(--u))); max-width: 94vw; } .lado { min-height: calc(32 * var(--u)); } .lado .retrato { flex: none; min-height: 0; height: calc(16 * var(--u)); } .lado .retrato canvas { height: calc(15 * var(--u)); } }
+
+/* na batalha: contador de praga (só aparece no versus) e a barra de cartas da horda */
+#chipPraga { display: none; } #chipPraga b { color: #b8f28a; }
+#t-jogo.vs #chipPraga { display: flex; }
+#t-jogo.vs #btnVel { display: none; }
+#t-jogo.vs-zumbis #chipRec, #t-jogo.vs-zumbis #cartas, #t-jogo.vs-zumbis #suportes, #t-jogo.vs-zumbis #btnFabrica { display: none; }
+#horda { display: none; position: absolute; gap: calc(1.1 * var(--u)); justify-content: center; pointer-events: auto; }
+#t-jogo.vs #horda { display: flex; }
+/* só a horda neste aparelho: a barra dela fica embaixo, no lugar das cartas dos soldados */
+#t-jogo.vs-zumbis #horda { left: 0; right: 0; bottom: 0; padding: calc(1.8 * var(--u)) calc(2 * var(--u)) calc(1.6 * var(--u)); background: linear-gradient(#2c4a2e, #12241a); border-top: var(--px) solid var(--tinta);
+  box-shadow: inset 0 var(--px) 0 #5ca05a, 0 calc(-1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, .45); }
+#t-jogo.vs-zumbis #painel { background: none; border: 0; box-shadow: none; padding: 0; height: calc(21.4 * var(--u)); pointer-events: none; }
+#t-jogo.vs-zumbis #painel > * { pointer-events: auto; }
+/* 2 jogadores no mesmo aparelho: a horda fica em cima, à direita (o lado de onde os zumbis vêm); os soldados, embaixo */
+#t-jogo.vs-local #horda { right: calc(2 * var(--u)); top: calc(17 * var(--u)); justify-content: flex-end; }
+#t-jogo.vs-local #horda .carta { width: min(calc(10 * var(--u)), calc((100vw - 14 * var(--u)) / 10)); height: calc(14 * var(--u)); }
+#t-jogo.vs-local .dica { top: calc(34 * var(--u)); }
+.carta.zumbi { --cor: #5fb04a; --corE: #1f5a2c; }
+.carta .recarga { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(13, 8, 32, .74); pointer-events: none; }
+.carta .tranca { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(6 * var(--u)); font-weight: 700; color: #fff; pointer-events: none; text-shadow: 0 calc(.5 * var(--u)) 0 #000; }
+.carta.zumbi.trancada { filter: grayscale(.8) brightness(.5); }
+.carta.zumbi .nivel { background: #1f5a2c; }
+#resVersus .btn { min-width: calc(48 * var(--u)); }
+@media (orientation: portrait) {
+  #t-jogo.vs-zumbis #horda { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(1.4 * var(--u)); }
+  #t-jogo.vs-zumbis #painel { height: calc(40 * var(--u)); }
+  #t-jogo.vs-local #horda .carta { height: calc(12.5 * var(--u)); }
+  #t-jogo.vs-local .dica { top: calc(32 * var(--u)); }
+}

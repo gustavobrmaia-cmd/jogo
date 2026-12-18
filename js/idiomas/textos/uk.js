@@ -77,5 +77,22 @@ TEXTOS.uk = {
   voltar: "Назад",
   cancelar: "Скасувати",
   confirmar: "Підтвердити",
-  gire_aparelho: "Поверни пристрій, щоб грати"
+  gire_aparelho: "Поверни пристрій, щоб грати",
+  // modo Humanos x Zumbis
+  versus: "Люди проти зомбі",
+  vs_regra: "Одна сторона захищає стіну. Інша командує ордою.",
+  vs_humanos: "Захищати",
+  vs_humanos_d: "Протримайся, доки не спливе час",
+  vs_zumbis: "Командувати ордою",
+  vs_zumbis_d: "Зруйнуй 3 стіни, доки не сплив час",
+  vs_facil: "Легко",
+  vs_normal: "Нормально",
+  vs_dificil: "Складно",
+  vs_local: "2 гравці",
+  vs_online: "Онлайн",
+  vs_humanos_venceram: "Люди перемогли!",
+  vs_horda_venceu: "Орда перемогла!",
+  sem_praga: "Бракує чуми",
+  vs_trancada: "Відкриється через {0} с",
+  jogar_denovo: "Грати ще раз"
 };

@@ -77,5 +77,22 @@ TEXTOS.nl = {
   voltar: "Terug",
   cancelar: "Annuleren",
   confirmar: "Bevestigen",
-  gire_aparelho: "Draai je apparaat om te spelen"
+  gire_aparelho: "Draai je apparaat om te spelen",
+  // modo Humanos x Zumbis
+  versus: "Mensen vs Zombies",
+  vs_regra: "De ene kant verdedigt de muur. De andere leidt de horde.",
+  vs_humanos: "Verdedigen",
+  vs_humanos_d: "Hou vol tot de klok op nul staat",
+  vs_zumbis: "Leid de horde",
+  vs_zumbis_d: "Sloop alle 3 muren voordat de tijd om is",
+  vs_facil: "Makkelijk",
+  vs_normal: "Normaal",
+  vs_dificil: "Moeilijk",
+  vs_local: "2 spelers",
+  vs_online: "Online",
+  vs_humanos_venceram: "De mensen hebben gewonnen!",
+  vs_horda_venceu: "De horde heeft gewonnen!",
+  sem_praga: "Niet genoeg plaag",
+  vs_trancada: "Beschikbaar over {0} s",
+  jogar_denovo: "Opnieuw spelen"
 };

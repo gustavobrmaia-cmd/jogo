@@ -77,5 +77,22 @@ TEXTOS.es = {
   voltar: "Volver",
   cancelar: "Cancelar",
   confirmar: "Confirmar",
-  gire_aparelho: "Gira el dispositivo para jugar"
+  gire_aparelho: "Gira el dispositivo para jugar",
+  // modo Humanos x Zumbis
+  versus: "Humanos vs Zombis",
+  vs_regra: "Un bando defiende la muralla. El otro dirige la horda.",
+  vs_humanos: "Defender",
+  vs_humanos_d: "Aguanta hasta que el reloj llegue a cero",
+  vs_zumbis: "Dirigir la horda",
+  vs_zumbis_d: "Derriba los 3 muros antes de que se acabe el tiempo",
+  vs_facil: "Fácil",
+  vs_normal: "Normal",
+  vs_dificil: "Difícil",
+  vs_local: "2 jugadores",
+  vs_online: "En línea",
+  vs_humanos_venceram: "¡Ganaron los humanos!",
+  vs_horda_venceu: "¡Ganó la horda!",
+  sem_praga: "Falta plaga",
+  vs_trancada: "Se desbloquea en {0} s",
+  jogar_denovo: "Jugar otra vez"
 };

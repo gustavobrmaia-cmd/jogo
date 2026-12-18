@@ -77,5 +77,22 @@ TEXTOS.ru = {
   voltar: "Назад",
   cancelar: "Отмена",
   confirmar: "Подтвердить",
-  gire_aparelho: "Поверни устройство, чтобы играть"
+  gire_aparelho: "Поверни устройство, чтобы играть",
+  // modo Humanos x Zumbis
+  versus: "Люди против зомби",
+  vs_regra: "Одна сторона защищает стену. Другая командует ордой.",
+  vs_humanos: "Защищать",
+  vs_humanos_d: "Продержись, пока не выйдет время",
+  vs_zumbis: "Командовать ордой",
+  vs_zumbis_d: "Разрушь 3 стены, пока не вышло время",
+  vs_facil: "Легко",
+  vs_normal: "Нормально",
+  vs_dificil: "Сложно",
+  vs_local: "2 игрока",
+  vs_online: "Онлайн",
+  vs_humanos_venceram: "Люди победили!",
+  vs_horda_venceu: "Орда победила!",
+  sem_praga: "Не хватает чумы",
+  vs_trancada: "Откроется через {0} с",
+  jogar_denovo: "Играть снова"
 };

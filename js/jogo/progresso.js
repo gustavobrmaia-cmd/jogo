@@ -14,6 +14,7 @@ const Progresso = (function() {
     if (!s.fase) s.fase = 1;
     s.estrelas = s.estrelas || {}; s.cartas = s.cartas || {}; s.sups = s.sups || []; s.moedas = s.moedas || 0; s.caixas = s.caixas || 0;
     s.vitorias = s.vitorias || 0; s.tut = s.tut || 0; s.premios = s.premios || {};
+    if (s.vsNivel === undefined) s.vsNivel = 1;   // dificuldade do computador no modo Humanos x Zumbis (0, 1, 2)
     CARTAS_INICIAIS.forEach(function(id) { if (!s.cartas[id]) s.cartas[id] = { n: 1, c: 0 }; });
     SUPORTES_INICIAIS.forEach(function(id) { if (s.sups.indexOf(id) < 0) s.sups.push(id); });
     if (!s.deck || !s.deck.length) s.deck = CARTAS_INICIAIS.slice(0, DECK_MAX);

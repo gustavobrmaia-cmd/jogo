@@ -77,5 +77,22 @@ TEXTOS.id = {
   voltar: "Kembali",
   cancelar: "Batal",
   confirmar: "Konfirmasi",
-  gire_aparelho: "Putar perangkatmu untuk bermain"
+  gire_aparelho: "Putar perangkatmu untuk bermain",
+  // modo Humanos x Zumbis
+  versus: "Manusia vs Zombi",
+  vs_regra: "Satu pihak mempertahankan tembok. Pihak lain memimpin gerombolan.",
+  vs_humanos: "Bertahan",
+  vs_humanos_d: "Bertahan sampai waktu habis",
+  vs_zumbis: "Pimpin gerombolan",
+  vs_zumbis_d: "Hancurkan 3 tembok sebelum waktu habis",
+  vs_facil: "Mudah",
+  vs_normal: "Normal",
+  vs_dificil: "Sulit",
+  vs_local: "2 pemain",
+  vs_online: "Online",
+  vs_humanos_venceram: "Manusia menang!",
+  vs_horda_venceu: "Gerombolan menang!",
+  sem_praga: "Wabah tidak cukup",
+  vs_trancada: "Terbuka dalam {0} dtk",
+  jogar_denovo: "Main lagi"
 };

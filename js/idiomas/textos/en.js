@@ -52,5 +52,22 @@ TEXTOS.en = {
   voltar: "Back",
   cancelar: "Cancel",
   confirmar: "Confirm",
-  gire_aparelho: "Rotate your device to play"
+  gire_aparelho: "Rotate your device to play",
+  // modo Humanos x Zumbis
+  versus: "Humans vs Zombies",
+  vs_regra: "One side defends the wall. The other commands the horde.",
+  vs_humanos: "Defend",
+  vs_humanos_d: "Hold out until the clock hits zero",
+  vs_zumbis: "Command the horde",
+  vs_zumbis_d: "Break all 3 walls before time runs out",
+  vs_facil: "Easy",
+  vs_normal: "Normal",
+  vs_dificil: "Hard",
+  vs_local: "2 players",
+  vs_online: "Online",
+  vs_humanos_venceram: "The humans won!",
+  vs_horda_venceu: "The horde won!",
+  sem_praga: "Not enough plague",
+  vs_trancada: "Unlocks in {0} s",
+  jogar_denovo: "Play again"
 };

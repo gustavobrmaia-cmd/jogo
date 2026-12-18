@@ -77,5 +77,22 @@ TEXTOS.fr = {
   voltar: "Retour",
   cancelar: "Annuler",
   confirmar: "Confirmer",
-  gire_aparelho: "Tourne ton appareil pour jouer"
+  gire_aparelho: "Tourne ton appareil pour jouer",
+  // modo Humanos x Zumbis
+  versus: "Humains vs Zombies",
+  vs_regra: "Un camp défend la muraille. L'autre commande la horde.",
+  vs_humanos: "Défendre",
+  vs_humanos_d: "Tiens jusqu'à la fin du chrono",
+  vs_zumbis: "Commander la horde",
+  vs_zumbis_d: "Détruis les 3 murs avant la fin du temps",
+  vs_facil: "Facile",
+  vs_normal: "Normal",
+  vs_dificil: "Difficile",
+  vs_local: "2 joueurs",
+  vs_online: "En ligne",
+  vs_humanos_venceram: "Les humains ont gagné !",
+  vs_horda_venceu: "La horde a gagné !",
+  sem_praga: "Pas assez de peste",
+  vs_trancada: "Disponible dans {0} s",
+  jogar_denovo: "Rejouer"
 };

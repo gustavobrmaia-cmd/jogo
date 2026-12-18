@@ -77,5 +77,22 @@ TEXTOS.ja = {
   voltar: "戻る",
   cancelar: "キャンセル",
   confirmar: "決定",
-  gire_aparelho: "端末を回転してプレイ"
+  gire_aparelho: "端末を回転してプレイ",
+  // modo Humanos x Zumbis
+  versus: "人間 vs ゾンビ",
+  vs_regra: "一方が壁を守り、もう一方がゾンビの群れを指揮します。",
+  vs_humanos: "守る",
+  vs_humanos_d: "時間切れまで耐えよう",
+  vs_zumbis: "群れを指揮する",
+  vs_zumbis_d: "時間内に3つの壁をすべて壊そう",
+  vs_facil: "かんたん",
+  vs_normal: "ふつう",
+  vs_dificil: "むずかしい",
+  vs_local: "2人プレイ",
+  vs_online: "オンライン",
+  vs_humanos_venceram: "人間の勝ち！",
+  vs_horda_venceu: "ゾンビの勝ち！",
+  sem_praga: "疫病が足りない",
+  vs_trancada: "あと{0}秒で解放",
+  jogar_denovo: "もう一度"
 };

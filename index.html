@@ -30,6 +30,7 @@
           <button class="btn" data-acao="deck" data-t="deck"></button>
           <button class="btn icone" data-acao="config" aria-label="settings"><i class="ico-config"></i></button>
         </div>
+        <button class="btn versus" data-acao="versus"><i class="ico-zumbi"></i><span data-t="versus"></span></button>
         <div class="linha">
           <div class="chip"><i class="ico-moeda"></i><b id="menuMoedas">0</b></div>
           <div class="chip"><i class="ico-estrela"></i><b id="menuEstrelas">0</b></div>
@@ -40,7 +41,8 @@
     <section class="tela vazada" id="t-jogo">
       <div id="hud">
         <div class="hudLado">
-          <div class="chip"><i class="ico-minerio"></i><b id="hudRec">0</b></div>
+          <div class="chip" id="chipRec"><i class="ico-minerio"></i><b id="hudRec">0</b></div>
+          <div class="chip praga" id="chipPraga"><i class="ico-zumbi"></i><b id="hudPraga">0</b></div>
           <div class="chip fino" id="hudFase"></div>
         </div>
         <div class="ondas"><i id="hudOnda"></i><span id="hudOndaTxt"></span><em class="ico-zumbi"></em></div>
@@ -50,6 +52,8 @@
         </div>
       </div>
       <div id="dica" class="dica"></div>
+      <!-- cartas de quem comanda a horda (modo Humanos x Zumbis): embaixo quando só há a horda; em cima no 2 jogadores -->
+      <div id="horda"></div>
       <div id="painel">
         <div id="acoes">
           <button class="btn grande" id="btnIniciar" data-acao="iniciar" data-t="iniciar"></button>
@@ -83,7 +87,32 @@
           <button class="btn grande" data-acao="denovo" data-t="tentar_denovo"></button>
           <button class="btn grande premiado" data-acao="reviver"><i class="ico-video"></i><span data-t="continuar_video"></span></button>
         </div>
+        <div class="linha" id="resVersus">
+          <button class="btn grande" data-acao="denovo" data-t="jogar_denovo"></button>
+        </div>
         <button class="btn" data-acao="menu" data-t="menu"></button>
+      </div>
+    </section>
+
+    <!-- Humanos x Zumbis: escolher o lado (contra o computador), 2 jogadores no mesmo aparelho ou online -->
+    <section class="tela" id="t-versus">
+      <div class="caixa larga">
+        <h2 data-t="versus"></h2>
+        <p class="fraco" data-t="vs_regra"></p>
+        <div class="lados">
+          <button class="lado humanos" data-acao="vsHumanos"><span class="retrato" id="vsRetH"></span><b data-t="vs_humanos"></b><small data-t="vs_humanos_d"></small></button>
+          <button class="lado zumbis" data-acao="vsZumbis"><span class="retrato" id="vsRetZ"></span><b data-t="vs_zumbis"></b><small data-t="vs_zumbis_d"></small></button>
+        </div>
+        <div class="linha niveis" id="vsNiveis">
+          <button class="btn" data-acao="vsNivel" data-n="0" data-t="vs_facil"></button>
+          <button class="btn" data-acao="vsNivel" data-n="1" data-t="vs_normal"></button>
+          <button class="btn" data-acao="vsNivel" data-n="2" data-t="vs_dificil"></button>
+        </div>
+        <div class="linha">
+          <button class="btn" data-acao="vsLocal" data-t="vs_local"></button>
+          <button class="btn" data-acao="vsOnline" id="vsOnline" data-t="vs_online"></button>
+          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+        </div>
       </div>
     </section>
 

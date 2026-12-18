@@ -77,5 +77,22 @@ TEXTOS.it = {
   voltar: "Indietro",
   cancelar: "Annulla",
   confirmar: "Conferma",
-  gire_aparelho: "Ruota il dispositivo per giocare"
+  gire_aparelho: "Ruota il dispositivo per giocare",
+  // modo Humanos x Zumbis
+  versus: "Umani vs Zombi",
+  vs_regra: "Una parte difende le mura. L'altra comanda l'orda.",
+  vs_humanos: "Difendi",
+  vs_humanos_d: "Resisti finché il tempo non scade",
+  vs_zumbis: "Comanda l'orda",
+  vs_zumbis_d: "Abbatti i 3 muri prima che scada il tempo",
+  vs_facil: "Facile",
+  vs_normal: "Normale",
+  vs_dificil: "Difficile",
+  vs_local: "2 giocatori",
+  vs_online: "Online",
+  vs_humanos_venceram: "Hanno vinto gli umani!",
+  vs_horda_venceu: "Ha vinto l'orda!",
+  sem_praga: "Peste insufficiente",
+  vs_trancada: "Si sblocca tra {0} s",
+  jogar_denovo: "Gioca ancora"
 };

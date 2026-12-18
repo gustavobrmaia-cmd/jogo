@@ -77,5 +77,22 @@ TEXTOS.vi = {
   voltar: "Quay lại",
   cancelar: "Hủy",
   confirmar: "Xác nhận",
-  gire_aparelho: "Xoay thiết bị để chơi"
+  gire_aparelho: "Xoay thiết bị để chơi",
+  // modo Humanos x Zumbis
+  versus: "Người vs Zombie",
+  vs_regra: "Một bên giữ tường thành. Bên kia chỉ huy bầy zombie.",
+  vs_humanos: "Phòng thủ",
+  vs_humanos_d: "Trụ vững đến khi hết giờ",
+  vs_zumbis: "Chỉ huy bầy zombie",
+  vs_zumbis_d: "Phá cả 3 bức tường trước khi hết giờ",
+  vs_facil: "Dễ",
+  vs_normal: "Thường",
+  vs_dificil: "Khó",
+  vs_local: "2 người chơi",
+  vs_online: "Trực tuyến",
+  vs_humanos_venceram: "Loài người thắng!",
+  vs_horda_venceu: "Bầy zombie thắng!",
+  sem_praga: "Không đủ dịch bệnh",
+  vs_trancada: "Mở sau {0} giây",
+  jogar_denovo: "Chơi lại"
 };

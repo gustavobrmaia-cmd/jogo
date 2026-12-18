@@ -10,6 +10,15 @@ const TelasJogo = (function() {
 
   // ---------- resultado ----------
   function resultado(d) {
+    el("resVersus").classList.toggle("escondido", !d.versus);
+    if (d.versus) {   // Humanos x Zumbis: sem estrelas, caixa nem vídeo; só quem venceu e o botão de jogar de novo
+      el("resTitulo").textContent = d.ganhou === null ? t(d.humanos ? "vs_humanos_venceram" : "vs_horda_venceu") : t(d.ganhou ? "vitoria" : "derrota");
+      el("resEstrelas").classList.add("escondido"); el("resMoedas").classList.add("escondido");
+      el("resTexto").textContent = t(d.humanos ? "vs_humanos_venceram" : "vs_horda_venceu") + " · " + t("zumbis_derrubados", d.mortos);
+      el("resVitoria").classList.add("escondido"); el("resDerrota").classList.add("escondido");
+      Som.tocar(d.ganhou === false ? "derrota" : "vitoria");
+      return;
+    }
     el("resTitulo").textContent = t(d.vitoria ? "vitoria" : "derrota");
     const es = el("resEstrelas"); es.classList.toggle("escondido", !d.vitoria);
     for (let i = 0; i < 3; i++) es.children[i].className = i < d.estrelas ? "cheia" : "";
@@ -82,11 +91,17 @@ const TelasJogo = (function() {
       b.dataset.acao = "suporte"; b.dataset.id = x.id; b.appendChild(Jogo.icone(Jogo.quadroSuporte(x.id))); gs.appendChild(b);
     });
   }
+  // ---------- Humanos x Zumbis ----------
+  function versus() {
+    const rh = el("vsRetH"), rz = el("vsRetZ");
+    if (!rh.firstChild) { rh.appendChild(Jogo.icone("s_fuzileiros_m")); rz.appendChild(Jogo.icone("z_civil_a0")); }
+    const bs = el("vsNiveis").children; for (let i = 0; i < bs.length; i++) bs[i].classList.toggle("marcado", +bs[i].dataset.n === Progresso.d.vsNivel);
+  }
   function menu() {
     const s = Progresso.d;
     el("menuFase").textContent = t("fase_n", Math.min(s.fase, FASES.length)); el("menuMoedas").textContent = fmt(s.moedas);
     el("menuEstrelas").textContent = Progresso.totalEstrelas() + "/" + FASES.length * 3;
   }
   function infoDeck(texto) { el("deckInfo").textContent = texto || t("deck_dica"); }
-  return { menu: menu, resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, nomeDe: nomeDe };
+  return { menu: menu, versus: versus, resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, nomeDe: nomeDe };
 })();

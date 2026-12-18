@@ -77,5 +77,22 @@ TEXTOS.tr = {
   voltar: "Geri",
   cancelar: "İptal",
   confirmar: "Onayla",
-  gire_aparelho: "Oynamak için cihazını çevir"
+  gire_aparelho: "Oynamak için cihazını çevir",
+  // modo Humanos x Zumbis
+  versus: "İnsanlar - Zombiler",
+  vs_regra: "Bir taraf surları savunur. Diğeri sürüyü yönetir.",
+  vs_humanos: "Savun",
+  vs_humanos_d: "Süre bitene kadar dayan",
+  vs_zumbis: "Sürüyü yönet",
+  vs_zumbis_d: "Süre bitmeden 3 duvarı da yık",
+  vs_facil: "Kolay",
+  vs_normal: "Normal",
+  vs_dificil: "Zor",
+  vs_local: "2 oyuncu",
+  vs_online: "Çevrimiçi",
+  vs_humanos_venceram: "İnsanlar kazandı!",
+  vs_horda_venceu: "Sürü kazandı!",
+  sem_praga: "Yeterli veba yok",
+  vs_trancada: "{0} sn sonra açılır",
+  jogar_denovo: "Tekrar oyna"
 };

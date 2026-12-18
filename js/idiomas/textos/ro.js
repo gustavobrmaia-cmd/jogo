@@ -77,5 +77,22 @@ TEXTOS.ro = {
   voltar: "Înapoi",
   cancelar: "Anulează",
   confirmar: "Confirmă",
-  gire_aparelho: "Rotește dispozitivul ca să joci"
+  gire_aparelho: "Rotește dispozitivul ca să joci",
+  // modo Humanos x Zumbis
+  versus: "Oameni vs Zombi",
+  vs_regra: "O tabără apără zidul. Cealaltă conduce hoarda.",
+  vs_humanos: "Apără",
+  vs_humanos_d: "Rezistă până când timpul ajunge la zero",
+  vs_zumbis: "Condu hoarda",
+  vs_zumbis_d: "Dărâmă cele 3 ziduri înainte să expire timpul",
+  vs_facil: "Ușor",
+  vs_normal: "Normal",
+  vs_dificil: "Greu",
+  vs_local: "2 jucători",
+  vs_online: "Online",
+  vs_humanos_venceram: "Oamenii au câștigat!",
+  vs_horda_venceu: "Hoarda a câștigat!",
+  sem_praga: "Nu ai destulă ciumă",
+  vs_trancada: "Se deblochează în {0} s",
+  jogar_denovo: "Joacă din nou"
 };

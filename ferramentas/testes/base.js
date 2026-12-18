@@ -205,6 +205,52 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await pg.ev(() => { el("mapaFases").children[0].click(); }); await espera(1000);
     log = await pg.log();
     confere("mapa -> fase 1: commercialBreak -> gameplayStart (o mapa não mostra anúncio sozinho)", log.slice(-5).join(",") === "gameplayStop,commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 1, log.slice(-5).join(","));
+    // ---- Humanos x Zumbis ----
+    const foraDe = (sel) => pg.ev((s) => [...document.querySelectorAll(s)].filter((e) => { const r = e.getBoundingClientRect(); return r.width < 1 || r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).length, sel);
+    await pad(pg, 9); await pg.ev(() => Telas.acao("menu")); await espera(150);
+    c = await centro(pg, '#t-menu [data-acao="versus"]'); await toca(pg, tipo, c[0], c[1]); await espera(250);
+    const vt = await pg.ev(() => ({ tela: Telas.atual, retratos: el("vsRetH").children.length + el("vsRetZ").children.length, marcado: el("vsNiveis").querySelectorAll(".marcado").length }));
+    vt.fora = await foraDe("#t-versus .lado, #t-versus .btn");
+    confere("menu -> Humanos x Zumbis: escolha do lado com tudo dentro da tela", vt.tela === "versus" && vt.fora === 0 && vt.retratos === 2 && vt.marcado === 1, JSON.stringify(vt));
+    c = await centro(pg, '#vsNiveis [data-n="2"]'); await toca(pg, tipo, c[0], c[1]);
+    confere("nível do computador fica salvo", await pg.ev(() => Save.dados.vsNivel === 2 && el("vsNiveis").children[2].classList.contains("marcado")));
+    const salvo = await pg.ev(() => JSON.stringify([Save.dados.fase, Save.dados.moedas, Save.dados.caixas]));
+    c = await centro(pg, '#t-versus [data-acao="vsZumbis"]'); await toca(pg, tipo, c[0], c[1]); await espera(1000);
+    log = await pg.log();
+    const vz = await pg.ev(() => ({ tela: Telas.atual, vs: !!Jogo.versus, h: Jogo.ctlH, z: Jogo.ctlZ, cartas: el("horda").children.length, semSoldados: getComputedStyle(el("cartas")).display === "none", estado: Batalha.B.estado }));
+    vz.fora = await foraDe("#horda .carta, #btnIniciar");
+    confere("comandar a horda: commercialBreak -> gameplayStart; 10 cartas de zumbi na tela e as dos soldados somem", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart" && vz.tela === "jogo" && vz.vs && !vz.h && vz.z && vz.cartas === 10 && vz.fora === 0 && vz.semSoldados && vz.estado === "preparando", JSON.stringify(vz) + " " + log.slice(-4).join(","));
+    await pg.ev(() => Jogo.acao("iniciar")); await espera(300);
+    const va = await B(pg, "({ praga: B.versus.praga, z: B.fila.length + B.zumbis.length, esq: B.esquadroes.length, estado: B.estado })");
+    c = await centro(pg, "#horda .carta"); await toca(pg, tipo, c[0], c[1]); await espera(200);
+    const vd = await B(pg, "({ jogadas: B.versus.jogadas, z: B.fila.length + B.zumbis.length, cd: B.versus.cartas[0].cd, enviados: B.versus.enviados })");
+    confere("o computador arma a defesa; tocar na carta da horda gasta praga, manda os zumbis e põe a carta em recarga", va.estado === "batalha" && va.esq >= 3 && vd.jogadas === 1 && vd.z >= va.z + 6 && vd.cd > 0 && vd.enviados === 6, JSON.stringify([va, vd]));
+    await perder(pg);
+    const rz = (await esperaTela(pg, "resultado")) && await pg.ev(() => ({ titulo: el("resTitulo").textContent === t("vitoria"), denovo: el("resVersus").querySelector(".btn").offsetParent !== null, semVideo: el("t-resultado").querySelector(".premiado").offsetParent === null, semEstrelas: el("resEstrelas").offsetParent === null, semCaixa: el("resVitoria").offsetParent === null }));
+    confere("muros no chão -> a horda venceu: resultado sem estrelas, caixa nem vídeo, com jogar de novo e gameplayStop", rz && rz.titulo && rz.denovo && rz.semVideo && rz.semEstrelas && rz.semCaixa && (await pg.log()).slice(-1)[0] === "gameplayStop", JSON.stringify(rz));
+    c = await centro(pg, "#resVersus .btn"); await toca(pg, tipo, c[0], c[1]); await espera(1000);
+    confere("jogar de novo repete o mesmo modo", await pg.ev(() => Telas.atual === "jogo" && !!Jogo.versus && !Jogo.ctlH && Batalha.B.estado === "preparando"));
+    // defender contra a horda do computador: as 10 cartas cabem, o computador manda zumbis e o relógio dá a vitória
+    await pad(pg, 9); await pg.ev(() => { Telas.acao("menu"); Telas.acao("versus"); Telas.acao("vsHumanos"); }); await espera(1000);
+    const vh = await pg.ev(() => ({ h: Jogo.ctlH, z: Jogo.ctlZ, cartas: el("cartas").children.length, horda: el("horda").children.length }));
+    vh.fora = await foraDe("#cartas .carta, #suportes .sup, #btnFabrica, #btnIniciar");
+    confere("defender: 10 cartas e 3 suportes dentro da tela, sem barra da horda", vh.h && !vh.z && vh.cartas === 10 && vh.horda === 0 && vh.fora === 0, JSON.stringify(vh));
+    await pg.ev(() => { Jogo.jogar("fuzileiros"); Jogo.acao("iniciar"); });
+    const mandou = await pg.waitForFunction(() => Batalha.B.versus.enviados > 0, null, { timeout: 20000 }).then(() => true, () => false);
+    await pg.ev(() => { Batalha.B.versus.tempo = 0.05; });
+    const rh = (await esperaTela(pg, "resultado")) && await pg.ev(() => el("resTitulo").textContent === t("vitoria") && el("resVersus").querySelector(".btn").offsetParent !== null);
+    confere("o computador comanda a horda; o relógio zera com muro de pé -> vitória de quem defende", mandou && rh);
+    confere("o versus não mexe no progresso da campanha", (await pg.ev(() => JSON.stringify([Save.dados.fase, Save.dados.moedas, Save.dados.caixas]))) === salvo);
+    // 2 jogadores no mesmo aparelho: as duas barras na tela, sem uma cobrir a outra
+    await pg.ev(() => { Telas.acao("menu"); Telas.acao("versus"); Telas.acao("vsLocal"); }); await espera(1000);
+    const vl = await pg.ev(() => { const a = el("horda").getBoundingClientRect(), b = el("painel").getBoundingClientRect(), k = el("hud").lastElementChild.getBoundingClientRect(); return { h: Jogo.ctlH, z: Jogo.ctlZ, cartas: el("cartas").children.length, horda: el("horda").children.length, separadas: a.bottom <= b.top + 1 }; });
+    vl.fora = await foraDe("#cartas .carta, #horda .carta, #suportes .sup, #btnIniciar");
+    confere("2 jogadores: cartas dos soldados e da horda todas dentro da tela, sem se cobrir", vl.h && vl.z && vl.cartas === 10 && vl.horda === 10 && vl.separadas && vl.fora === 0, JSON.stringify(vl));
+    await pg.ev(() => { Jogo.jogar("fuzileiros"); Jogo.acao("iniciar"); }); await espera(200);
+    if (tipo === "pc") { await pg.keyboard.press("z"); await espera(150); confere("teclado: Z joga a 1ª carta da horda", (await B(pg, "B.versus.enviados")) === 6); }
+    await perder(pg);
+    confere("2 jogadores: o resultado diz quem venceu", (await esperaTela(pg, "resultado")) && await pg.ev(() => el("resTitulo").textContent === t("vs_horda_venceu")));
+    await pg.ev(() => { Telas.acao("denovo"); }); await espera(1000);
     log = await pg.ev(() => window.__poki.log);
     confere("gameplayStart/Stop nunca repetem seguidos", semRepetir(log));
     confere("nenhum evento durante anúncio (nem Game Events)", nadaNoAnuncio(log));
@@ -216,7 +262,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       for (const id of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) {
         await pg.ev((i) => trocarIdioma(i), id); await espera(60);
         await pg.ev(() => { TelasJogo.mapa(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); });
-        for (const tt of ["menu", "config", "pausa", "resultado", "caixa", "mapa", "deck", "jogo"]) {
+        for (const tt of ["menu", "versus", "config", "pausa", "resultado", "caixa", "mapa", "deck", "jogo"]) {
           const r = await pg.ev((tt) => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + tt));
             const faltando = [...document.querySelectorAll("#t-" + tt + " [data-t]")].filter((e) => e.textContent === e.dataset.t || !e.textContent).map((e) => e.dataset.t);
             const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
