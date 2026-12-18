@@ -20,12 +20,12 @@ def longe(R, f=.22): return [mist(R[0], ESCURO, f), mist(R[0], R[1], .25), mist(
 LUZ = (-0.52, -0.85)   # de onde vem a luz (de cima, um pouco da esquerda)
 
 class Quadro:
-    def __init__(s, W, H):
+    def __init__(s, W, H, esc=1.0):
         s.W, s.H = W, H
         s.cor = np.zeros((H, W, 3), np.uint8); s.a = np.zeros((H, W), bool)
         s.grupo = np.zeros((H, W), np.int16); s.ordem = np.zeros((H, W), np.int32)
         s.emis = np.zeros((H, W), bool); s.n = 0; s.grupos = {}
-        yy, xx = np.mgrid[0:H, 0:W]; s.X = xx + 0.5; s.Y = yy + 0.5
+        yy, xx = np.mgrid[0:H, 0:W]; s.X = (xx + 0.5) / esc; s.Y = (yy + 0.5) / esc   # esc > 1: as mesmas medidas rendem um boneco maior
 
     def _g(s, nome):
         if nome not in s.grupos: s.grupos[nome] = len(s.grupos) + 1
@@ -83,12 +83,50 @@ class Quadro:
         m = (np.floor(s.X) == math.floor(x)) & (np.floor(s.Y) == math.floor(y))
         return s.poe(m, np.zeros(s.X.shape, np.int8), [cor] * 4, grupo, emis)
 
+    # ---------- formas livres e retoques (para os detalhes do boneco grande) ----------
+    def mpoli(s, pts):
+        """máscara de um polígono (regra par-ímpar)"""
+        m = np.zeros(s.X.shape, bool); n = len(pts)
+        for i in range(n):
+            x0, y0 = pts[i]; x1, y1 = pts[(i + 1) % n]
+            if y0 == y1: continue
+            c = ((y0 <= s.Y) & (s.Y < y1)) | ((y1 <= s.Y) & (s.Y < y0))
+            m ^= c & (s.X < x0 + (s.Y - y0) * (x1 - x0) / (y1 - y0))
+        return m
+    def mlinha(s, p0, p1, larg=0.5):
+        ax, ay = p0; bx, by = p1; dx, dy = bx - ax, by - ay; L2 = dx * dx + dy * dy or 1e-6
+        t = np.clip(((s.X - ax) * dx + (s.Y - ay) * dy) / L2, 0, 1)
+        return np.hypot(s.X - (ax + dx * t), s.Y - (ay + dy * t)) <= larg
+    def mcaixa(s, o, ang, u0, u1, v0, v1):
+        u, v = s.local(o, ang); return (u >= u0) & (u <= u1) & (v >= v0) & (v <= v1)
+    def melipse(s, c, rx, ry): return np.hypot((s.X - c[0]) / rx, (s.Y - c[1]) / ry) <= 1
+    def do(s, grupo): return s.a & (s.grupo == s._g(grupo))
+    def poligono(s, pts, R, grupo, tom=1, emis=False, corte=None):
+        m = s.mpoli(pts)
+        if corte is not None: m &= corte
+        t = tom if isinstance(tom, np.ndarray) else np.full(s.X.shape, tom, np.int8)
+        return s.poe(m, t, R, grupo, emis)
+    def mancha(s, m, R, tom, grupo, emis=False):
+        """pinta uma máscara como parte nova (entra na ordem: ganha linha de contato)"""
+        return s.poe(m, np.full(s.X.shape, tom, np.int8), R, grupo, emis)
+    def pinta(s, m, cor, grupo=None):
+        """troca a cor de pixels que já existem (não muda de quem é o pixel)"""
+        m = m & s.a
+        if grupo is not None: m &= s.grupo == s._g(grupo)
+        s.cor[m] = cor; return m
+    def tinge(s, m, cor, f, grupo=None):
+        m = m & s.a & ~s.emis
+        if grupo is not None: m &= s.grupo == s._g(grupo)
+        s.cor[m] = (s.cor[m].astype(np.float32) * (1 - f) + np.array(cor, np.float32) * f).astype(np.uint8); return m
+    def escurece(s, m, f=.35, grupo=None): return s.tinge(m, ESCURO, f, grupo)
+    def clareia(s, m, f=.3, grupo=None): return s.tinge(m, (255, 246, 226), f, grupo)
+
     def espelha(s):
         for n in ('cor', 'a', 'grupo', 'ordem', 'emis'): setattr(s, n, np.ascontiguousarray(getattr(s, n)[:, ::-1]))
         return s
 
     # ---------- acabamento ----------
-    def acabar(s, contorno=ESCURO, borda_e=(96, 238, 226), borda_d=(226, 84, 188), forca_e=1.0, forca_d=1.0):
+    def acabar(s, contorno=ESCURO, borda_e=(96, 238, 226), borda_d=(226, 84, 188), forca_e=1.0, forca_d=1.0, contato=0.58):
         H, W = s.H, s.W
         def viz(a, dx, dy):
             o = np.zeros_like(a)
@@ -102,7 +140,7 @@ class Quadro:
             g2 = viz(s.grupo, dx, dy); o2 = viz(s.ordem, dx, dy); a2 = viz(s.a, dx, dy)
             escurece |= s.a & a2 & (g2 != s.grupo) & (o2 > s.ordem)
         escurece &= ~s.emis
-        cor[escurece] = cor[escurece] * 0.42 + np.array(ESCURO, np.float32) * 0.58
+        cor[escurece] = cor[escurece] * (1 - contato) + np.array(ESCURO if contorno is None else contorno, np.float32) * contato
         # 2) por dentro: a beirada que olha para a luz (esquerda/cima) clareia um pouco
         fora = ~s.a
         be = s.a & viz(fora, 1, 0) & ~s.emis; bc = s.a & viz(fora, 0, 1) & ~s.emis
