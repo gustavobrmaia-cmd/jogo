@@ -126,8 +126,8 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     veículos recuam. Arrastar o esquadrão para trás do muro novo salva.
 - **Arte definitiva**: `ferramentas/arte/boneco.py` (formas em pixel + sombreado em 4 tons), `soldado.py` (as 6 tropas a pé: colete, bolsos,
   boca que mexe, recarga, granada), `zumbi.py` (os 35 zumbis: lê `js/jogo/dados/zumbis.js`), `veiculo.py` (jipe, tanque, lança-mísseis,
-  blindado, torreta do chão e mina), `apoio.py` (helicóptero, bombardeiro, projéteis, caixa), `defesas_novas.py` (metralhadora do muro, arame). Contorno cinza-escuro, sem luz de borda.
-  `python3 ferramentas/arte/atlas_novo.py` (~40 s) gera `img/atlas1.png` (tropas, veículos, defesas), `img/atlas2.png` (zumbis) e
+  blindado, torreta do chão e mina), `apoio.py` (helicóptero, bombardeiro, projéteis, caixa), `efeitos.py` (explosões, fumaça, gosma, chamas), `defesas_novas.py` (metralhadora do muro, arame). Contorno cinza-escuro, sem luz de borda.
+  `python3 ferramentas/arte/atlas_novo.py` (~40 s) gera `img/atlas1.png` (tropas, veículos, defesas), `img/atlas2.png` (zumbis), `img/atlas3.png` (efeitos) e
   `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS (os de mesmo nome substituem os antigos) sem refazer a folha antiga.
   - Soldados: quadros `n_<carta>_...`, pontos em `ATLAS.soldado`, desenho em `soldadoNovo` (`cena.js`). Carta nova: classe em `soldado.py` + `SOLDADOS`.
   - Zumbis: mesmos nomes de antes (`<id>_a0..`, `<id>_b0/b1`); `ATLAS.zumbi[id]` = [altura, x e y dos olhos]. Folha de conferência:
@@ -137,7 +137,13 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     acertar `boca` em `js/jogo/dados/cartas.js` (de onde o projétil sai; altura no mundo = pixels / 0,45). Conferir: `python3 ferramentas/arte/veiculo.py saida.png`.
   - Apoios (`apoio.py`): helicóptero (2 quadros de hélice), bombardeiro, míssil, foguete, obus, bomba, granada e caixa de suprimentos,
     com os mesmos nomes de antes; `ATLAS.apoio.heli.boca` = metralhadora da porta. Conferir: `python3 ferramentas/arte/apoio.py saida.png`.
-  - Ainda no desenho antigo (folha `img/atlas0.png`): explosões, fumaça, gosma, muro, prédios da base e o cenário.
+  - Efeitos (`efeitos.py`): séries de quadros numeradas a partir de 0 — `exps_`/`exp_`/`expg_` (explosão pequena, média, grande; âncora no chão),
+    `fum_`/`fump_`/`fume_` (fumaça clara, pequena, escura), `gos_`/`gosg_` (gosma), `cha_`/`chag_` (labareda), `po_` (poeira), `boca_`/`bocag_`
+    (clarão do cano; âncora na ponta), `imp_` (impacto), `cura_0`, `poca`. Na cena: `anim(pre, x, y, dur, opções)` solta uma série (conta os
+    quadros sozinha, pode andar, atrasar e ficar por cima do escuro), `explodir(x, chão, tam)` escolhe o desenho pelo tamanho (o evento
+    `explosao` usa o raio: < 62 pequena, < 95 média, senão grande — nunca estica o desenho) e `fogoBoca` desenha o clarão pelo coice da arma.
+    Série nova: desenhar em `efeitos.py`, pôr em `tudo()` e chamar `anim`. Conferir: `python3 ferramentas/arte/efeitos.py saida.png`.
+  - Ainda no desenho antigo (folha `img/atlas0.png`): muro, prédios da base e o cenário. Zumbi morrendo ainda é o último passo girando para trás.
   - `atlas_novo.py` termina enxugando a folha antiga (`enxuga()`): tira os quadros que as folhas novas substituíram e reempacota
     (645 KB -> 98 KB). `atlas.py` traz os antigos de volta; por isso rode SEMPRE `atlas_novo.py` depois dele.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.

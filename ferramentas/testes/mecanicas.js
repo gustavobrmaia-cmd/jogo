@@ -144,16 +144,31 @@ module.exports = async function mecanicas(pg, confere) {
     // apoios e projéteis: todos já no desenho novo (fora da folha antiga)
     const semApoio = ["heli_0", "heli_1", "bombardeiro", "missil", "foguete", "obus", "bomba", "granada", "caixa", "caixa_p"].filter((n) => !q[n] || q[n][0] === 0);
     if (!(ATLAS.apoio && ATLAS.apoio.heli && ATLAS.apoio.heli.boca)) semApoio.push("heli:boca");
+    // efeitos: cada série tem os quadros na folha dos efeitos; uma explosão vira o desenho novo (pequena, média ou grande conforme o raio)
+    const fe = ATLAS.folhas.indexOf("img/atlas3.png"), semFx = [];
+    [["exps_", 9], ["exp_", 10], ["expg_", 11], ["fum_", 6], ["fump_", 5], ["fume_", 6], ["gos_", 6], ["gosg_", 7], ["cha_", 6], ["chag_", 6], ["po_", 5], ["boca_", 3], ["bocag_", 4], ["imp_", 4], ["cura_", 1]].forEach((par) => {
+      for (let i = 0; i < par[1]; i++) { const f = q[par[0] + i]; if (!f || f[0] !== fe) semFx.push(par[0] + i); } });
+    if (!q.poca || q.poca[0] !== fe) semFx.push("poca");
+    if (!(fe > 0 && Cena.IMG.folhas[fe] && Cena.IMG.folhas[fe].width > 0)) semFx.push("folha");
     // os 35 zumbis: todos na folha dos zumbis novos, com os quadros que a cena pede (4 passos para os grandes, 6 para os outros, 2 de golpe)
     const fz = ATLAS.folhas.indexOf("img/atlas2.png"), semZumbi = [];
     ZUMBIS.forEach((zd) => { const id = zd.id, n = zd.comp === "chefe" || zd.comp === "gigante" ? 4 : 6, nomes = ["b0", "b1"]; for (let i = 0; i < n; i++) nomes.push("a" + i);
       nomes.forEach((k) => { const f = q[id + "_" + k]; if (!f || f[0] !== fz) semZumbi.push(id + "_" + k); }); if (!(ATLAS.zumbi && ATLAS.zumbi[id])) semZumbi.push(id + ":olhos"); });
-    return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado, faltam: quadros.join(","), coice: coice, pontos: !!(ATLAS.soldado && ATLAS.soldado.fuzileiros && ATLAS.soldado.fuzileiros.boca), semQuadro: semQuadro.join(","), semVeic: semVeic.join(","), semApoio: semApoio.join(","), nz: ZUMBIS.length, semZumbi: semZumbi.slice(0, 8).join(","), fz: fz >= 0 && !!Cena.IMG.folhas[fz] };
+    return { carta: !!carta, topo0: topo0, topo1: B.esquadroes.filter((e) => e.lugar === "topo" && e.membros[0].vivo).length, sel: Jogo._estado.sel, tem: tem, estado: B.estado, faltam: quadros.join(","), coice: coice, pontos: !!(ATLAS.soldado && ATLAS.soldado.fuzileiros && ATLAS.soldado.fuzileiros.boca), semQuadro: semQuadro.join(","), semVeic: semVeic.join(","), semApoio: semApoio.join(","), semFx: semFx.join(","), nz: ZUMBIS.length, semZumbi: semZumbi.slice(0, 8).join(","), fz: fz >= 0 && !!Cena.IMG.folhas[fz] };
   });
   confere("fuzileiro novo: quadros de mira, boca, tiro, recarga, granada e corrida na folha; o tiro dá coice no boneco", d.faltam === "" && d.coice && d.pontos, JSON.stringify(d));
   confere("atiradores, lança-chamas, bazuca, médicos e granadeiros no estilo definitivo (quadros e pontos na folha)", d.semQuadro === "", d.semQuadro);
   confere("jipe, tanque, lança-mísseis, blindado, torreta do chão e mina no estilo definitivo (camadas e pontos na folha)", d.semVeic === "", d.semVeic);
   confere("helicóptero, bombardeiro, míssil, bombas, granada e caixa de suprimentos no estilo definitivo", d.semApoio === "", d.semApoio);
+  // três explosões de raios diferentes: a cena tem de escolher o desenho pequeno, o médio e o grande
+  d.exps = await pg.evaluate(async () => {
+    const B = Batalha.B; if (!B) return "sem batalha"; const X = B.muros[0].x + 301.5;
+    [52, 85, 125].forEach((r) => B.eventos.push({ t: "explosao", x: X, y: 0, raio: r }));
+    await new Promise((r) => setTimeout(r, 200));
+    return Cena.efeitos.filter((e) => e.k === "q" && e.x === X && e.pre.indexOf("exp") === 0).map((e) => e.pre).join(",");
+  });
+  confere("efeitos no estilo definitivo: explosão em 3 tamanhos, fumaça, gosma, chamas, poeira, clarão do cano e impacto na folha dos efeitos", d.semFx === "", d.semFx);
+  confere("explosão pequena, média e grande saem conforme o raio", d.exps === "exps_,exp_,expg_", d.exps);
   confere("os 35 zumbis no estilo definitivo (todos os quadros na folha dos zumbis, carregada)", d.nz === 35 && d.semZumbi === "" && d.fz, d.nz + " " + d.semZumbi + " " + d.fz);
   confere("folha nova carregada (metralhadora do muro e arame deitado)", d.tem, JSON.stringify(d));
   confere("toque na carta da metralhadora já monta no muro (sem escolher lugar)", !d.carta || (d.topo1 === d.topo0 + 1 && !d.sel), JSON.stringify(d));

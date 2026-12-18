@@ -12,6 +12,9 @@
 #   v_<veículo>_0     o veículo inteiro (desenho da carta)
 #   nd_torreta_b · nd_torreta_a0..a3   torreta do chão: base (tripé e sacos) e a arma em 4 calores · d_torreta_0 (carta) · d_minas (mina)
 #   heli_0/1 · bombardeiro · missil · foguete · obus · bomba · granada · caixa · caixa_p   apoios e projéteis (mesmos nomes de antes)
+#   exps_ exp_ expg_ (explosão pequena, média, grande; âncora = o chão) · fum_ fump_ fume_ (fumaça clara, pequena, escura) · gos_ gosg_ (gosma)
+#   cha_ chag_ (labareda) · po_ (poeira; âncora = o chão) · boca_ bocag_ (clarão do cano; âncora = a ponta do cano) · imp_ (impacto) · poca · cura_0
+#                     efeitos (folha img/atlas3.png). As séries são numeradas a partir de 0 e a cena conta sozinha quantos quadros cada uma tem
 #   <zumbi>_a0.., _b0, _b1   os 35 zumbis (folha img/atlas2.png); substituem os quadros antigos de mesmo nome
 #   n_<carta>_<q>     soldado no estilo definitivo (âncora = o chão entre os pés). Quadros:
 #                     m0 m1 (mira, respirando) · mp (piscando) · mb1 mb2 (boca falando) · t0..t3 (tiro: coice e volta)
@@ -24,11 +27,12 @@ import soldado as S
 import zumbi as Zm
 import veiculo as Vc
 import apoio as Ap
+import efeitos as Ef
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ANGS = [4, 11, 19, 27, 36, 46, 58]       # graus para baixo (a arma fica no alto do muro e mira nos zumbis lá embaixo)
 CALOR = [0.0, 0.4, 0.72, 1.0]
-Q = {}; QZ = {}; ZALT = {}; BOCA = []; SOLD = {}; VEIC = {}; APOIO = {}
+Q = {}; QZ = {}; QE = {}; ZALT = {}; BOCA = []; SOLD = {}; VEIC = {}; APOIO = {}
 # carta do jogo -> (classe em soldado.py, quais animações além de mira/tiro/corrida: r = recarga, g = granada)
 SOLDADOS = {'fuzileiros': ('fuzil', 'rg'), 'atiradores': ('sniper', 'r'), 'lancachamas': ('chamas', ''), 'bazuca': ('bazuca', 'r'), 'medicos': ('medico', ''), 'granadeiros': ('granada', '')}
 
@@ -87,6 +91,10 @@ def apoios():
     for n in ('missil', 'foguete', 'obus', 'bomba', 'granada', 'caixa', 'caixa_p'):
         im, anc = getattr(Ap, n)(); poe(n, im, anc)
 
+def efeitos():
+    """explosões, fumaça, gosma, chamas, poeira, clarão de tiro e impacto (efeitos.py) numa folha só deles"""
+    QE.update(Ef.tudo())
+
 def zumbis():
     """os 35 zumbis (zumbi.py) numa folha só deles; os nomes dos quadros são os mesmos de antes (<id>_a0.., <id>_b0, <id>_b1)"""
     for Z in Zm.todos():
@@ -111,10 +119,10 @@ def empacota(Qs, L, arquivo, folha):
     return q
 
 def escreve():
-    q = empacota(Q, 1024, "atlas1.png", 0); q.update(empacota(QZ, 2048, "atlas2.png", 1))
+    q = empacota(Q, 1024, "atlas1.png", 0); q.update(empacota(QZ, 2048, "atlas2.png", 1)); q.update(empacota(QE, 1024, "atlas3.png", 2))
     js = '"use strict";\n// GERADO por ferramentas/arte/atlas_novo.py — não editar à mão. Acrescenta as folhas novas (estilo definitivo) ao ATLAS.\n'
     js += '(function() {\n  const n = ATLAS.folhas.length, q = %s;\n' % json.dumps(q, separators=(',', ':'), sort_keys=True)
-    js += '  ATLAS.folhas.push("img/atlas1.png", "img/atlas2.png");\n  Object.keys(q).forEach(function(k) { q[k][0] += n; ATLAS.q[k] = q[k]; });\n'
+    js += '  ATLAS.folhas.push("img/atlas1.png", "img/atlas2.png", "img/atlas3.png");\n  Object.keys(q).forEach(function(k) { q[k][0] += n; ATLAS.q[k] = q[k]; });\n'
     js += '  // metralhadora do muro: inclinações desenhadas (graus para baixo) e onde fica a boca do cano em cada uma (a partir do pivô)\n'
     js += '  ATLAS.torreta = { ang: %s, boca: %s };\n' % (json.dumps(ANGS), json.dumps(BOCA))
     js += '  // soldados no estilo definitivo: pontos do desenho a partir do chão entre os pés (x para a frente, y para baixo)\n'
@@ -132,7 +140,7 @@ def enxuga():
     Rodar atlas.py traz tudo de volta; rodar este arquivo depois enxuga de novo."""
     cam = os.path.join(RAIZ, "js", "jogo", "arte", "atlas.js"); t = open(cam, encoding='utf8').read()
     mq = re.search(r'q: (\{.*?\})\s*\n', t, re.S); q = json.loads(mq.group(1)); mf = re.search(r'folhas: (\[.*?\])', t); folhas = json.loads(mf.group(1))
-    fica = dict((n, f) for n, f in q.items() if n not in Q and n not in QZ and not SEM_USO.match(n))
+    fica = dict((n, f) for n, f in q.items() if n not in Q and n not in QZ and n not in QE and not SEM_USO.match(n))
     if len(fica) == len(q): print("folha antiga: nada para tirar (%d quadros)" % len(q)); return
     ims = [Image.open(os.path.join(RAIZ, f)).convert('RGBA') for f in folhas]; rets = {}
     for n, f in fica.items(): rets.setdefault(tuple(f[:5]), []).append(n)                    # nomes diferentes podem apontar para o mesmo recorte
@@ -151,4 +159,4 @@ def enxuga():
     print("folha antiga: %d -> %d quadros, %dx%d" % (len(q), len(nq), L, y + alt))
 
 if __name__ == '__main__':
-    tudo(); soldados(); veiculos(); apoios(); zumbis(); escreve(); enxuga()
+    tudo(); soldados(); veiculos(); apoios(); efeitos(); zumbis(); escreve(); enxuga()
