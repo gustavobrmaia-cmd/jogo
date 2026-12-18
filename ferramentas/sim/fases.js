@@ -1,7 +1,7 @@
 "use strict";
 // =========================
 // SIMULADOR DAS FASES: um "jogador robô" joga cada fase com as regras de verdade (js/jogo/motor/batalha.js).
-//   node ferramentas/sim/fases.js [--fases 1,2,3] [--n 10] [--nivel 1] [--burro]
+//   node ferramentas/sim/fases.js [--fases 1,2,3] [--n 10] [--nivel 1] [--burro] [--base nada|tenda,caixas,holofote,torre]
 // Mostra: % de vitórias, tempo médio, muros perdidos e recurso que sobrou. Meta: robô "esperto" vence quase
 // sempre perdendo 0-1 muro; robô "burro" (joga devagar e sem suporte) ainda vence as primeiras fases.
 // O deck de cada fase é o que a pessoa já teria ganhado nas caixas até ali (DECK_DA_FASE).
@@ -11,12 +11,14 @@ const RAIZ = path.join(__dirname, "..", "..");
 function arg(n, p) { const i = process.argv.indexOf("--" + n); return i < 0 ? p : process.argv[i + 1] === undefined || process.argv[i + 1].startsWith("--") ? true : process.argv[i + 1]; }
 const ctx = { console: console, Math: Math };
 vm.createContext(ctx);
-["jogo/dados/cartas.js", "jogo/dados/zumbis.js", "jogo/dados/fases.js", "jogo/dados/horda.js", "jogo/motor/batalha.js", "jogo/motor/ia.js"].forEach(function(a) {
+["jogo/dados/cartas.js", "jogo/dados/zumbis.js", "jogo/dados/fases.js", "jogo/dados/horda.js", "jogo/dados/base.js", "jogo/motor/batalha.js", "jogo/motor/ia.js"].forEach(function(a) {
   vm.runInContext(fs.readFileSync(path.join(RAIZ, "js", a), "utf8").replace(/^const (\w+) =/gm, "var $1 ="), ctx, { filename: a });
 });
 // experiências sem mexer no jogo: --forca 1.5 (vida dos zumbis) e --danoz 1.3 (dano dos zumbis)
 if (arg("forca", false)) ctx.FASES.forEach(function(f) { f.forca *= +arg("forca"); });
 if (arg("danoz", false)) ctx.ZUMBIS.forEach(function(z) { z.dano *= +arg("danoz"); });
+// construções da base (dão bônus na campanha): sem --base vale a base com que todo mundo começa; --base nada = sem bônus; ou a lista dos 4 lugares
+const LUGARES = arg("base", false) === "nada" ? [] : arg("base", false) ? String(arg("base")).split(",") : ctx.BASE_PADRAO.lugares, BONUS = ctx.bonusDaBase(LUGARES);
 const DECK_DA_FASE = [
   [["fuzileiros", "metralhadora", "atiradores", "arame", "torreta", "reforco"], ["artilharia", "suprimentos"]],
   [["fuzileiros", "metralhadora", "atiradores", "arame", "torreta", "reforco", "tanque"], ["artilharia", "suprimentos"]],
@@ -32,7 +34,7 @@ const DECK_DA_FASE = [
 const VALOR = ["tanque", "misseis", "metralhadora", "lancachamas", "bazuca", "granadeiros", "jipe", "atiradores", "blindado", "fuzileiros", "torreta", "medicos", "arame", "minas"];
 function jogar(nFase, burro, nivel) {
   const dk = DECK_DA_FASE[nFase - 1], niveis = {}; dk[0].forEach(function(c) { niveis[c] = nivel; });
-  const Bt = ctx.Batalha; Bt.iniciar(nFase, dk[0], dk[1], niveis);
+  const Bt = ctx.Batalha; Bt.iniciar(nFase, dk[0], dk[1], niveis, false, BONUS);
   const B = Bt.B, CARTA = ctx.CARTA;
   const temNaFrente = function(id) { return B.esquadroes.some(function(e) { return e.id === id; }); };
   function tentaCarta() {

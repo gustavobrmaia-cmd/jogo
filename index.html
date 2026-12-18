@@ -28,6 +28,7 @@
         <div class="linha">
           <button class="btn" data-acao="mapa" data-t="mapa"></button>
           <button class="btn" data-acao="deck" data-t="deck"></button>
+          <button class="btn" data-acao="base" data-t="base"></button>
           <button class="btn icone" data-acao="config" aria-label="settings"><i class="ico-config"></i></button>
         </div>
         <button class="btn versus" data-acao="versus"><i class="ico-zumbi"></i><span data-t="versus"></span></button>
@@ -154,6 +155,24 @@
       </div>
     </section>
 
+    <section class="tela" id="t-base">
+      <div class="caixa larga">
+        <div class="topoMapa"><h2 data-t="base"></h2><div class="chip"><i class="ico-moeda"></i><b id="baseMoedas">0</b></div></div>
+        <div class="baseCorpo">
+          <div class="baseLado">
+            <div class="vista"><canvas id="baseTela" width="416" height="132"></canvas><div id="baseLugares" class="lugares"></div></div>
+            <p class="fraco" id="baseInfo"></p>
+          </div>
+          <div class="baseLado">
+            <div id="baseObras" class="grade"></div>
+            <div class="amostras"><span class="rotulo" data-t="pintura"></span><div id="basePinturas" class="fila"></div></div>
+            <div class="amostras"><span class="rotulo" data-t="luzes"></span><div id="baseLuzes" class="fila"></div></div>
+          </div>
+        </div>
+        <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+      </div>
+    </section>
+
     <section class="tela" id="t-config">
       <div class="caixa larga">
         <h2 data-t="configuracoes"></h2>
@@ -203,6 +222,7 @@
   <script src="js/jogo/dados/zumbis.js"></script>
   <script src="js/jogo/dados/fases.js"></script>
   <script src="js/jogo/dados/horda.js"></script>
+  <script src="js/jogo/dados/base.js"></script>
   <script src="js/jogo/motor/batalha.js"></script>
   <script src="js/jogo/motor/ia.js"></script>
   <script src="js/jogo/arte/atlas.js"></script>

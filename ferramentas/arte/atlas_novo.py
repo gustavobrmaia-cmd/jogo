@@ -15,6 +15,7 @@
 #   exps_ exp_ expg_ (explosão pequena, média, grande; âncora = o chão) · fum_ fump_ fume_ (fumaça clara, pequena, escura) · gos_ gosg_ (gosma)
 #   cha_ chag_ (labareda) · po_ (poeira; âncora = o chão) · boca_ bocag_ (clarão do cano; âncora = a ponta do cano) · imp_ (impacto) · poca · cura_0
 #                     efeitos (folha img/atlas3.png). As séries são numeradas a partir de 0 e a cena conta sozinha quantos quadros cada uma tem
+#   nb_<construção>_<pintura>   construções da base (quartel.py) nas 4 pinturas; âncora = o chão no meio. As luzes de cada uma vão em ATLAS.base
 #   <zumbi>_a0.., _b0, _b1   os 35 zumbis (folha img/atlas2.png); substituem os quadros antigos de mesmo nome
 #   n_<carta>_<q>     soldado no estilo definitivo (âncora = o chão entre os pés). Quadros:
 #                     m0 m1 (mira, respirando) · mp (piscando) · mb1 mb2 (boca falando) · t0..t3 (tiro: coice e volta)
@@ -28,11 +29,12 @@ import zumbi as Zm
 import veiculo as Vc
 import apoio as Ap
 import efeitos as Ef
+import quartel as Qt
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ANGS = [4, 11, 19, 27, 36, 46, 58]       # graus para baixo (a arma fica no alto do muro e mira nos zumbis lá embaixo)
 CALOR = [0.0, 0.4, 0.72, 1.0]
-Q = {}; QZ = {}; QE = {}; ZALT = {}; BOCA = []; SOLD = {}; VEIC = {}; APOIO = {}
+Q = {}; QZ = {}; QE = {}; ZALT = {}; BOCA = []; SOLD = {}; VEIC = {}; APOIO = {}; LUZB = {}
 # carta do jogo -> (classe em soldado.py, quais animações além de mira/tiro/corrida: r = recarga, g = granada)
 SOLDADOS = {'fuzileiros': ('fuzil', 'rg'), 'atiradores': ('sniper', 'r'), 'lancachamas': ('chamas', ''), 'bazuca': ('bazuca', 'r'), 'medicos': ('medico', ''), 'granadeiros': ('granada', '')}
 
@@ -91,6 +93,12 @@ def apoios():
     for n in ('missil', 'foguete', 'obus', 'bomba', 'granada', 'caixa', 'caixa_p'):
         im, anc = getattr(Ap, n)(); poe(n, im, anc)
 
+def bases():
+    """construções da base nas 4 pinturas (quartel.py); as luzes de cada uma (iguais em todas as pinturas) vão em ATLAS.base"""
+    q, lz = Qt.tudo()
+    for n, (im, anc) in q.items(): poe(n, im, anc)
+    LUZB.update(lz)
+
 def efeitos():
     """explosões, fumaça, gosma, chamas, poeira, clarão de tiro e impacto (efeitos.py) numa folha só deles"""
     QE.update(Ef.tudo())
@@ -130,11 +138,13 @@ def escreve():
     js += '  // veículos e torreta do chão: boca do cano a partir do chão no meio do veículo, quanto a arma recua no tiro (coice), quanto o corpo vai junto (tranco), altura e meia largura\n'
     js += '  ATLAS.veiculo = %s;\n' % json.dumps(VEIC, sort_keys=True)
     js += '  // apoios: boca da metralhadora da porta do helicóptero (a partir do pé do desenho)\n  ATLAS.apoio = %s;\n' % json.dumps(APOIO, sort_keys=True)
+    js += '  // construções da base: luzes [x, y, raio, tipo, força] a partir do chão no meio (tipo 0 lâmpada na cor escolhida, 1 vermelha piscando, 2 janela azul, 3 verde piscando, 4 foco da torre)\n'
+    js += '  ATLAS.base = %s;\n' % json.dumps(LUZB, separators=(',', ':'), sort_keys=True)
     js += '  // zumbis: [altura andando, x dos olhos, y dos olhos] a partir do chão (desenho olhando para a esquerda)\n'
     js += '  ATLAS.zumbi = %s;\n})();\n' % json.dumps(ZALT, separators=(',', ':'), sort_keys=True)
     open(os.path.join(RAIZ, "js", "jogo", "arte", "atlas_novo.js"), "w").write(js)
 
-SEM_USO = re.compile(r'^(s_|v_.*_1$|d_torreta_1$)')   # desenhos antigos que o jogo não pede mais (soldados, quadro de tiro dos veículos e da torreta)
+SEM_USO = re.compile(r'^(s_|v_.*_1$|d_torreta_1$|b_(qg|antena|torre|holofote|tenda|caixas|gerador)$)')   # desenhos antigos que o jogo não pede mais (soldados, quadro de tiro dos veículos e da torreta, prédios da base)
 def enxuga():
     """tira da folha antiga (img/atlas0.png) os quadros que as folhas novas substituíram e reempacota o que sobra.
     Rodar atlas.py traz tudo de volta; rodar este arquivo depois enxuga de novo."""
@@ -159,4 +169,4 @@ def enxuga():
     print("folha antiga: %d -> %d quadros, %dx%d" % (len(q), len(nq), L, y + alt))
 
 if __name__ == '__main__':
-    tudo(); soldados(); veiculos(); apoios(); efeitos(); zumbis(); escreve(); enxuga()
+    tudo(); soldados(); veiculos(); apoios(); bases(); efeitos(); zumbis(); escreve(); enxuga()

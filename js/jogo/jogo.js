@@ -43,7 +43,8 @@ const Jogo = (function() {
     Progresso.garantir();
     const s = Progresso.d;
     j.fase = limitar(n || s.fase, 1, FASES.length);
-    B = Batalha.iniciar(j.fase, s.deck, s.supDeck, Progresso.niveis());
+    B = Batalha.iniciar(j.fase, s.deck, s.supDeck, Progresso.niveis(), false, Progresso.bonusBase());   // as construções da base valem na campanha
+    Cena.montarBase(s.base);
     Object.assign(j, { vs: null, ctlH: true, ctlZ: false });
     preparar();
     if (!vitrineOn) Poki.medir("fase", "f" + j.fase, "start");
@@ -52,7 +53,8 @@ const Jogo = (function() {
   //   humanos: a pessoa defende e o computador comanda a horda;  zumbis: o contrário;  local: 2 pessoas no mesmo aparelho
   function iniciarVersus(cfg) {
     const niveis = {}; VERSUS.deck.forEach(function(id) { niveis[id] = VERSUS.nivel; });
-    B = Batalha.iniciar(0, VERSUS.deck, VERSUS.suportes, niveis, true);
+    B = Batalha.iniciar(0, VERSUS.deck, VERSUS.suportes, niveis, true);   // sem os bônus da base: os dois lados em pé de igualdade
+    Progresso.garantir(); Cena.montarBase(Progresso.d.base);
     const nv = limitar(cfg.nivel === undefined ? 1 : cfg.nivel, 0, 2);
     j.vs = { lado: cfg.lado, nivel: nv, iaH: cfg.lado === "zumbis" ? IA.novo(nv) : null, iaZ: cfg.lado === "humanos" ? IA.novo(nv) : null };
     j.ctlH = cfg.lado !== "zumbis"; j.ctlZ = cfg.lado !== "humanos"; j.fase = 0;

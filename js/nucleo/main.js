@@ -23,6 +23,7 @@
       versus: function() { Telas.ir("versus"); },
       mapa: function() { Telas.ir("mapa"); },
       deck: function() { Telas.abrir("deck"); },
+      base: function() { Telas.abrir("base"); },
       config: function() { Telas.abrir("config"); }
     }
   });
@@ -133,6 +134,42 @@
     },
     voltar: null
   });
+  // ---------- Base: marca um lugar e escolhe a construção; pintura e luz valem para a base toda ----------
+  // o que ainda não foi comprado pede dois toques: o primeiro mostra (e experimenta na vitrine) com o preço, o segundo compra
+  let baseSel = 0, basePend = "";
+  function baseMostra(texto, ver) { TelasJogo.base(baseSel, ver); TelasJogo.infoBase(texto); }
+  function baseFalha(texto, ver) { Som.tocar("erro"); basePend = ""; baseMostra(texto, ver); }
+  function baseMudou(texto, comprou) { basePend = ""; Som.tocar(comprou ? "moeda" : "carta"); Cena.montarBase(Progresso.d.base); TelasJogo.menu(); baseMostra(texto); }
+  function baseVisual(tipo, id) {
+    const s = Progresso.d, lista = tipo === "pintura" ? PINTURAS : LUZES_BASE, tem = tipo === "pintura" ? s.base.pinturas : s.base.luzes, o = lista.filter(function(x) { return x.id === id; })[0], ver = {};
+    if (!o) return; ver[tipo] = id; const comprou = !tem[id];
+    if (comprou && basePend !== tipo + ":" + id) {
+      if (s.moedas < o.preco) { baseFalha(t("sem_moedas"), ver); return; }
+      basePend = tipo + ":" + id; baseMostra(t("base_compra", fmt(o.preco)), ver); return;
+    }
+    if (Progresso.escolherVisual(tipo, id) !== "ok") { baseFalha(t("sem_moedas"), ver); return; }
+    baseMudou("", comprou);
+  }
+  Telas.registrar("base", {
+    entrar: function() { Progresso.garantir(); baseSel = 0; basePend = ""; baseMostra(); },
+    acoes: {
+      lugar: function(b) { baseSel = +b.dataset.i; basePend = ""; baseMostra(TelasJogo.textoObra(Progresso.d.base.lugares[baseSel])); },
+      obra: function(b) {
+        const id = b.dataset.id, s = Progresso.d, o = OBRA[id], nome = TelasJogo.textoObra(id), comprou = !s.base.obras[id];
+        if (comprou && basePend !== "obra:" + id) {
+          if (s.moedas < o.preco) { baseFalha(nome + " · " + t("sem_moedas")); return; }
+          basePend = "obra:" + id; baseMostra(nome + " · " + t("base_compra", fmt(o.preco))); return;
+        }
+        const r = Progresso.porObra(baseSel, id);
+        if (r === "moedas") baseFalha(nome + " · " + t("sem_moedas")); else if (r === "max") baseFalha(t("base_max", BASE_MAX_IGUAIS)); else baseMudou(nome, comprou);
+      },
+      pintura: function(b) { baseVisual("pintura", b.dataset.id); },
+      luz: function(b) { baseVisual("luz", b.dataset.id); },
+      voltar: function() { Telas.voltar(); }
+    },
+    voltar: null
+  });
+  Avisos.ao("redimensionou", function() { if (Telas.atual === "base") baseMostra(); });
   Telas.registrar("girar", {});
   Avisos.ao("fimBatalha", function(d) { rodando = false; Poki.jogando(false); Telas.ir("resultado", d); });
   Avisos.ao("progressoApagado", function() { Progresso.garantir(); Telas.ir("menu"); });

@@ -16,14 +16,16 @@ const Batalha = (function() {
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   // ---------- começo ----------
-  function iniciar(nFase, deck, suportes, niveis, versus) {
+  // bonus (opcional) = soma dos bônus das construções da base do jogador (bonusDaBase, em dados/base.js); só a campanha passa
+  function iniciar(nFase, deck, suportes, niveis, versus, bonus) {
+    const bn = bonus || {}, bz = { muro: 1 + (bn.muro || 0), apoio: 1 - (bn.apoio || 0), morteiro: 1 - (bn.morteiro || 0), renda: 1 + (bn.renda || 0), cura: bn.cura || 0 };
     // versus: não é fase da campanha: sem ondas marcadas; quem manda os zumbis é o comandante da horda (jogarHorda)
     const f = versus ? { forca: VERSUS.forca, muro: VERSUS.muro, moedas: 0, ondas: [], clima: VERSUS.clima } : FASES[nFase - 1];
-    B = { fase: f, n: nFase, estado: "preparando", t: 0, tBatalha: 0, recursos: MUNDO.recursoInicial, eventos: [],
-      muros: MUNDO.muros.map(function(x, i) { const v = Math.round(MUNDO.vidaMuro[i] * f.muro); return { x: x, vida: v, max: v, vivo: true, i: i }; }),
+    B = { fase: f, n: nFase, estado: "preparando", t: 0, tBatalha: 0, recursos: MUNDO.recursoInicial + (bn.recursos || 0), eventos: [], bonus: bz,
+      muros: MUNDO.muros.map(function(x, i) { const v = Math.round(MUNDO.vidaMuro[i] * f.muro * bz.muro); return { x: x, vida: v, max: v, vivo: true, i: i }; }),
       camada: 0, fabricas: MUNDO.fabricasX.map(function(x, i) { return { x: x, y: FAB_Y, viva: i === 0, vida: 750, max: 750, i: i, anima: 0 }; }),
       esquadroes: [], zumbis: [], voos: [], fila: [], suportes: [], aereos: [], seq: 1,
-      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0 }, combo: 0, comboT: -9, lento: 0 };
+      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0, rec: MUNDO.morteiro.recarga * bz.morteiro }, combo: 0, comboT: -9, lento: 0 };
     (suportes || []).forEach(function(id) { B.suportes.push({ id: id, cd: 0, usadoCamada: false }); });
     // agenda das ondas (cada onda começa "pausa" segundos depois da anterior terminar de sair)
     let t = 0;
@@ -40,7 +42,7 @@ const Batalha = (function() {
   function comecar() {
     if (!B || B.estado !== "preparando") return;
     B.estado = "batalha";
-    B.suportes.forEach(function(s) { s.cd = SUPORTE[s.id].recarga * 0.35; });
+    B.suportes.forEach(function(s) { s.cd = SUPORTE[s.id].recarga * 0.35 * B.bonus.apoio; });
     ev({ t: "inicio" }); fala(null, "fala_vem");
   }
 
@@ -137,7 +139,7 @@ const Batalha = (function() {
   function usarSuporte(i, alvoX) {
     const s = B.suportes[i]; if (!s || !suportePronto(s)) return false;
     const d = SUPORTE[s.id]; if (alvoX === undefined || alvoX === null) alvoX = alvoAutomatico();
-    s.cd = d.recarga;
+    s.cd = d.recarga * B.bonus.apoio;
     if (s.id === "suprimentos") { s.usadoCamada = true; B.recursos += d.valor; ev({ t: "suprimentos", x: muroFrente().x - 200, valor: d.valor }); fala(null, "fala_suprimentos"); return true; }
     if (s.id === "artilharia") {   // o pedido vai pelo rádio; depois do atraso os obuses caem do céu, um atrás do outro
       for (let k = 0; k < d.tiros; k++) { const cai = alvoX + rnd(-95, 95); B.voos.push({ tipo: "obus", de: { x: cai - 230, y: -780 }, para: { x: cai, y: 0 }, t: -(d.atraso || 0) - k * 0.3, dur: 0.8, arco: 0, dano: d.dano, raio: d.raio, empurra: 0.5 }); }
@@ -157,7 +159,7 @@ const Batalha = (function() {
     const m = muroFrente(), d = MUNDO.morteiro, k = 0.55 + 0.45 * B.fase.forca;
     if (x === undefined || x === null) x = alvoAutomatico();
     x = Math.max(m.x + 30, Math.min(m.x + MUNDO.vista + 60, x));
-    B.morteiro.cd = d.recarga; B.morteiro.tiros++;
+    B.morteiro.cd = B.morteiro.rec; B.morteiro.tiros++;
     const dur = 0.5 + (x - m.x) / 1500;
     B.voos.push({ tipo: "morteiro", de: { x: m.x - MORT_X + 14, y: -52 }, para: { x: x, y: 0 }, t: 0, dur: dur, arco: 150, dano: d.dano * k, raio: d.raio });
     ev({ t: "morteiro", x: m.x - MORT_X, x2: x, dur: dur });
@@ -390,6 +392,7 @@ const Batalha = (function() {
       e.x += Math.abs(d) < v ? d : Math.sign(d) * v; e.andando = true; e.virado = d < 0 && e.recuando ? -1 : 1;
     } else { e.andando = false; e.recuando = false; e.virado = 1; }
     if (B.estado !== "batalha") return;
+    if (B.bonus.cura && e.tipo === "soldado") e.membros.forEach(function(m) { if (m.vivo && m.vida < m.max) m.vida = Math.min(m.max, m.vida + m.max * B.bonus.cura * dt); });   // enfermaria da base
     e.membros.forEach(function(m) {
       if (!m.vivo) return;
       m.anima += dt; if (m.recuo > 0) m.recuo = Math.max(0, m.recuo - dt * 4); if (m.abaixa > 0) m.abaixa -= dt; if (m.dor > 0) m.dor -= dt;
@@ -531,7 +534,7 @@ const Batalha = (function() {
     B.tBatalha += dt;
     // recurso das fábricas
     const vivas = B.fabricas.filter(function(f) { return f.viva; }).length;
-    B.recursos += MUNDO.rendaFabrica * vivas * dt;
+    B.recursos += MUNDO.rendaFabrica * B.bonus.renda * vivas * dt;
     B.fabricas.forEach(function(f) { if (f.anima > 0) f.anima -= dt; });
     // suportes recarregando
     B.suportes.forEach(function(s) { if (s.cd > 0) s.cd -= dt; });

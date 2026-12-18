@@ -1,7 +1,8 @@
 "use strict";
 
 // =========================
-// PROGRESSO (fica em Save.dados): fases vencidas e estrelas, moedas, cartas (nível e cópias), deck e caixas.
+// PROGRESSO (fica em Save.dados): fases vencidas e estrelas, moedas, cartas (nível e cópias), deck, caixas e a base
+// (s.base = { lugares: [4 construções], pintura, luz, obras/pinturas/luzes: o que já foi comprado }; ver dados/base.js).
 // - deck: até 10 cartas das que a pessoa tem; suportes: até 3.
 // - caixa: 1 por vitória (a 1ª vitória de algumas fases dá uma carta garantida: PREMIO_FASE), +1 com anúncio,
 //   ou comprada com moedas. Cada caixa dá 3 prêmios: carta nova, cópias (sobem o nível sozinhas) ou moedas.
@@ -21,6 +22,14 @@ const Progresso = (function() {
     if (!s.supDeck || !s.supDeck.length) s.supDeck = SUPORTES_INICIAIS.slice(0, SUP_MAX);
     s.deck = s.deck.filter(function(id) { return CARTA[id] && s.cartas[id]; });
     s.supDeck = s.supDeck.filter(function(id) { return SUPORTE[id] && s.sups.indexOf(id) >= 0; });
+    // base: construção de cada lugar, pintura e luz em uso, e o que já foi comprado (o que não tem preço já vem liberado)
+    const b = s.base = s.base || {};
+    if (!b.lugares || b.lugares.length !== BASE_PADRAO.lugares.length) b.lugares = BASE_PADRAO.lugares.slice();
+    b.obras = b.obras || {}; b.pinturas = b.pinturas || {}; b.luzes = b.luzes || {};
+    OBRAS.forEach(function(o) { if (!o.preco) b.obras[o.id] = 1; }); PINTURAS.forEach(function(o) { if (!o.preco) b.pinturas[o.id] = 1; }); LUZES_BASE.forEach(function(o) { if (!o.preco) b.luzes[o.id] = 1; });
+    b.lugares = b.lugares.map(function(id, i) { return OBRA[id] && b.obras[id] ? id : BASE_PADRAO.lugares[i]; });
+    if (!b.pinturas[b.pintura]) b.pintura = BASE_PADRAO.pintura;
+    if (!b.luzes[b.luz]) b.luz = BASE_PADRAO.luz;
   }
   function tem(id) { return !!d().cartas[id]; }
   function nivel(id) { const c = d().cartas[id]; return c ? c.n : 0; }
@@ -77,8 +86,25 @@ const Progresso = (function() {
     else { if (s.sups.indexOf(id) < 0 || s.supDeck.length >= SUP_MAX) return false; s.supDeck.push(id); }
     Save.salvarLogo(); return true;
   }
+  // ---------- base ----------
+  // põe a construção no lugar i (compra na hora se ainda não tem). Devolve "ok", "moedas" (falta moeda) ou "max" (já tem o máximo de iguais)
+  function porObra(i, id) {
+    const s = d(), b = s.base, o = OBRA[id]; if (!o || i < 0 || i >= b.lugares.length) return "max";
+    if (b.lugares[i] === id) return "ok";
+    if (b.lugares.filter(function(x, k) { return x === id && k !== i; }).length >= BASE_MAX_IGUAIS) return "max";
+    if (!b.obras[id]) { if (s.moedas < o.preco) return "moedas"; s.moedas -= o.preco; b.obras[id] = 1; }
+    b.lugares[i] = id; Save.salvar(); return "ok";
+  }
+  // escolhe a pintura ou a cor das luzes (compra na hora se ainda não tem). Devolve "ok" ou "moedas"
+  function escolherVisual(tipo, id) {
+    const s = d(), b = s.base, lista = tipo === "pintura" ? PINTURAS : LUZES_BASE, tem = tipo === "pintura" ? b.pinturas : b.luzes, o = lista.filter(function(x) { return x.id === id; })[0];
+    if (!o) return "moedas";
+    if (!tem[id]) { if (s.moedas < o.preco) return "moedas"; s.moedas -= o.preco; tem[id] = 1; }
+    b[tipo] = id; Save.salvar(); return "ok";
+  }
+  function bonusBase() { return bonusDaBase(d().base.lugares); }
   function totalEstrelas() { const e = d().estrelas; return Object.keys(e).reduce(function(a, k) { return a + e[k]; }, 0); }
   return { garantir: garantir, tem: tem, nivel: nivel, niveis: niveis, faltam: faltam, venceu: venceu, pegarCaixa: pegarCaixa, comprarCaixa: comprarCaixa,
-    abrirCaixa: abrirCaixa, alternarDeck: alternarDeck, alternarSuporte: alternarSuporte, totalEstrelas: totalEstrelas,
+    abrirCaixa: abrirCaixa, porObra: porObra, escolherVisual: escolherVisual, bonusBase: bonusBase, alternarDeck: alternarDeck, alternarSuporte: alternarSuporte, totalEstrelas: totalEstrelas,
     DECK_MAX: DECK_MAX, SUP_MAX: SUP_MAX, NIVEL_MAX: NIVEL_MAX, PRECO_CAIXA: PRECO_CAIXA, get d() { return d(); } };
 })();

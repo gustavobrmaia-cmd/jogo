@@ -97,7 +97,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   de perto, com os bonecos grandes. Desenhada num canvas pequeno em múltiplo inteiro e esticada para a tela.
 - **A base** (`ferramentas/arte/fortaleza.py`): fábrica de processamento (funil -> esteira -> prensa hidráulica -> barras), o bunker em corte
   (`img/cena/bunker.png`: gerador, dormitório, comando, depósito e 4 galpões de fábrica, do x 150 ao 1380), QG, torres com holofote, tendas,
-  caixas, antena e o morteiro. A lista `BASE` em `cena.js` diz onde cada construção fica. Fora do bunker o subsolo é a mina velha (`cenario.chao`).
+  caixas, antena e o morteiro. `montarBase(cfg)` em `cena.js` monta a lista `BASE` (onde cada construção fica) com o que o jogador escolheu. Fora do bunker o subsolo é a mina velha (`cenario.chao`).
 - **Fluxo** (`js/nucleo/main.js`): menu (a fase atual de fundo, com um esquadrão de guarda) -> Jogar -> batalha -> resultado -> caixa de cartas -> próxima fase.
   Mapa e cartas pelo menu. A 1ª batalha da sessão entra sem anúncio.
 - **Interface em pixel** (`estilo.css`): fonte Jersey 15 (latim) e Pixelify Sans (cirílico), as duas OFL e dentro de `fonte/`; vietnamita e japonês usam a
@@ -126,7 +126,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     veículos recuam. Arrastar o esquadrão para trás do muro novo salva.
 - **Arte definitiva**: `ferramentas/arte/boneco.py` (formas em pixel + sombreado em 4 tons), `soldado.py` (as 6 tropas a pé: colete, bolsos,
   boca que mexe, recarga, granada), `zumbi.py` (os 35 zumbis: lê `js/jogo/dados/zumbis.js`), `veiculo.py` (jipe, tanque, lança-mísseis,
-  blindado, torreta do chão e mina), `apoio.py` (helicóptero, bombardeiro, projéteis, caixa), `efeitos.py` (explosões, fumaça, gosma, chamas), `defesas_novas.py` (metralhadora do muro, arame). Contorno cinza-escuro, sem luz de borda.
+  blindado, torreta do chão e mina), `apoio.py` (helicóptero, bombardeiro, projéteis, caixa), `efeitos.py` (explosões, fumaça, gosma, chamas), `quartel.py` (construções da base em 4 pinturas), `defesas_novas.py` (metralhadora do muro, arame). Contorno cinza-escuro, sem luz de borda.
   `python3 ferramentas/arte/atlas_novo.py` (~40 s) gera `img/atlas1.png` (tropas, veículos, defesas), `img/atlas2.png` (zumbis), `img/atlas3.png` (efeitos) e
   `js/jogo/arte/atlas_novo.js`, que SOMA quadros ao ATLAS (os de mesmo nome substituem os antigos) sem refazer a folha antiga.
   - Soldados: quadros `n_<carta>_...`, pontos em `ATLAS.soldado`, desenho em `soldadoNovo` (`cena.js`). Carta nova: classe em `soldado.py` + `SOLDADOS`.
@@ -145,9 +145,19 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     quadros sozinha, pode andar, atrasar e ficar por cima do escuro), `explodir(x, chão, tam)` escolhe o desenho pelo tamanho (o evento
     `explosao` usa o raio: < 62 pequena, < 95 média, senão grande — nunca estica o desenho) e `fogoBoca` desenha o clarão pelo coice da arma.
     Série nova: desenhar em `efeitos.py`, pôr em `tudo()` e chamar `anim`. Conferir: `python3 ferramentas/arte/efeitos.py saida.png`.
-  - Ainda no desenho antigo (folha `img/atlas0.png`): muro, prédios da base e o cenário.
+  - Construções da base (`quartel.py`): `nb_<id>_<pintura>` (qg, tenda, caixas, holofote, torre, antena, gerador × 4 pinturas; âncora = o chão
+    no meio) e as luzes de cada uma em `ATLAS.base` ([x, y, raio, tipo, força]). Conferir: `python3 ferramentas/arte/quartel.py saida.png`.
+    Cuidado: `ferramentas/arte/base.py` é OUTRO arquivo (o gerador antigo, que `atlas.py` ainda importa) — não sobrescrever.
+  - Ainda no desenho antigo (folha `img/atlas0.png`): muro, fábrica, morteiro e o cenário.
   - `atlas_novo.py` termina enxugando a folha antiga (`enxuga()`): tira os quadros que as folhas novas substituíram e reempacota
     (645 KB -> 98 KB). `atlas.py` traz os antigos de volta; por isso rode SEMPRE `atlas_novo.py` depois dele.
-- **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
+- **Personalização da base** (tela "Base" no menu; dados em `js/jogo/dados/base.js`, salvo em `Progresso.d.base`): o comando é fixo e o jogador
+  escolhe a construção de 4 lugares (repetidos atrás de cada um dos 3 muros), a pintura e a cor das luzes. No máximo `BASE_MAX_IGUAIS` iguais.
+  Cada construção dá um bônus pequeno SÓ na campanha (`bonusDaBase` -> 6º parâmetro de `Batalha.iniciar` -> `B.bonus`): enfermaria cura os
+  soldados aos poucos, depósito +100 de minério, holofote morteiro 10% mais rápido, torre muros +5%, antena apoios 8% mais rápidos, gerador
+  fábricas +8%. Antena, gerador, 3 pinturas e 3 luzes custam moedas; o que não foi comprado pede dois toques (o 1º mostra o preço e experimenta
+  na vitrine, o 2º compra). Humanos x Zumbis mostra a base do jogador, mas sem bônus. Construção nova: desenhar em `quartel.py` (entra em
+  `OBRAS` lá), pôr em `OBRAS` de `dados/base.js` com o bônus, tratar o bônus em `batalha.js` e criar os textos `b_<id>` e `e_<id>`.
+- **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2] [--base nada|id,id,id,id]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
   `--versus` mede robô x robô no Humanos x Zumbis (meta: mesmo nível divide as vitórias); `--versus --cartas` mede cada carta da horda.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

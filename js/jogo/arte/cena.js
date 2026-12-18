@@ -24,10 +24,18 @@ const Cena = (function() {
   Object.keys(VEIC).forEach(function(id) { BOCA[id] = [VEIC[id].boca[0], -VEIC[id].boca[1]]; });
   const fx = [], falas = [], textos = [], luzes = [], pocas = [];
   let radio = null, DT = 0.016;   // aviso do rádio (artilharia) e o tempo do quadro (para quem anima por conta própria)
-  // construções da base, na calçada do fundo (x do mundo). Os muros ficam em 640, 1010 e 1380.
-  const BASE = [["b_tenda", 150], ["b_caixas", 232], ["b_holofote", 300], ["b_qg", 440], ["b_torre", 582],
-    ["b_antena", 712], ["b_holofote", 752], ["b_tenda", 818], ["b_caixas", 884], ["b_torre", 944],
-    ["b_gerador", 1082], ["b_holofote", 1124], ["b_tenda", 1190], ["b_caixas", 1250], ["b_torre", 1312]];
+  // construções da base, na calçada do fundo (x do mundo; os muros ficam em 640, 1010 e 1380): o comando (fixo) e os 4 LUGARES que o
+  // jogador escolhe na tela "Base", repetidos atrás de cada muro (em ordem diferente em cada trecho). Desenhos: nb_<id>_<pintura>.
+  const QG_X = 440, LUGARES_X = [[70, 170, 270, 588], [716, 800, 884, 962], [1086, 1170, 1254, 1332]];
+  let BASE = [], PINT = 0, COR_LUZ = "255,240,170";
+  function montarBase(cfg) {   // cfg = { lugares: [4 ids de OBRAS], pintura: id, luz: id } (o que fica em Progresso.d.base)
+    cfg = cfg || BASE_PADRAO; const lg = cfg.lugares && cfg.lugares.length === 4 ? cfg.lugares : BASE_PADRAO.lugares;
+    PINT = Math.max(0, PINTURAS.map(function(o) { return o.id; }).indexOf(cfg.pintura));
+    COR_LUZ = (LUZES_BASE.filter(function(o) { return o.id === cfg.luz; })[0] || LUZES_BASE[0]).cor;
+    BASE = [["qg", QG_X]];
+    LUGARES_X.forEach(function(xs, t) { xs.forEach(function(x, i) { const id = lg[(i + t) % 4]; BASE.push([OBRA[id] ? id : BASE_PADRAO.lugares[i], x]); }); });
+  }
+  montarBase();
   let faixaOnda = null;
   let tela = null, g = null, telaF = null, gf = null, tempo = 0, pronto = false;
   // ---------- CLIMA: cada fase tem o seu (FASES[n].clima). O céu, a cor do ar, o escuro, a chuva, a névoa e os raios mudam. ----------
@@ -216,14 +224,14 @@ const Cena = (function() {
     BASE.forEach(function(b) { const x = b[1] - C.x; if (x > -200 && x < C.vw + 200 && b[1] < m.x) foco(x, C.topo + 6, 150, 120, 0.45); });
   }
   function listaFeixes(B) {   // holofote das torres varrendo o campo dos zumbis (só as torres atrás do muro da frente)
-    const frente = Batalha.muroFrente().x, y0 = C.topo + 7 - 87, l = [];
-    BASE.forEach(function(b, i) { if (b[0] !== "b_torre" || b[1] > frente) return; const x = b[1] + 21 - C.x; if (x < -400 || x > C.vw + 60) return; l.push({ x: x, y: y0, ang: 0.36 + Math.sin(tempo * 0.7 + i) * 0.13 }); });
+    const frente = Batalha.muroFrente().x, y0 = C.topo + 7 - 86, l = [];
+    BASE.forEach(function(b, i) { if (b[0] !== "torre" || b[1] > frente) return; const x = b[1] + 24 - C.x; if (x < -400 || x > C.vw + 60) return; l.push({ x: x, y: y0, ang: 0.36 + Math.sin(tempo * 0.7 + i) * 0.13 }); });
     return l;
   }
   function desenhaFeixes(c, l, alfa) {
     l.forEach(function(f) {
       const L = 380, a1 = f.ang - 0.075, a2 = f.ang + 0.075;
-      const gr = c.createLinearGradient(f.x, f.y, f.x + Math.cos(f.ang) * L, f.y + Math.sin(f.ang) * L); gr.addColorStop(0, "rgba(255,244,190," + alfa + ")"); gr.addColorStop(1, "rgba(255,244,190,0)");
+      const gr = c.createLinearGradient(f.x, f.y, f.x + Math.cos(f.ang) * L, f.y + Math.sin(f.ang) * L); gr.addColorStop(0, "rgba(" + COR_LUZ + "," + alfa + ")"); gr.addColorStop(1, "rgba(" + COR_LUZ + ",0)");
       c.fillStyle = gr; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(f.x + Math.cos(a1) * L, f.y + Math.sin(a1) * L); c.lineTo(f.x + Math.cos(a2) * L, f.y + Math.sin(a2) * L); c.closePath(); c.fill();
     });
   }
@@ -293,26 +301,27 @@ const Cena = (function() {
   }
   // ---------- a base: construções na calçada do fundo, luzes piscando e os holofotes das torres ----------
   function base(B) {
-    const y = C.topo + 7, pisca = Math.floor(tempo * 1.6) % 2 === 0;
+    const y = C.topo + 7, pisca = Math.floor(tempo * 1.6) % 2 === 0, LZ = ATLAS.base || {};
     BASE.forEach(function(b) {
       const x = b[1] - C.x; if (x < -130 || x > C.vw + 130) return;
-      spr(b[0], x, y);
-      if (b[0] === "b_holofote") { luz(x, y - 78, 30, "255,240,170", 0.6); luz(x, y + 26, 70, "255,240,170", 0.16); }
-      else if (b[0] === "b_antena") { if (pisca) luz(x, y - 104, 9, "255,80,60", 0.9); }
-      else if (b[0] === "b_qg") { if (pisca) luz(x + 33, y - 105, 9, "255,80,60", 0.9); luz(x, y - 72, 60, "120,230,255", 0.22); luz(x + 71, y - 73, 16, "255,240,170", 0.5); }
-      else if (b[0] === "b_gerador") { if (!pisca) luz(x + 3, y - 18, 6, "93,255,176", 0.8); }
-      else if (b[0] === "b_tenda") luz(x, y - 10, 22, "255,210,122", 0.3);
+      spr("nb_" + b[0] + "_" + PINT, x, y);
+      (LZ[b[0]] || []).forEach(function(l) {   // [x, y, raio, tipo, força]: 0 lâmpada e 4 foco (cor escolhida) · 1 vermelha piscando · 2 janela azul · 3 verde piscando
+        if (l[3] === 1) { if (pisca) luz(x + l[0], y + l[1], l[2], "255,80,60", l[4]); }
+        else if (l[3] === 2) luz(x + l[0], y + l[1], l[2], "120,230,255", l[4]);
+        else if (l[3] === 3) { if (!pisca) luz(x + l[0], y + l[1], l[2], "93,255,176", l[4]); }
+        else luz(x + l[0], y + l[1], l[2], COR_LUZ, l[4]);
+      });
     });
   }
   // ---------- morteiro do comandante: fica logo atrás do muro da frente; quem atira é o jogador ----------
   function morteiro(B, lista) {
     const wx = Batalha.muroFrente().x - Batalha.MORT_X, x = wx - C.x; if (x < -80 || x > C.vw + 80) return;
-    const y = faixaY(-3), mt = B.morteiro, d = MUNDO.morteiro, tiro = mt.cd > d.recarga - 0.12;
+    const y = faixaY(-3), mt = B.morteiro, d = MUNDO.morteiro, rec = mt.rec || d.recarga, tiro = mt.cd > rec - 0.12;
     lista.push({ y: y, f: function() {
       sombra(x, y + 1, 30);
       spr("b_morteiro_" + (tiro ? 1 : 0), x, y + 2 + (tiro ? 1 : 0));
       if (tiro) luz(x + 16, y - 46, 34, "255,200,120", 0.9);
-      if (B.estado === "batalha") barra(x - 4, y + 6, 30, 1 - Math.max(0, mt.cd) / d.recarga, mt.cd > 0 ? "#ffd23f" : "#5dffb0");
+      if (B.estado === "batalha") barra(x - 4, y + 6, 30, 1 - Math.max(0, mt.cd) / rec, mt.cd > 0 ? "#ffd23f" : "#5dffb0");
     } });
   }
 
@@ -906,7 +915,7 @@ const Cena = (function() {
       gt.globalAlpha = 1; gt.textAlign = "left";
     }
     if (Cena.mira) {   // mira do morteiro (mouse): anel que enche enquanto recarrega
-      const m = Cena.mira, k = 1 - Math.max(0, B.morteiro.cd) / MUNDO.morteiro.recarga, cor = k >= 1 ? "#ffe066" : "#c8c6e0";
+      const m = Cena.mira, k = 1 - Math.max(0, B.morteiro.cd) / (B.morteiro.rec || MUNDO.morteiro.recarga), cor = k >= 1 ? "#ffe066" : "#c8c6e0";
       gt.lineWidth = 7; gt.strokeStyle = "#150e2a"; gt.beginPath(); gt.arc(m.x, m.y, 24, 0, 6.3); gt.stroke();
       gt.lineWidth = 3; gt.strokeStyle = "rgba(255,255,255,0.25)"; gt.beginPath(); gt.arc(m.x, m.y, 24, 0, 6.3); gt.stroke();
       gt.strokeStyle = cor; gt.beginPath(); gt.arc(m.x, m.y, 24, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); gt.stroke();
@@ -1014,7 +1023,7 @@ const Cena = (function() {
   }
   // o toque está no campo dos zumbis (na frente do muro e acima do subsolo)? É onde o morteiro pode cair.
   function campoDeTiro(sx, sy) { return !!Batalha.B && mundoX(sx) > Batalha.muroFrente().x + 14 && arteY(sy) < C.topo + A.rua + 4 && arteY(sy) > 30; }
-  return { carregar: carregar, desenhar: desenhar, olhar: olhar, rolar: rolar, esquadraoEm: esquadraoEm, vagaPerto: vagaPerto, fabricaEm: fabricaEm,
+  return { carregar: carregar, desenhar: desenhar, montarBase: montarBase, olhar: olhar, rolar: rolar, esquadraoEm: esquadraoEm, vagaPerto: vagaPerto, fabricaEm: fabricaEm,
     mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, mira: null, campoDeTiro: campoDeTiro,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,

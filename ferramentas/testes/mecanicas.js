@@ -8,8 +8,16 @@
 // e a horda atropelando quem ficou para trás do muro caído.
 // =========================
 module.exports = async function mecanicas(pg, confere) {
-  await pg.evaluate(() => { Poki.jogando(false); Progresso.d.fase = Math.max(Progresso.d.fase, 6); Telas.ir("jogo", { fase: 5 }); });
+  // passa pelo menu antes: quem chama pode estar numa batalha (até de Humanos x Zumbis), e ir de "jogo" para "jogo" não recomeça nada
+  await pg.evaluate(() => { Poki.jogando(false); Progresso.d.fase = Math.max(Progresso.d.fase, 6); Telas.ir("menu"); Telas.ir("jogo", { fase: 5 }); });
   await pg.waitForTimeout(900);
+  // base: as construções do jogador valem na campanha (base inicial: +100 de minério, muros +5%, morteiro 10% mais rápido, soldados se recuperam)
+  const bb = await pg.evaluate(() => {
+    const B = Batalha.B, f = FASES[4], o = { rec: B.recursos - MUNDO.recursoInicial, muro: +(B.muros[0].max / (MUNDO.vidaMuro[0] * f.muro)).toFixed(2), mort: +(B.morteiro.rec / MUNDO.morteiro.recarga).toFixed(2), apoio: B.bonus.apoio, renda: B.bonus.renda, cura: B.bonus.cura };
+    o.faltam = OBRAS.map((x) => x.id).concat(["qg"]).filter((id) => [0, 1, 2, 3].some((i) => { const q = ATLAS.q["nb_" + id + "_" + i]; return !q || !Cena.IMG.folhas[q[0]] || !Cena.IMG.folhas[q[0]].width; })).join(",");
+    o.luzes = Object.keys(ATLAS.base || {}).length; o.velhos = ["b_qg", "b_torre", "b_tenda", "b_caixas", "b_holofote", "b_antena", "b_gerador"].filter((n) => ATLAS.q[n]).join(",");
+    return o;
+  });
   const r = await pg.evaluate(() => {
     const o = {}, Bt = Batalha, B = Bt.B, dt = 1 / 30;
     let evs = [];
@@ -54,6 +62,9 @@ module.exports = async function mecanicas(pg, confere) {
     passo(4, () => zs.forEach(duro));
     o.alcanca = muro.vida < vidaMuro0 && g1.membros[0].vivo && g2.membros[0].vivo && g1.membros[0].vida === g1.membros[0].max;
     o.alcancaD = "muro " + Math.round(vidaMuro0) + " -> " + Math.round(muro.vida);
+    // ---- enfermaria da base: soldado ferido se recupera aos poucos, sem médico por perto ----
+    const ferido = fz.membros.filter((m) => m.vivo)[0];
+    if (ferido) { ferido.vida = ferido.max * 0.5; passo(2, () => zs.forEach(duro)); o.cura = ferido.vida > ferido.max * 0.505 && ferido.vida < ferido.max * 0.53; o.curaD = (ferido.vida / ferido.max).toFixed(3); ferido.vida = ferido.max; } else { o.cura = false; o.curaD = "sem soldado vivo"; }
     // ---- arame deitado: quem passa fica lento, se arranha, e o arame vai se gastando até acabar ----
     zs.forEach((z) => { z.vivo = false; }); B.zumbis.length = 0; evs = []; muro.vida = muro.max;
     const ar = Bt.jogarCarta("arame"), am = ar.membros[0];
@@ -109,6 +120,9 @@ module.exports = async function mecanicas(pg, confere) {
     if (iA >= 0) { B.suportes[iA].cd = 0; Bt.usarSuporte(iA); }
     return o;
   });
+  confere("base inicial vale na campanha: +100 de minério, muros +5%, morteiro 10% mais rápido, apoio e fábricas sem bônus", bb.rec === 100 && bb.muro === 1.05 && bb.mort === 0.9 && bb.apoio === 1 && bb.renda === 1 && bb.cura === 0.005, JSON.stringify(bb));
+  confere("construções da base no estilo definitivo: 7 construções em 4 pinturas na folha nova, com as luzes; as antigas saíram", bb.faltam === "" && bb.luzes === 7 && bb.velhos === "", JSON.stringify(bb));
+  confere("enfermaria da base: soldado ferido se recupera aos poucos", r.cura, r.curaD);
   confere("metralhadora: carta de defesa que vai para o alto do muro, sem soldado (cabem duas)", r.topo, r.topoD);
   confere("metralhadora: atira sozinha sem recarregar; o cano esquenta, ela para e volta", r.esquenta, r.esquentaD);
   confere("fuzileiros: o pente acaba e eles recarregam", r.recarga, r.recargaD);

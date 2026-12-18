@@ -91,6 +91,56 @@ const TelasJogo = (function() {
       b.dataset.acao = "suporte"; b.dataset.id = x.id; b.appendChild(Jogo.icone(Jogo.quadroSuporte(x.id))); gs.appendChild(b);
     });
   }
+  // ---------- Base: 4 lugares (cada um com uma construção), pintura e cor das luzes ----------
+  // sel = lugar marcado · ver = { pintura, luz } que o jogador está só experimentando (ainda não comprou)
+  const VL = 104, VA = 132, VCHAO = 124;   // vitrine: largura de cada lugar, altura e onde fica o chão (em pixels do desenho)
+  function textoObra(id) { return t("b_" + id) + " · " + t("e_" + id, OBRA[id].n); }
+  function infoBase(texto) { el("baseInfo").textContent = texto || t("base_dica"); }
+  function vitrineBase(b, sel, pint, corLuz) {
+    const cv = el("baseTela"), g = cv.getContext("2d"), L = VL * b.lugares.length, larg = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1), k = larg > L ? larg / L : 1;
+    cv.width = Math.round(L * k); cv.height = Math.round(VA * k); g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;   // tela na resolução do aparelho: o pixel do desenho não borra
+    const ceu = g.createLinearGradient(0, 0, 0, VA); ceu.addColorStop(0, "#1b1440"); ceu.addColorStop(1, "#4a367e"); g.fillStyle = ceu; g.fillRect(0, 0, L, VA);
+    g.fillStyle = "#2b2150"; g.fillRect(0, VCHAO - 2, L, VA); g.fillStyle = "#5a4a8c"; g.fillRect(0, VCHAO - 2, L, 1);
+    b.lugares.forEach(function(id, i) {
+      const f = ATLAS.q["nb_" + id + "_" + pint], x = i * VL + VL / 2;
+      if (i === sel) { g.fillStyle = "rgba(255,204,51,.14)"; g.fillRect(i * VL, 0, VL, VA); }
+      if (!f || !Cena.IMG.folhas[f[0]]) return;
+      g.drawImage(Cena.IMG.folhas[f[0]], f[1], f[2], f[3], f[4], Math.round(x - f[5]), VCHAO - f[6], f[3], f[4]);
+      g.globalCompositeOperation = "lighter";
+      ((ATLAS.base || {})[id] || []).forEach(function(l) {   // as mesmas luzes da batalha (menos a mancha no chão da rua)
+        if (l[1] > 0) return;
+        const cor = l[3] === 1 ? "255,80,60" : l[3] === 2 ? "120,230,255" : l[3] === 3 ? "93,255,176" : corLuz, r = Math.min(l[2], 34), lx = x + l[0], ly = VCHAO + l[1], gr = g.createRadialGradient(lx, ly, 0, lx, ly, r);
+        gr.addColorStop(0, "rgba(" + cor + "," + Math.min(0.9, l[4] + 0.2) + ")"); gr.addColorStop(1, "rgba(" + cor + ",0)"); g.fillStyle = gr; g.fillRect(lx - r, ly - r, r * 2, r * 2);
+      });
+      g.globalCompositeOperation = "source-over";
+    });
+  }
+  function amostras(onde, lista, acao, tem, atual, moedas) {
+    const g = el(onde); g.textContent = "";
+    lista.forEach(function(o) {
+      const bt = novo("button", "amostra " + acao + (o.id === atual ? " sel" : "") + (!tem[o.id] && moedas < o.preco ? " cara" : ""));
+      bt.dataset.acao = acao; bt.dataset.id = o.id; bt.style.setProperty("--cor", acao === "luz" ? "rgb(" + o.cor + ")" : o.cor); bt.setAttribute("aria-label", t(acao === "luz" ? "luzes" : "pintura") + " " + o.id);
+      if (!tem[o.id]) bt.appendChild(novo("span", "custo", fmt(o.preco)));
+      g.appendChild(bt);
+    });
+  }
+  function base(sel, ver) {
+    const s = Progresso.d, b = s.base, pint = (ver && ver.pintura) || b.pintura, luzId = (ver && ver.luz) || b.luz, pi = Math.max(0, PINTURAS.map(function(o) { return o.id; }).indexOf(pint));
+    const foco = document.activeElement, guarda = foco && foco.dataset && foco.dataset.acao && el("t-base").contains(foco) ? "[data-acao=\"" + foco.dataset.acao + "\"]" + (foco.dataset.id ? "[data-id=\"" + foco.dataset.id + "\"]" : foco.dataset.i ? "[data-i=\"" + foco.dataset.i + "\"]" : "") : "";
+    el("baseMoedas").textContent = fmt(s.moedas);
+    vitrineBase(b, sel, pi, (LUZES_BASE.filter(function(o) { return o.id === luzId; })[0] || LUZES_BASE[0]).cor);
+    const lg = el("baseLugares"), go = el("baseObras"); lg.textContent = ""; go.textContent = "";
+    b.lugares.forEach(function(id, i) { const bt = novo("button", "lugar" + (i === sel ? " sel" : "")); bt.dataset.acao = "lugar"; bt.dataset.i = i; bt.setAttribute("aria-label", t("b_" + id)); lg.appendChild(bt); });
+    OBRAS.forEach(function(o) {
+      const tem = !!b.obras[o.id], n = b.lugares.filter(function(x) { return x === o.id; }).length;
+      const bt = novo("button", "carta grande obra" + (b.lugares[sel] === o.id ? " sel" : "") + (!tem && s.moedas < o.preco ? " cara" : ""));
+      bt.dataset.acao = "obra"; bt.dataset.id = o.id; bt.setAttribute("aria-label", t("b_" + o.id)); bt.appendChild(Jogo.icone("nb_" + o.id + "_" + pi));
+      bt.appendChild(novo("span", "custo" + (tem ? " tem" : ""), tem ? n + "/" + BASE_MAX_IGUAIS : fmt(o.preco)));
+      go.appendChild(bt);
+    });
+    amostras("basePinturas", PINTURAS, "pintura", b.pinturas, pint, s.moedas); amostras("baseLuzes", LUZES_BASE, "luz", b.luzes, luzId, s.moedas);
+    if (guarda) { const de = el("t-base").querySelector(guarda); if (de) de.focus({ preventScroll: true }); }   // refez os botões: devolve o foco de quem joga no teclado ou controle
+  }
   // ---------- Humanos x Zumbis ----------
   function versus() {
     const rh = el("vsRetH"), rz = el("vsRetZ");
@@ -103,5 +153,5 @@ const TelasJogo = (function() {
     el("menuEstrelas").textContent = Progresso.totalEstrelas() + "/" + FASES.length * 3;
   }
   function infoDeck(texto) { el("deckInfo").textContent = texto || t("deck_dica"); }
-  return { menu: menu, versus: versus, resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, nomeDe: nomeDe };
+  return { menu: menu, versus: versus, resultado: resultado, caixa: caixa, mapa: mapa, deck: deck, infoDeck: infoDeck, base: base, infoBase: infoBase, textoObra: textoObra, nomeDe: nomeDe };
 })();

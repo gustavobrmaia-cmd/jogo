@@ -107,7 +107,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     log = await pg.log();
     confere("toque numa carta escolhe a carta", log[log.length - 1] === "gameplayStart" && (await pg.ev(() => Jogo._estado.sel)) === "fuzileiros", log.join(","));
     let v = await vaga(pg); await toca(pg, tipo, v[0], v[1]);
-    confere("toque no lugar marcado põe o esquadrão", (await B(pg, "B.esquadroes.length")) === 1 && (await B(pg, "B.recursos")) === 1300, await B(pg, "B.esquadroes.length + '/' + B.recursos"));
+    // minério: 1500 do começo + 100 do depósito da base inicial - 200 da carta
+    confere("toque no lugar marcado põe o esquadrão", (await B(pg, "B.esquadroes.length")) === 1 && (await B(pg, "B.recursos")) === 1400, await B(pg, "B.esquadroes.length + '/' + B.recursos"));
     await pg.ev(() => Jogo.acao("carta", el("cartas").children[0])); await espera(60);   // solta a carta
     if (tipo === "pc") {
       await pg.keyboard.press("Digit3"); await espera(80); await pg.keyboard.down("Enter"); await espera(90); await pg.keyboard.up("Enter"); await espera(120);
@@ -195,6 +196,33 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     // ---- mapa e cartas ----
     await pad(pg, 9); await pg.ev(() => Telas.acao("menu")); await espera(150);
     confere("pausa -> menu (sem anúncio)", (await telaAtual(pg)) === "menu" && (await pg.log()).slice(-1)[0] === "gameplayStop");
+    // ---- Base: 4 lugares, 6 construções, pintura e luz; o que não foi comprado pede dois toques (preço, depois compra) ----
+    c = await centro(pg, '#t-menu [data-acao="base"]'); await toca(pg, tipo, c[0], c[1]); await espera(250);
+    const bs = await pg.ev(() => {
+      const s = Progresso.d, b = s.base, moedas0 = s.moedas, o = { tela: Telas.atual }, clica = (sel) => el("t-base").querySelector(sel).click();
+      const r = el("t-base").querySelector(".caixa").getBoundingClientRect(), cv = el("baseTela");
+      o.botoes = [el("baseLugares"), el("baseObras"), el("basePinturas"), el("baseLuzes")].map((e) => e.children.length).join("/");
+      o.cabe = r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
+      o.menor = Math.round(Math.min.apply(null, [...el("t-base").querySelectorAll("button")].map((x) => { const q = x.getBoundingClientRect(); return Math.min(q.width, q.height); })));
+      o.pintado = (function() { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data, cores = {}; for (let i = 0; i < d.length; i += 4 * 97) cores[d[i] + "," + d[i + 1] + "," + d[i + 2]] = 1; return Object.keys(cores).length > 12; })();
+      o.padrao = b.lugares.join(",") + " " + b.pintura + " " + b.luz;
+      s.moedas = 0; clica('.lugar[data-i="1"]'); clica('[data-acao="obra"][data-id="antena"]'); o.semMoeda = b.lugares[1] + " " + !b.obras.antena;
+      s.moedas = 1000; clica('[data-acao="obra"][data-id="antena"]'); o.primeiro = b.lugares[1] + " " + s.moedas;
+      clica('[data-acao="obra"][data-id="antena"]'); o.comprou = b.lugares[1] + " " + s.moedas;
+      clica('.lugar[data-i="2"]'); clica('[data-acao="obra"][data-id="antena"]'); clica('.lugar[data-i="3"]'); clica('[data-acao="obra"][data-id="antena"]'); o.max = b.lugares.join(",") + " " + s.moedas;
+      clica('[data-acao="pintura"][data-id="aco"]'); o.ver = b.pintura + " " + s.moedas; clica('[data-acao="pintura"][data-id="aco"]');
+      clica('[data-acao="luz"][data-id="gelo"]'); clica('[data-acao="luz"][data-id="gelo"]'); o.visual = b.pintura + " " + b.luz + " " + s.moedas;
+      const bn = Progresso.bonusBase(); o.bonus = [bn.recursos, bn.muro, bn.morteiro, bn.apoio.toFixed(2), bn.renda, bn.cura].join("/");
+      o.salvo = JSON.stringify(Save.dados.base.lugares) === JSON.stringify(b.lugares) && Save.dados.base.pintura === "aco";
+      // volta à base inicial para o resto do teste valer como antes
+      s.moedas = moedas0; b.lugares = BASE_PADRAO.lugares.slice(); b.pintura = BASE_PADRAO.pintura; b.luz = BASE_PADRAO.luz; delete b.obras.antena; delete b.pinturas.aco; delete b.luzes.gelo; Cena.montarBase(b); Save.salvar();
+      return o;
+    });
+    confere("base: a tela abre do menu, cabe na tela, com 4 lugares, 6 construções, 4 pinturas e 4 luzes, e a vitrine desenhada", bs.tela === "base" && bs.botoes === "4/6/4/4" && bs.cabe && bs.menor >= 34 && bs.pintado && bs.padrao === "tenda,caixas,holofote,torre oliva ambar", JSON.stringify(bs));
+    confere("base: sem moeda não compra; com moeda o 1º toque só mostra o preço e o 2º compra e põe no lugar; no máximo 2 iguais", bs.semMoeda === "caixas true" && bs.primeiro === "caixas 1000" && bs.comprou === "antena 600" && bs.max === "tenda,antena,antena,torre 600", JSON.stringify(bs));
+    confere("base: pintura e luz se experimentam antes, compram no 2º toque e ficam salvas; os bônus saem das construções postas", bs.ver === "oliva 600" && bs.visual === "aco gelo 200" && bs.bonus === "0/0.05/0/0.16/0/0.005" && bs.salvo, JSON.stringify(bs));
+    await pg.ev(() => Telas.acao("voltar")); await espera(150);
+    confere("base -> voltar cai no menu", (await telaAtual(pg)) === "menu");
     await pg.ev(() => Telas.acao("mapa")); await espera(150);
     const mp = await pg.ev(() => ({ tela: Telas.atual, fases: el("mapaFases").children.length, abertas: el("mapaFases").querySelectorAll(".fase:not(.trancada)").length }));
     confere("mapa: 10 fases, 2 abertas", mp.tela === "mapa" && mp.fases === 10 && mp.abertas === 2, JSON.stringify(mp));
@@ -225,6 +253,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const va = await B(pg, "({ praga: B.versus.praga, z: B.fila.length + B.zumbis.length, esq: B.esquadroes.length, estado: B.estado })");
     c = await centro(pg, "#horda .carta"); await toca(pg, tipo, c[0], c[1]); await espera(200);
     const vd = await B(pg, "({ jogadas: B.versus.jogadas, z: B.fila.length + B.zumbis.length, cd: B.versus.cartas[0].cd, enviados: B.versus.enviados })");
+    confere("Humanos x Zumbis não usa os bônus da base (os dois lados em pé de igualdade)", (await B(pg, "[B.bonus.muro, B.bonus.apoio, B.bonus.morteiro, B.bonus.renda, B.bonus.cura].join('/')")) === "1/1/1/1/0");
     confere("o computador arma a defesa; tocar na carta da horda gasta praga, manda os zumbis e põe a carta em recarga", va.estado === "batalha" && va.esq >= 3 && vd.jogadas === 1 && vd.z >= va.z + 6 && vd.cd > 0 && vd.enviados === 6, JSON.stringify([va, vd]));
     await perder(pg);
     const rz = (await esperaTela(pg, "resultado")) && await pg.ev(() => ({ titulo: el("resTitulo").textContent === t("vitoria"), denovo: el("resVersus").querySelector(".btn").offsetParent !== null, semVideo: el("t-resultado").querySelector(".premiado").offsetParent === null, semEstrelas: el("resEstrelas").offsetParent === null, semCaixa: el("resVitoria").offsetParent === null }));
@@ -264,11 +293,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       const ruins = [];
       for (const id of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) {
         await pg.ev((i) => trocarIdioma(i), id); await espera(60);
-        await pg.ev(() => { TelasJogo.mapa(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); });
-        for (const tt of ["menu", "versus", "config", "pausa", "resultado", "caixa", "mapa", "deck", "jogo"]) {
+        await pg.ev(() => { TelasJogo.mapa(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); TelasJogo.base(0); TelasJogo.infoBase(TelasJogo.textoObra("antena") + " · " + t("base_compra", 400)); });
+        for (const tt of ["menu", "versus", "config", "pausa", "resultado", "caixa", "mapa", "deck", "base", "jogo"]) {
           const r = await pg.ev((tt) => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + tt));
             const faltando = [...document.querySelectorAll("#t-" + tt + " [data-t]")].filter((e) => e.textContent === e.dataset.t || !e.textContent).map((e) => e.dataset.t);
-            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
+            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip, #t-" + tt + " .rotulo")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
             const fora = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .dica")].filter((e) => { if (!e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => "fora:" + e.textContent.trim().slice(0, 20));
             return faltando.concat(estoura, fora); }, tt);
           if (r.length) ruins.push(id + "/" + tt + ": " + r.join("|"));
