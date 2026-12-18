@@ -16,7 +16,7 @@
 #                     m0 m1 (mira, respirando) · mp (piscando) · mb1 mb2 (boca falando) · t0..t3 (tiro: coice e volta)
 #                     a0..a5 (corrida) · r0..r9 (recarga; só quem recarrega) · g0..g7 (granada; só fuzileiros)
 # =========================
-import os, json
+import os, json, re
 from PIL import Image
 import defesas_novas as D
 import soldado as S
@@ -114,5 +114,29 @@ def escreve():
     js += '  ATLAS.zumbi = %s;\n})();\n' % json.dumps(ZALT, separators=(',', ':'), sort_keys=True)
     open(os.path.join(RAIZ, "js", "jogo", "arte", "atlas_novo.js"), "w").write(js)
 
+SEM_USO = re.compile(r'^(s_|v_.*_1$|d_torreta_1$)')   # desenhos antigos que o jogo não pede mais (soldados, quadro de tiro dos veículos e da torreta)
+def enxuga():
+    """tira da folha antiga (img/atlas0.png) os quadros que as folhas novas substituíram e reempacota o que sobra.
+    Rodar atlas.py traz tudo de volta; rodar este arquivo depois enxuga de novo."""
+    cam = os.path.join(RAIZ, "js", "jogo", "arte", "atlas.js"); t = open(cam, encoding='utf8').read()
+    mq = re.search(r'q: (\{.*?\})\s*\n', t, re.S); q = json.loads(mq.group(1)); mf = re.search(r'folhas: (\[.*?\])', t); folhas = json.loads(mf.group(1))
+    fica = dict((n, f) for n, f in q.items() if n not in Q and n not in QZ and not SEM_USO.match(n))
+    if len(fica) == len(q): print("folha antiga: nada para tirar (%d quadros)" % len(q)); return
+    ims = [Image.open(os.path.join(RAIZ, f)).convert('RGBA') for f in folhas]; rets = {}
+    for n, f in fica.items(): rets.setdefault(tuple(f[:5]), []).append(n)                    # nomes diferentes podem apontar para o mesmo recorte
+    ordem = sorted(rets, key=lambda r: (-r[4], -r[3])); L = max(1024, max(r[3] for r in ordem) + 1); x = y = alt = 0; pos = {}
+    for r in ordem:
+        if x + r[3] + 1 > L: x = 0; y += alt + 1; alt = 0
+        pos[r] = (x, y); x += r[3] + 1; alt = max(alt, r[4])
+    fo = Image.new('RGBA', (L, y + alt), (0, 0, 0, 0)); nq = {}
+    for r in ordem:
+        fo.paste(ims[r[0]].crop((r[1], r[2], r[1] + r[3], r[2] + r[4])), pos[r])
+        for n in rets[r]: nq[n] = [0, pos[r][0], pos[r][1]] + fica[n][3:]
+    for f in folhas[1:]: os.remove(os.path.join(RAIZ, f))
+    fo.save(os.path.join(RAIZ, folhas[0]), optimize=True)
+    t = t[:mq.start(1)] + json.dumps(nq, separators=(',', ':')) + t[mq.end(1):]; t = t.replace(mf.group(0), 'folhas: %s' % json.dumps(folhas[:1]))
+    open(cam, "w", encoding='utf8').write(t)
+    print("folha antiga: %d -> %d quadros, %dx%d" % (len(q), len(nq), L, y + alt))
+
 if __name__ == '__main__':
-    tudo(); soldados(); veiculos(); zumbis(); escreve()
+    tudo(); soldados(); veiculos(); zumbis(); escreve(); enxuga()

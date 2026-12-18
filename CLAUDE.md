@@ -86,6 +86,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 
 - **Arte**: pixel art estilizada "neo-noir" (cabeças redondas, cores vivas), desenhada por código em Python — nada de arte feita por IA.
   `python3 ferramentas/arte/atlas.py` (~4 min; precisa de Pillow e numpy) gera `img/atlas0.png`, `img/cena/*.png` e `js/jogo/arte/atlas.js`.
+  Depois dele, rode `python3 ferramentas/arte/atlas_novo.py` (põe os desenhos definitivos e enxuga a folha antiga).
   Regras para o Poki: sem sangue (gosma verde), sem costela à mostra, cruz verde (não vermelha), sem estrelas/bandeiras/insígnias.
 - **Motor** (`js/jogo/motor/batalha.js`): combate em 1 dimensão (x). Cada vaga tem 2 faixas de profundidade (0 = longe, 1 = perto) só para
   caber dois esquadrões no mesmo x (o "2.5D"); as duas fileiras ficam desencontradas (`desloc`). Zumbis entram a `MUNDO.entrada` do muro da
@@ -135,6 +136,8 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     do cano, o coice e o tamanho; desenho em `veiculoNovo`/`torretaChao` (`cena.js`). Se mudar a boca do tanque ou do lança-mísseis no desenho,
     acertar `boca` em `js/jogo/dados/cartas.js` (de onde o projétil sai; altura no mundo = pixels / 0,45). Conferir: `python3 ferramentas/arte/veiculo.py saida.png`.
   - Ainda no desenho antigo (folha `img/atlas0.png`): apoios aéreos (helicóptero, bombardeiro, míssil, obus), explosões e o cenário.
+  - `atlas_novo.py` termina enxugando a folha antiga (`enxuga()`): tira os quadros que as folhas novas substituíram e reempacota
+    (645 KB -> 98 KB). `atlas.py` traz os antigos de volta; por isso rode SEMPRE `atlas_novo.py` depois dele.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
   `--versus` mede robô x robô no Humanos x Zumbis (meta: mesmo nível divide as vitórias); `--versus --cartas` mede cada carta da horda.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.

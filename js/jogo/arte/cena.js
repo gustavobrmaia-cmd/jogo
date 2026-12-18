@@ -482,60 +482,9 @@ const Cena = (function() {
     lista.push({ y: y, f: function() {
       const morrendo = !m.vivo, alfa = morrendo ? Math.max(0, (m.morto === undefined ? 0.8 : m.morto) / 0.8) : 1, vira = e.virado < 0;
       if (a.tipo === "mina") { if (!morrendo) { spr("d_minas", x, y + 2); if (Math.floor(tempo * 3 + m.k) % 2) luz(x, y - 10, 7, "255,80,80", 0.7); } return; }
-      if (e.tipo === "veiculo" && VEIC[id]) { veiculoNovo(e, m, id, VEIC[id], x, y, vira, morrendo, alfa); return; }
-      if (id === "torreta" && VEIC.torreta) { torretaChao(e, m, VEIC.torreta, x, y, alfa); return; }
-      if (e.tipo === "veiculo") {
-        const atira = m.recuo > 0.55, nome = "v_" + id + "_" + (atira ? 1 : 0), treme = e.andando ? Math.round(Math.sin(tempo * 22)) : 0;
-        sombra(x, y + 1, id === "tanque" ? 120 : 70);
-        spr(nome, x - (atira ? 2 : 0), y + treme + (morrendo ? (1 - alfa) * 6 : 0), vira, alfa);
-        if (m.dor > 0) clarear(nome, x, y + treme, vira, 0.4);
-        if (atira && BOCA[id]) luz(x + BOCA[id][0], y - BOCA[id][1], id === "tanque" ? 70 : 34, "255,190,100", 0.8);
-        if (m.fumaca > 0 && m.vivo && Math.random() < 0.08 + m.fumaca * 0.14)   // depois do tiro o canhão fica fumegando até recarregar
-          fumaca(e.x + m.dx + (BOCA[id][0] + aleatorio(-6, 8)) * (vira ? -1 : 1), y - BOCA[id][1] - aleatorio(0, 6) - (2.2 - m.fumaca) * 6, true);
-        if (morrendo && Math.random() < 0.4) fumaca(e.x + m.dx + aleatorio(-30, 30), y - 30);
-        if (m.vivo && m.vida < m.max) barra(x, y - (id === "tanque" ? 132 : 104), 34, m.vida / m.max, "#5dffb0");
-        return;
-      }
-      if (id === "torreta") {
-        const atira = m.mira > 0.3 && m.quente <= 0, nome = "d_torreta_" + (atira ? 1 : 0);
-        spr(nome, x, y + 2, false, alfa);
-        if (atira) luz(x + 78, y - 37, 26, "255,190,100", 0.8);
-        if (m.calor > 0.25) luz(x + 66, y - 36, 14, "255,60,40", Math.min(1, m.calor) * 0.9);
-        if (m.quente > 0 && Math.random() < 0.3) fumaca(e.x + m.dx + 66, y - 40);
-        if (m.vivo && m.vida < m.max) barra(x + 10, y - 62, 30, m.vida / m.max, "#5dffb0");
-        return;
-      }
-      // soldado
-      if (NOVO[id]) { soldadoNovo(e, m, id, a, x, y, vira || (e.andando && e.alvoX < e.x - 1), morrendo, alfa); return; }   // correndo para trás, vira o corpo
-      let nome = "s_" + id + "_m", dy = 0;
-      if (morrendo) {
-        if (m.atropelado) { sprPe("s_" + id + "_m", x - 2, y - 1, -1.45, alfa * 0.9, vira); return; }   // derrubado pela horda: some no meio da poeira
-        sprGira("s_" + id + "_m", x - 6, y - 4 + (1 - alfa) * 4, -(1 - alfa) * 1.5, 1, alfa, vira, 0.4, 0.95); return;
-      }
-      if (m.pisado > 0) {   // um zumbi passou por cima: cai e levanta (se aguentou)
-        sombra(x - 2, y + 1, 16); sprPe("s_" + id + "_m", x - 2, y - 1, -1.3 * Math.sin(Math.min(1, m.pisado / 0.6) * Math.PI * 0.5 + 0.2), 1, vira); clarear("s_" + id + "_m", x, y, vira, 0.25);
-        if (m.vida < m.max) barra(x - 2, y - 100, 16, m.vida / m.max, "#5dffb0"); return;
-      }
-      if (m.lanca > 0) {   // jogando granada: leva o braço atrás (inclina) e solta para a frente
-        const antes = m.lanca > 0.34, ang = antes ? -0.34 * (0.72 - m.lanca) / 0.38 : 0.3 * (m.lanca / 0.34);
-        sombra(x - 2, y + 1, 14); sprPe("s_" + id + "_r", x, y, ang, 1, vira);
-        if (antes) sprGira("granada", x - 9 + ang * 30, y - 84, tempo * 3, 1);
-        if (m.vida < m.max) barra(x - 2, y - 100, 16, m.vida / m.max, "#5dffb0"); return;
-      }
-      if (e.andando) nome = "s_" + id + "_a" + (Math.floor(tempo * 10 + m.k * 2) % 6);
-      else if (m.recarga > 0) nome = "s_" + id + "_r";
-      else if (m.atirando ? Math.floor(tempo * 14) % 3 !== 0 : (m.mira > 0.31 || m.recuo > 0.6)) nome = "s_" + id + "_t";
-      if (m.abaixa > 0) dy = 3;
-      else if (!e.andando && nome.slice(-2) === "_m") dy = Math.floor(tempo * 1.7 + m.k * 0.6 + e.uid * 0.37) % 2;   // respiração: parado não é estátua
-      if (m.comemora > 0) dy = -Math.abs(Math.sin(tempo * 9 + m.k * 1.3)) * 7;
-      sombra(x - 2, y + 1, 14);
-      spr(nome, x - (m.recuo > 0 ? Math.round(m.recuo * 2) : 0), y + dy, vira, 1);
-      if (m.dor > 0) clarear(nome, x, y + dy, vira, 0.5);
-      const b = BOCA[id];
-      if (nome.slice(-2) === "_t" && b) luz(x + b[0], y - b[1], id === "lancachamas" ? 40 : 24, id === "medicos" ? "90,255,170" : "255,190,100", 0.7);
-      if (a.calor && m.calor > 0.25) luz(x + b[0] - 10, y - b[1], 12, "255,60,40", Math.min(1, m.calor) * 0.9);
-      if (m.quente > 0 && Math.random() < 0.25) fumaca(e.x + m.dx + b[0] - 8, y - b[1] - 2);
-      if (m.vida < m.max) barra(x - 2, y - 100, 16, m.vida / m.max, "#5dffb0");
+      if (e.tipo === "veiculo") { if (VEIC[id]) veiculoNovo(e, m, id, VEIC[id], x, y, vira, morrendo, alfa); return; }
+      if (id === "torreta") { if (VEIC.torreta) torretaChao(e, m, VEIC.torreta, x, y, alfa); return; }
+      if (NOVO[id]) soldadoNovo(e, m, id, a, x, y, vira || (e.andando && e.alvoX < e.x - 1), morrendo, alfa);   // correndo para trás, vira o corpo
     } });
   }
 
