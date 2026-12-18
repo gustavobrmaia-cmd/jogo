@@ -184,3 +184,5 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 - **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2] [--base nada|id,id,id,id]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
   `--versus` mede robô x robô no Humanos x Zumbis (meta: mesmo nível divide as vitórias); `--versus --cartas` mede cada carta da horda.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.
+- **Toque e arrasto**: `Entrada.ponteiro.px/py` guardam o ponto onde o dedo ENCOSTOU; `x/y` já podem ter andado quando o quadro do `apertou` roda. Para pegar coisa na tela (esquadrão, minimapa) use `px/py`.
+- **Testes que avançam o motor na mão** (`passo(seg)` em `mecanicas.js`): o relógio `B.tBatalha` para quando a batalha acaba; o laço precisa sair se `B.estado !== "batalha"`, senão trava a suíte. Medir câmera só depois de ela chegar (`cam.x` perto de `cam.alvoX`), nunca com espera fixa.

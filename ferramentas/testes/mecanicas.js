@@ -217,7 +217,7 @@ module.exports = async function mecanicas(pg, confere) {
     // um zumbi parado lá longe segura a fila da fase (campo vazio adianta a próxima onda); os do teste ficam onde o teste põe
     const longe = Bt.criarZumbi("z_civil", mx + 780, 0); let presos = [];
     const segura = () => { longe.x = mx + 780; longe.vida = longe.max = 1e9; presos.forEach((z) => { if (z.vivo) z.x = z.px; }); B.fila.forEach((f) => { if (f.t - B.tBatalha < 60) f.t += 600; }); };
-    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6) { segura(); Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
+    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6 && B.estado === "batalha") { segura(); Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
     const n = (tipo, f) => evs.filter((e) => e.t === tipo && (!f || f(e))).length;
     const poe = (x, vida) => { const z = Bt.criarZumbi("z_civil", x, 0); z.px = x; if (vida) z.vida = z.max = vida; presos.push(z); return z; };
     // ---- morteiro enche muito; tropa enche pouco ----
@@ -276,7 +276,7 @@ module.exports = async function mecanicas(pg, confere) {
     const Bt = Batalha, B = Bt.B, dt = 1 / 30, o = {}, C = MUNDO.campo; let evs = [], preso = null;
     const mx = Bt.muroFrente().x, n0 = B.ninhos[0], n1 = B.ninhos[1], p0 = B.postos[0];
     B.esquadroes.length = 0; B.recursos = 99999;
-    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6) { B.fila.forEach((f) => { if (f.t - B.tBatalha < 60) f.t += 600; }); if (preso && preso.vivo) preso.x = preso.px; Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
+    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6 && B.estado === "batalha") { B.fila.forEach((f) => { if (f.t - B.tBatalha < 60) f.t += 600; }); if (preso && preso.vivo) preso.x = preso.px; Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
     const n = (tipo, f) => evs.filter((e) => e.t === tipo && (!f || f(e))).length;
     const nasce = () => { B.zumbis.length = 0; B.fila[0].t = B.tBatalha; Bt.passo(dt); B.eventos.length = 0; const z = B.zumbis[B.zumbis.length - 1]; const x = z ? z.x : -1; B.zumbis.length = 0; return x; };
     // ---- o campo: N ninhos e um posto antes de cada um; a horda sai da boca do ninho da frente ----
@@ -320,7 +320,7 @@ module.exports = async function mecanicas(pg, confere) {
     o.postoFica = p0.dono; preso = Bt.criarZumbi("z_civil", p0.x, 0); preso.px = p0.x; preso.vida = preso.max = 1e9; passo(0.3);
     o.perdeu = !p0.dono && n("postoPerdido") === 1; preso.vivo = false; B.zumbis.length = 0; preso = null;
     // ---- ninho derrubado: cancela a parte dele da horda, paga, enche o Fogo total, e a horda passa a sair do próximo ----
-    Bt.mudarPostura("atacar"); passo(11); evs = []; B.zumbis.length = 0;
+    n0.vida = n0.max; Bt.mudarPostura("atacar"); passo(11); evs = []; B.zumbis.length = 0;   // (vida cheia: o ninho só cai quando o teste mandar)
     const fila0 = B.fila.length, tot1 = B.total, rec0 = B.recursos; B.furia.v = 0;
     n0.vida = 5; B.morteiro.cd = 0; Bt.atirarMorteiro(n0.x - 30); passo(1.6);
     const ev = evs.filter((e) => e.t === "ninhoCaiu")[0] || {};

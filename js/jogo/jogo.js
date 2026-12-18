@@ -250,10 +250,11 @@ const Jogo = (function() {
     }
     if (j.vivo) {
       if (p.apertou) {
-        j.pressionado = true; j.moveu = false; j.tSeg = 0; j.px0 = j.pxAnt = p.x; j.py0 = p.y; j.arrastando = false;
-        j.noMapa = !j.vs && Cena.mapaEm(p.x, p.y) !== null;   // dedo no minimapa: a câmera pula para lá
-        if (j.noMapa) Cena.verMapa(Cena.mapaEm(p.x, p.y));
-        j.pego = j.noMapa || j.sel || !j.ctlH ? null : Cena.esquadraoEm(p.x, p.y);
+        // (vale o ponto onde o dedo ENCOSTOU: num arrasto rápido ele já andou quando este quadro roda, e a tropa escapava da mão)
+        j.pressionado = true; j.moveu = false; j.tSeg = 0; j.px0 = j.pxAnt = p.px; j.py0 = p.py; j.arrastando = false;
+        j.noMapa = !j.vs && Cena.mapaEm(p.px, p.py) !== null;   // dedo no minimapa: a câmera pula para lá
+        if (j.noMapa) Cena.verMapa(Cena.mapaEm(p.px, p.py));
+        j.pego = j.noMapa || j.sel || !j.ctlH ? null : Cena.esquadraoEm(p.px, p.py);
       }
       if (j.pressionado && p.baixo) {
         if (Math.abs(p.x - j.px0) + Math.abs(p.y - j.py0) > 14) j.moveu = true;

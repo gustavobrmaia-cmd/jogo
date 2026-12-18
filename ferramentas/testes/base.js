@@ -185,7 +185,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       await toca(pg, tipo, mm.x0 + (mm.x1 - mm.x0) * 0.04, myM); await espera(450);
       const camE = await pg.ev(() => Cena.cam.x);
       const xN = await pg.ev(() => { const r = Visor.canvas.getBoundingClientRect(), n = Batalha.B.ninhos[0].x; let m = null, d = 1e9; for (let x = 2; x < r.width; x += 2) { const l = Visor.paraLogico(r.left + x, 0), w = Cena.mapaEm(l.x, Cena.cam.mapaY + 2); if (w !== null && Math.abs(w - n) < d) { d = Math.abs(w - n); m = r.left + x; } } return m; });
-      await toca(pg, tipo, xN, myM); await espera(450);
+      await toca(pg, tipo, xN, myM);
+      for (let k = 0; k < 25; k++) { await espera(120); if (await pg.ev(() => Math.abs(Cena.cam.x - Cena.cam.alvoX) < 2)) break; }   // espera a câmera chegar (em tela grande ela demora mais)
       const camN = await pg.ev(() => ({ x: Cena.cam.x, vw: Cena.cam.vw, n: Batalha.B.ninhos[0].x, tiros: Batalha.B.morteiro.tiros }));
       confere("RTS: tocar no minimapa leva a câmera para lá (base e depois o ninho) sem gastar o morteiro", camE < mm.cam - 200 && camN.n > camN.x + 20 && camN.n < camN.x + camN.vw - 20 && camN.tiros === 1, Math.round(mm.cam) + " -> " + Math.round(camE) + " -> " + JSON.stringify(camN));
       await pg.ev(() => { Cena.cam.livre = 0; }); await espera(1700);   // a câmera volta para o muro e para (senão a tropa escapa do dedo)

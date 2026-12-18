@@ -27,7 +27,7 @@ const Entrada = (function() {
 
   const teclas = {}, toqueBotoes = {}, agora = {}, antes = {}, borda = {};
   const joy = { ativo: false, id: -1, x: 0, y: 0 }, controle = { x: 0, y: 0, botoes: {} };
-  const ponteiro = { x: 0, y: 0, baixo: false, apertou: false, id: -1 };
+  const ponteiro = { x: 0, y: 0, px: 0, py: 0, baixo: false, apertou: false, id: -1 };   // px,py: onde o dedo encostou (x,y já pode ter andado até o quadro seguinte)
   let bloqueado = false, dispositivo = "mouse", apertouPonteiro = false;
 
   function usou(d) {
@@ -62,7 +62,7 @@ const Entrada = (function() {
     if (bloqueado) return;
     usou(e.pointerType === "touch" ? "toque" : "mouse");
     const p = Visor.paraLogico(e.clientX, e.clientY);
-    ponteiro.x = p.x; ponteiro.y = p.y; ponteiro.baixo = true; ponteiro.id = e.pointerId; apertouPonteiro = true;
+    ponteiro.x = ponteiro.px = p.x; ponteiro.y = ponteiro.py = p.y; ponteiro.baixo = true; ponteiro.id = e.pointerId; apertouPonteiro = true;
     try { cv.setPointerCapture(e.pointerId); } catch (er) { /* nada */ }
   });
   cv.addEventListener("pointermove", function(e) {
