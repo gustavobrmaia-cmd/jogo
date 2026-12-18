@@ -118,5 +118,16 @@ TEXTOS.it = {
   guia_furia: "Fuoco a volontà pronto! Premi il pulsante del fuoco!",
   guia_coleta: "Tocca il lingotto d'oro della fabbrica!",
   furia_dica: "Colpisci gli zombi con il mortaio per caricarlo!",
-  toque_comecar: "Tocca per iniziare!"
+  toque_comecar: "Tocca per iniziare!",
+  ordem_atacar: "ALL'ATTACCO!",
+  ordem_recuar: "RITIRATA!",
+  ninho_caiu: "NIDO DISTRUTTO!",
+  ninhos_fim: "TUTTI I NIDI SONO CADUTI!",
+  enxame: "SCIAME!",
+  posto_tomado: "Avamposto preso!",
+  posto_perdido: "Avamposto perso!",
+  guia_atacar: "Tocca ATTACCA o trascina le truppe sul campo: distruggi il nido!",
+  btn_atacar: "ATTACCA",
+  btn_recuar: "RITIRA",
+  sem_tropa: "Schiera prima le truppe!"
 };

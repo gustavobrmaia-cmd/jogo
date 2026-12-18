@@ -93,5 +93,16 @@ TEXTOS.en = {
   guia_furia: "All-out fire is ready! Hit the fire button!",
   guia_coleta: "Tap the gold bar on the factory!",
   furia_dica: "Hit zombies with the mortar to charge it!",
-  toque_comecar: "Tap to start!"
+  toque_comecar: "Tap to start!",
+  ordem_atacar: "ATTACK!",
+  ordem_recuar: "FALL BACK!",
+  ninho_caiu: "NEST DESTROYED!",
+  ninhos_fim: "ALL NESTS ARE DOWN!",
+  enxame: "SWARM!",
+  posto_tomado: "Outpost taken!",
+  posto_perdido: "Outpost lost!",
+  guia_atacar: "Tap ATTACK or drag your troops into the field: destroy the nest!",
+  btn_atacar: "ATTACK",
+  btn_recuar: "RETREAT",
+  sem_tropa: "Deploy troops first!"
 };

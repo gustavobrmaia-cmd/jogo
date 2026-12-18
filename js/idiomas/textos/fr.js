@@ -118,5 +118,16 @@ TEXTOS.fr = {
   guia_furia: "Feu à volonté prêt ! Appuie sur le bouton de feu !",
   guia_coleta: "Touche le lingot d'or de l'usine !",
   furia_dica: "Touche des zombies au mortier pour le charger !",
-  toque_comecar: "Touche pour commencer !"
+  toque_comecar: "Touche pour commencer !",
+  ordem_atacar: "À L'ATTAQUE !",
+  ordem_recuar: "REPLI !",
+  ninho_caiu: "NID DÉTRUIT !",
+  ninhos_fim: "TOUS LES NIDS SONT TOMBÉS !",
+  enxame: "ESSAIM !",
+  posto_tomado: "Poste pris !",
+  posto_perdido: "Poste perdu !",
+  guia_atacar: "Touche ATTAQUE ou fais glisser tes troupes sur le terrain : détruis le nid !",
+  btn_atacar: "ATTAQUE",
+  btn_recuar: "REPLI",
+  sem_tropa: "Place d'abord des troupes !"
 };

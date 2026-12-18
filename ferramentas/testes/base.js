@@ -82,6 +82,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ["tablet", { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, "toque"]
   ];
   for (const [nome, opt, tipo] of APARELHOS) {
+    if (process.env.SO && nome.indexOf(process.env.SO) < 0) continue;   // SO="quadro" node ferramentas/testes/base.js : roda só os aparelhos com esse pedaço no nome
     console.log("== " + nome);
     // ---- quem nunca jogou: cai direto na batalha da fase 1, parada até o primeiro toque ----
     const pd = await abrir(opt, { direto: true });
@@ -173,6 +174,50 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("tocar no campo atira o morteiro onde tocou", mt.tiros === 1 && mt.cd > 0 && Math.abs((mt.voo || 0) - alvo[2]) < 30, JSON.stringify(mt) + " alvo " + Math.round(alvo[2]));
     await toca(pg, tipo, alvo[0], alvo[1]);
     confere("morteiro recarregando não atira de novo", (await B(pg, "B.morteiro.tiros")) === 1);
+    // ---- RTS DE LADO: minimapa, arrastar a tropa para o campo e botão ATACAR / RECUAR ----
+    const mm = await pg.ev(() => { const r = Visor.canvas.getBoundingClientRect(), pts = []; for (let y = 0; y < 240; y += 2) for (let x = 2; x < r.width; x += 4) { const l = Visor.paraLogico(r.left + x, r.top + y); if (Cena.mapaEm(l.x, l.y) !== null) pts.push([r.left + x, r.top + y]); }
+      if (!pts.length) return null; const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), bs = [...document.querySelectorAll("#hud button")].map((b) => b.getBoundingClientRect());
+      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), largura: innerWidth, botoes: Math.max(...bs.map((b) => b.bottom)), esqBotoes: Math.min(...bs.map((b) => b.left)), ninho: Batalha.B.ninhos[0].x, cam: Cena.cam.x, vw: Cena.cam.vw }; });
+    const livreMapa = !!mm && (mm.x1 < mm.esqBotoes - 8 || mm.y0 >= mm.botoes + 2);   // o toque no minimapa não pode cair nos botões de cima
+    confere("RTS: minimapa aparece na batalha, dentro da tela e longe dos botões de cima", !!mm && mm.x0 >= 0 && mm.x1 <= mm.largura && mm.x1 - mm.x0 > mm.largura * 0.35 && livreMapa, JSON.stringify(mm));
+    if (mm) {
+      const myM = (mm.y0 + mm.y1) / 2;
+      await toca(pg, tipo, mm.x0 + (mm.x1 - mm.x0) * 0.04, myM); await espera(450);
+      const camE = await pg.ev(() => Cena.cam.x);
+      const xN = await pg.ev(() => { const r = Visor.canvas.getBoundingClientRect(), n = Batalha.B.ninhos[0].x; let m = null, d = 1e9; for (let x = 2; x < r.width; x += 2) { const l = Visor.paraLogico(r.left + x, 0), w = Cena.mapaEm(l.x, Cena.cam.mapaY + 2); if (w !== null && Math.abs(w - n) < d) { d = Math.abs(w - n); m = r.left + x; } } return m; });
+      await toca(pg, tipo, xN, myM); await espera(450);
+      const camN = await pg.ev(() => ({ x: Cena.cam.x, vw: Cena.cam.vw, n: Batalha.B.ninhos[0].x, tiros: Batalha.B.morteiro.tiros }));
+      confere("RTS: tocar no minimapa leva a câmera para lá (base e depois o ninho) sem gastar o morteiro", camE < mm.cam - 200 && camN.n > camN.x + 20 && camN.n < camN.x + camN.vw - 20 && camN.tiros === 1, Math.round(mm.cam) + " -> " + Math.round(camE) + " -> " + JSON.stringify(camN));
+      await pg.ev(() => { Cena.cam.livre = 0; }); await espera(1700);   // a câmera volta para o muro e para (senão a tropa escapa do dedo)
+    }
+    // arrastar um esquadrão para a frente do muro: ele recebe a ordem de ir para aquele ponto
+    const dr = await pg.ev(() => { const B = Batalha.B, r = Visor.canvas.getBoundingClientRect(), W = innerWidth; let m = null;
+      B.esquadroes.filter(Batalha.movel).forEach((e) => e.membros.forEach((mb) => { if (!mb.vivo) return; const lx = Cena.telaX(e.x + mb.dx), ly = Cena.telaY(Cena.faixaY(mb.p) - 40), cx = r.left + lx * Visor.escala, cy = r.top + ly * Visor.escala; const pego = Cena.esquadraoEm(lx, ly); if (cx > 24 && cx < W * 0.85 && pego === e && (!m || cx > m.x)) m = { x: cx, y: cy, uid: e.uid }; }));
+      if (!m) return null; const destino = Batalha.muroFrente().x + 150; m.x2 = Math.min(W * 0.86, r.left + Cena.telaX(destino) * Visor.escala); m.ordens = B.ordens; m.muro = Batalha.muroFrente().x; return m; });
+    confere("RTS: tem esquadrão ao alcance do dedo para arrastar", !!dr, JSON.stringify(dr));
+    if (dr) {
+      let meio = null;
+      if (tipo === "pc") { await pg.mouse.move(dr.x, dr.y); await pg.mouse.down(); await pg.mouse.move(dr.x2, dr.y, { steps: 8 }); await espera(120); meio = await pg.ev(() => !!Cena.ordemEm && !Cena.marcarVagas); await pg.mouse.up(); }
+      else { const s = await pg.context().newCDPSession(pg);
+        await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: Math.round(dr.x), y: Math.round(dr.y), id: 9 }] });
+        for (let k = 1; k <= 8; k++) { await s.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: Math.round(dr.x + (dr.x2 - dr.x) * k / 8), y: Math.round(dr.y), id: 9 }] }); await espera(30); }
+        await espera(120); meio = await pg.ev(() => !!Cena.ordemEm && !Cena.marcarVagas);
+        await s.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
+      await espera(250);
+      const od = await pg.ev((uid) => { const B = Batalha.B, e = B.esquadroes.filter((x) => x.uid === uid)[0]; return e ? { ordem: e.ordem, alvo: Math.round(e.alvoX - Batalha.muroFrente().x), ordens: B.ordens, marca: !!Cena.ordemEm } : null; }, dr.uid);
+      confere("RTS: arrastar o esquadrão para o campo mostra o destino e dá a ordem de ir para lá", meio === true && !!od && od.ordem === "ponto" && od.alvo > 40 && od.alvo < 260 && od.ordens === dr.ordens + 1 && !od.marca, JSON.stringify(od) + " meio " + meio);
+    }
+    // botão ATACAR / RECUAR (ao lado do Fogo total)
+    const bp = await pg.ev(() => { const b = el("btnPostura"), r = b.getBoundingClientRect(), f = el("btnFuria").getBoundingClientRect(), tx = el("txtPostura"); return { vis: b.offsetParent !== null, l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, fl: f.left, cabe: tx.scrollWidth <= tx.clientWidth + 1, txt: tx.textContent === t("btn_atacar"), W: innerWidth, H: innerHeight }; });
+    confere("RTS: botão ATACAR cabe na tela, tem tamanho de dedo, não encosta no Fogo total e o texto cabe", bp.vis && bp.l >= 0 && bp.r <= bp.fl + 1 && bp.b <= bp.H && bp.w >= (tipo === "toque" ? 44 : 40) && bp.cabe && bp.txt, JSON.stringify(bp));
+    c = await centro(pg, "#btnPostura"); await toca(pg, tipo, c[0], c[1]); await espera(200);
+    const pa = await pg.ev(() => ({ p: Batalha.B.postura, ordens: Batalha.B.esquadroes.filter(Batalha.movel).map((e) => e.ordem).join(","), cls: el("btnPostura").classList.contains("atacando"), txt: el("txtPostura").textContent === t("btn_recuar"), cabe: el("txtPostura").scrollWidth <= el("txtPostura").clientWidth + 1 }));
+    confere("RTS: tocar em ATACAR manda toda a tropa que anda para o ataque (o botão vira RECUAR)", pa.p === "atacar" && /^(atacar,?)+$/.test(pa.ordens) && pa.cls && pa.txt && pa.cabe, JSON.stringify(pa));
+    c = await centro(pg, "#btnPostura"); await toca(pg, tipo, c[0], c[1]); await espera(200);
+    const pdf = await pg.ev(() => ({ p: Batalha.B.postura, ordens: Batalha.B.esquadroes.filter(Batalha.movel).map((e) => e.ordem).join(","), casa: Batalha.B.esquadroes.filter(Batalha.movel).every((e) => e.alvoX < Batalha.muroFrente().x || e.lugar === "frente") }));
+    confere("RTS: tocar em RECUAR chama todo mundo de volta para trás do muro", pdf.p === "defender" && /^(casa,?)+$/.test(pdf.ordens) && pdf.casa, JSON.stringify(pdf));
+    if (tipo === "pc") { await pg.keyboard.press("t"); await espera(120); const k1 = await B(pg, "B.postura"); await pg.keyboard.press("t"); await espera(120); confere("teclado: T alterna ATACAR / RECUAR", k1 === "atacar" && (await B(pg, "B.postura")) === "defender", k1); }
+    await pg.ev(() => { Cena.cam.livre = 0; }); await espera(500);
     // ---- clima (céu, luz, chuva: um por fase) e música da batalha ----
     const amb = await pg.ev(() => ({ climas: FASES.every((f) => !!Cena.CLIMAS[f.clima]), ceus: Object.keys(Cena.CLIMAS).every((k) => !!Cena.IMG[Cena.CLIMAS[k].ceu]), musica: Musica.nome, nivel: Musica.nivel }));
     confere("toda fase tem clima e o céu de cada clima carregou", amb.climas && amb.ceus, JSON.stringify(amb));
@@ -287,6 +332,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const vd = await B(pg, "({ jogadas: B.versus.jogadas, z: B.fila.length + B.zumbis.length, cd: B.versus.cartas[0].cd, enviados: B.versus.enviados })");
     const semExtra = await pg.ev(() => { const B = Batalha.B; B.furia.v = 1; B.fabricas[0].carga = 1; const r = { pronta: Batalha.furiaPronta(), usou: Batalha.usarFuria(), coletou: Batalha.coletar(B.fabricas[0]), botao: el("btnFuria").offsetParent !== null }; B.furia.v = 0; B.fabricas[0].carga = 0; return r; });
     confere("Humanos x Zumbis não tem Fogo total nem barras de ouro (e o botão some)", !semExtra.pronta && !semExtra.usou && !semExtra.coletou && !semExtra.botao, JSON.stringify(semExtra));
+    const semCampo = await pg.ev(() => { const B = Batalha.B, e = B.esquadroes.filter((x) => x.tipo === "soldado")[0]; return { ninhos: B.ninhos.length, postos: B.postos.length, postura: Batalha.mudarPostura("atacar"), ordem: Batalha.ordenar(e, Batalha.muroFrente().x + 200), botao: el("btnPostura").offsetParent !== null, mapa: Cena.mapaEm(Visor.largura / 2, (Cena.cam.mapaY || 0) + 2) }; });
+    confere("Humanos x Zumbis não tem ninhos, postos, ordens nem minimapa (o modo fica como era)", semCampo.ninhos === 0 && semCampo.postos === 0 && semCampo.postura === false && semCampo.ordem === false && !semCampo.botao && semCampo.mapa === null, JSON.stringify(semCampo));
     confere("Humanos x Zumbis não usa os bônus da base (os dois lados em pé de igualdade)", (await B(pg, "[B.bonus.muro, B.bonus.apoio, B.bonus.morteiro, B.bonus.renda, B.bonus.cura].join('/')")) === "1/1/1/1/0");
     confere("o computador arma a defesa; tocar na carta da horda gasta praga, manda os zumbis e põe a carta em recarga", va.estado === "batalha" && va.esq >= 3 && vd.jogadas === 1 && vd.z >= va.z + 6 && vd.cd > 0 && vd.enviados === 6, JSON.stringify([va, vd]));
     await perder(pg);

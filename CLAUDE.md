@@ -116,6 +116,29 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 - **Mapa**: cada fase é um quadrinho com o céu do clima dela (`TelasJogo.mapa`).
 - **Humanos x Zumbis (versus)**: `js/jogo/dados/horda.js` (cartas da horda e números em `VERSUS`), robôs dos dois lados em `js/jogo/motor/ia.js`.
   Contra o computador ou 2 jogadores no mesmo aparelho. Falta o online (rede do Poki).
+- **Começo direto e peso do jogador** (v10): quem nunca venceu cai direto na batalha da fase 1 (`?menu` na URL abre o menu); a campanha já
+  começa em batalha com um esquadrão de guarda de graça (`Batalha.guarnecer`) e o 1º zumbi em `MUNDO.primeiraOnda` s. **Fogo total**
+  (`MUNDO.furia`, botão/tecla G): enche com abates (os do morteiro valem muito mais) e acelera tiro, recarga e morteiro por uns segundos.
+  **Barras de ouro** (`MUNDO.coleta`, toque na fábrica ou tecla C). Muros desenhados em `ferramentas/arte/muro.py`.
+- **RTS DE LADO** (v11, só na campanha; números em `MUNDO.campo`, motor na seção "RTS DE LADO" de `batalha.js`):
+  - A horda sai dos **ninhos** (`B.ninhos`, 1 a 3 por fase em `campo.porFase`, bem depois do 1º muro). Zumbi novo nasce na boca do ninho vivo
+    mais à frente (`saidaX`). Ninho derrubado cancela a parte dele do que falta da horda (chefes sempre vêm), paga minério e enche o Fogo
+    total; o último ninho acaba com a horda. Ele se defende: cospe em quem chega e solta um enxame a cada terço de vida. Só defender o muro
+    continua vencendo a fase (o ninho é o jeito de ganhar mais rápido).
+  - **Ordens**: arrastar um esquadrão para a frente do muro = `Batalha.ordenar` (vai para o ponto e fica; `e.ordem = "ponto"`); botão
+    ATACAR/RECUAR (tecla T) = `Batalha.mudarPostura` (todo mundo que anda: `"atacar"` marcha até ter alvo, `"casa"` volta para as vagas).
+    Quem anda: soldado e veículo (`movel`); metralhadora do muro, arame e mina ficam. No ataque a infantaria anda atrás do blindado
+    (`marchar`) e ninguém atravessa zumbi (`barreira`) nem passa do ninho da frente (`limiteAvanco`). Arma pesada (`SITIO`: canhão, foguete,
+    granada, salva) bate no ninho sempre que não tem zumbi colado; as outras, só sem zumbi na mira. Cada um enxerga `MUNDO.vista` a partir
+    de onde está (`vistaDe`), e o morteiro alcança até onde a tropa ou um posto tomado enxerga (`alcanceMorteiro`).
+  - **Postos avançados** (`B.postos`, um antes de cada ninho): tropa em cima por `campo.posto.tempo` s toma; rende minério e estende o
+    morteiro; zumbi sozinho nele retoma.
+  - **Tela**: `campo()` e `minimapa()` em `cena.js` (o minimapa fica abaixo da barra das ondas; tocar nele leva a câmera: `mapaEm`/`verMapa`);
+    a câmera segue a tropa que saiu. Desenhos em `ferramentas/arte/ninho.py` (`ninho_0..2`, `ninho_m`, `posto_0/1`).
+    O HUD só recebe toque nos botões (`#hud button`): perto dos contadores o toque vai para o jogo.
+  - **Simulador**: `node ferramentas/sim/fases.js --ataca` (robô que sai quando o campo esvazia e volta se apanha), `--ataca sempre`,
+    `--detalhe`, `--rastro`, `--mundo campo.vidaNinho=7000,...` (troca números só na rodada). Meta: defendendo vence tudo; atacando derruba
+    ninho na maioria das fases; atacar sem pensar custa tropa nas fases finais. Humanos x Zumbis não tem nada disso.
 - **Mecânicas de detalhe** (pedido do dono; testes em `ferramentas/testes/mecanicas.js`):
   - **Metralhadora** = defesa automática **no alto do muro** (`lugar: "topo"`, 2 por muro, sem soldado): não recarrega, o cano esquenta
     (`calor/esfria/superaquece`), a ponta fica em brasa e ela para até esfriar. Zumbi não alcança; cai junto com o muro. Um toque na carta já monta.

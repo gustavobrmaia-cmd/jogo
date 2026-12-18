@@ -118,5 +118,16 @@ TEXTOS.de = {
   guia_furia: "Dauerfeuer bereit! Drück den Feuerknopf!",
   guia_coleta: "Tippe auf den Goldbarren der Fabrik!",
   furia_dica: "Triff Zombies mit dem Mörser, um es aufzuladen!",
-  toque_comecar: "Tippen zum Starten!"
+  toque_comecar: "Tippen zum Starten!",
+  ordem_atacar: "ANGRIFF!",
+  ordem_recuar: "RÜCKZUG!",
+  ninho_caiu: "NEST ZERSTÖRT!",
+  ninhos_fim: "ALLE NESTER SIND GEFALLEN!",
+  enxame: "SCHWARM!",
+  posto_tomado: "Posten erobert!",
+  posto_perdido: "Posten verloren!",
+  guia_atacar: "Tippe auf ANGRIFF oder zieh die Truppe aufs Feld: Zerstöre das Nest!",
+  btn_atacar: "ANGRIFF",
+  btn_recuar: "RÜCKZUG",
+  sem_tropa: "Stell zuerst Truppen auf!"
 };

@@ -67,7 +67,7 @@ const Jogo = (function() {
     Poki.medir("versus", cfg.lado, "start");
   }
   function preparar() {
-    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false });
+    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false, noMapa: false, tMapa: 0 });
     Cena.limparEfeitos(); Cena.marcarVagas = null; Cena.cam.auto = true; Cena.olhar(Batalha.muroFrente().x, true);
     Cena.cam.foco = null;
     montarHud();
@@ -147,6 +147,11 @@ const Jogo = (function() {
       classe(bfu, "pronto", Batalha.furiaPronta(), "fu"); classe(bfu, "aceso", aceso, "fu");
       if (cache.fuh !== hf) { cache.fuh = hf; bfu.querySelector(".recarga").style.height = hf + "%"; }
     }
+    const bpo = el("btnPostura"), temCampo = !j.vs && B.ninhos.length > 0, atac = B.postura === "atacar";
+    classe(bpo, "escondido", !temCampo, "po"); classe(bpo, "atacando", atac, "po");
+    classe(bpo, "chama", temCampo && !atac && B.estado === "batalha" && !B.ordens && B.esquadroes.filter(Batalha.movel).length >= 2, "po");
+    poe("txtPostura", "textContent", t(atac ? "btn_recuar" : "btn_atacar"));
+    classe(el("t-jogo"), "com-mapa", temCampo && B.estado === "batalha", "mapa");
     const custoF = Batalha.custoFabrica(), bf = el("btnFabrica");
     classe(bf, "escondido", custoF === null, "fab"); if (custoF !== null) { poe("fabCusto", "textContent", String(custoF)); classe(bf, "cara", B.recursos < custoF, "fab"); }
     const cs = el("cartas").children;
@@ -169,6 +174,7 @@ const Jogo = (function() {
       else if (B.morteiro.tiros < 3 && B.zumbis.length) txt = t("guia_tiro");
       else if ((B.coletas || 0) < 2 && B.fabricas.some(function(f) { return f.viva && f.carga >= 1; })) txt = t("guia_coleta");
       else if (B.cartasJogadas < 1 && B.deck.some(function(id) { return B.recursos >= CARTA[id].custo; })) txt = t("guia_carta");
+      else if (!B.ordens && B.ninhos.some(function(n) { return n.vivo; }) && B.esquadroes.filter(Batalha.movel).length >= 2) txt = t("guia_atacar");
     }
     poe("dica", "textContent", txt); classe(el("dica"), "chama", !!j.espera, "dica");
   }
@@ -206,6 +212,11 @@ const Jogo = (function() {
     if (!j.ctlH) return;   // daqui para baixo é tudo do lado dos humanos
     if (nome === "furia") { if (!j.vs && !Batalha.usarFuria()) { Som.tocar("erro"); if (B.furia.t <= 0) aviso(t("furia_dica")); } return; }
     if (nome === "coletar") { if (!Batalha.coletarProntas()) Som.tocar("erro"); return; }
+    if (nome === "postura") {   // RTS: manda toda a tropa atacar o ninho, ou chama todo mundo de volta para o muro
+      if (j.vs || !B.ninhos.length || B.estado !== "batalha") return;
+      if (B.postura !== "atacar" && !B.esquadroes.some(Batalha.movel)) { aviso(t("sem_tropa")); Som.tocar("erro"); return; }
+      Batalha.mudarPostura(B.postura === "atacar" ? "defender" : "atacar"); return;
+    }
     if (nome === "carta") {
       const id = origem.dataset.id, c = CARTA[id];
       if (B.recursos < c.custo) { aviso(t("sem_recurso")); Som.tocar("erro"); return; }
@@ -226,7 +237,7 @@ const Jogo = (function() {
     if (n >= 0) { const b = el(j.ctlH ? "cartas" : "horda").children[n === 0 ? 9 : n - 1]; if (b) acao(j.ctlH ? "carta" : "horda", b); }
     else if (c === "KeyQ" || c === "KeyE" || c === "KeyR") { const b = el("suportes").children["QER".indexOf(c.slice(3))]; if (b) acao("suporte", b); }
     else if (c === "KeyF") acao("fabrica"); else if (c === "KeyV") acao("velocidade");
-    else if (c === "KeyG") acao("furia"); else if (c === "KeyC") acao("coletar");
+    else if (c === "KeyG") acao("furia"); else if (c === "KeyC") acao("coletar"); else if (c === "KeyT") acao("postura");
   });
 
   // ---------- entrada no campo (todo quadro) ----------
@@ -238,16 +249,35 @@ const Jogo = (function() {
       else { hud(); return; }
     }
     if (j.vivo) {
-      if (p.apertou) { j.pressionado = true; j.moveu = false; j.tSeg = 0; j.px0 = j.pxAnt = p.x; j.py0 = p.y; j.pego = j.sel || !j.ctlH ? null : Cena.esquadraoEm(p.x, p.y); j.arrastando = false; }
+      if (p.apertou) {
+        j.pressionado = true; j.moveu = false; j.tSeg = 0; j.px0 = j.pxAnt = p.x; j.py0 = p.y; j.arrastando = false;
+        j.noMapa = !j.vs && Cena.mapaEm(p.x, p.y) !== null;   // dedo no minimapa: a câmera pula para lá
+        if (j.noMapa) Cena.verMapa(Cena.mapaEm(p.x, p.y));
+        j.pego = j.noMapa || j.sel || !j.ctlH ? null : Cena.esquadraoEm(p.x, p.y);
+      }
       if (j.pressionado && p.baixo) {
         if (Math.abs(p.x - j.px0) + Math.abs(p.y - j.py0) > 14) j.moveu = true;
-        if (j.pego) { if (j.moveu && !j.arrastando) { j.arrastando = true; Cena.marcarVagas = j.pego.lugar; } }
+        if (j.noMapa) { const mx = Cena.mapaEm(p.x, j.py0); if (mx !== null) Cena.verMapa(mx); }
+        else if (j.pego) {
+          if (j.moveu && !j.arrastando) j.arrastando = true;
+          if (j.arrastando) {   // RTS: solto na frente do muro, o esquadrão vai para aquele ponto do campo; atrás do muro, troca de vaga
+            const wx = Cena.mundoX(p.x), mf = Batalha.muroFrente().x, noCampo = !j.vs && B.estado === "batalha" && Batalha.movel(j.pego) && wx > mf + 24;
+            Cena.ordemEm = noCampo ? { x: Math.max(mf + 40, Math.min(Batalha.limiteAvanco(), wx)), faixa: Cena.arteY(p.y) > Cena.faixaY(0) ? 1 : 0 } : null;
+            Cena.marcarVagas = noCampo ? null : j.pego.lugar;
+            if (p.x > Visor.largura * 0.9) Cena.rolar(620 * dt); else if (p.x < Visor.largura * 0.1) Cena.rolar(-620 * dt);   // dedo na beirada: a câmera anda junto
+          }
+        }
         else if (j.moveu) Cena.rolar(j.pxAnt - p.x);
         else { j.tSeg += dt; if (j.ctlH && j.tSeg > 0.18 && !j.sel && Cena.campoDeTiro(p.x, p.y)) Batalha.atirarMorteiro(Cena.mundoX(p.x)); }   // segurando: continua atirando
         j.pxAnt = p.x;
       } else if (j.pressionado) {
         j.pressionado = false;
-        if (j.pego && j.arrastando) { const v = Cena.vagaPerto(j.pego.lugar, p.x, p.y); if (v && Batalha.mover(j.pego, v.x, v.faixa)) Som.tocar("carta"); Cena.marcarVagas = null; }
+        if (j.noMapa) j.noMapa = false;
+        else if (j.pego && j.arrastando) {
+          if (Cena.ordemEm) Batalha.ordenar(j.pego, Cena.ordemEm.x, Cena.ordemEm.faixa);
+          else { const v = Cena.vagaPerto(j.pego.lugar, p.x, p.y); if (v && Batalha.mover(j.pego, v.x, v.faixa)) Som.tocar("carta"); }
+          Cena.marcarVagas = null; Cena.ordemEm = null;
+        }
         else if (!j.moveu && j.ctlH) {
           if (j.sel) { const v = Cena.vagaPerto(CARTA[j.sel].lugar, j.px0, j.py0); if (v) jogar(j.sel, v.x, v.faixa); else selecionar(null); }
           else {
@@ -311,6 +341,7 @@ const Jogo = (function() {
     const L = Visor.largura, A = Visor.altura, painel = el("painel");
     const hp = Telas.atual === "jogo" && painel ? painel.offsetHeight / Visor.escala : 0;
     Cena.cam.area = { x: 0, y: 0, w: L, h: Math.max(200, A - hp) };
+    if (!(j.tMapa-- > 0)) { j.tMapa = 30; const o = el("hudOnda").parentNode; Cena.cam.mapaY = o.offsetParent ? (o.getBoundingClientRect().bottom - Visor.canvas.getBoundingClientRect().top) / Visor.escala + CONFIG.ladoMenor * (Visor.empe ? 0.054 : 0.011) : 0; }   // minimapa logo abaixo da barra das ondas
     g.fillStyle = "#150e2a"; g.fillRect(0, 0, L, A);
     Cena.desenhar(g, B, Math.min(0.05, relogio()));
     trilha();

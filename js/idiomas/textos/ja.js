@@ -118,5 +118,16 @@ TEXTOS.ja = {
   guia_furia: "一斉射撃の準備完了!炎のボタンを押そう!",
   guia_coleta: "工場の金の延べ棒をタップ!",
   furia_dica: "迫撃砲でゾンビを倒してチャージ!",
-  toque_comecar: "タップしてスタート!"
+  toque_comecar: "タップしてスタート!",
+  ordem_atacar: "突撃!",
+  ordem_recuar: "後退!",
+  ninho_caiu: "巣を破壊!",
+  ninhos_fim: "すべての巣を破壊!",
+  enxame: "大群だ!",
+  posto_tomado: "拠点を確保!",
+  posto_perdido: "拠点を失った!",
+  guia_atacar: "「突撃」をタップするか、部隊を戦場へドラッグ:巣を破壊しよう!",
+  btn_atacar: "突撃",
+  btn_recuar: "後退",
+  sem_tropa: "まず部隊を配置しよう!"
 };

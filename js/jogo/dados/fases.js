@@ -25,6 +25,22 @@ const MUNDO = {
   morteiro: { recarga: 1.3, dano: 55, raio: 58 },  // o morteiro do comandante: quem atira é o jogador (toque no campo)
   tranco: 16,                 // explosão empurra para trás quem sobrou (dividido pelo tamanho do zumbi)
   combo: { tempo: 2.6, marcos: [10, 25, 50, 100, 150, 200], bonus: 2 },   // sequência de abates: em cada marco ganha (abates x bonus) de minério
+  // RTS DE LADO (só na campanha): a horda sai dos NINHOS no fim do campo. O jogador manda a tropa atacar (ou arrasta um esquadrão para
+  // onde quiser); cada ninho destruído cancela a parte dele da horda. No caminho há POSTOS: com tropa em cima, rendem minério e estendem
+  // a vista do morteiro. Distâncias contadas a partir do 1º muro.
+  campo: {
+    ninhos: [570, 1040, 1470],   // o 1º fica logo depois de onde o morteiro alcança sem tropa na frente
+    postos: [300, 800, 1250],    // um posto antes de cada ninho
+    porFase: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],   // quantos ninhos em cada fase
+    vidaNinho: 5600, comForca: 0, cresce: 0.3,   // vida = vidaNinho x (1 + comForca x (força da fase - 1)) x (1 + cresce x i). A horda já fica mais forte a cada fase: o ninho não precisa
+    premio: 600,                 // minério por ninho destruído
+    furia: 0.3,                  // quanto o ninho destruído enche o Fogo total
+    cuspe: { cada: 2.4, dano: 10, raio: 30, alcance: 340 },   // o ninho se defende cuspindo em quem chega perto
+    enxame: 5,                   // zumbis que saem de uma vez quando o ninho perde 1/3 e 2/3 da vida
+    posto: { tempo: 2.5, renda: 3, raio: 60 },
+    folga: 70,                   // ninguém passa do ninho da frente: a tropa para a esta distância dele
+    colado: 150                  // arma pesada larga o ninho para atirar em zumbi que chegou a menos disto
+  },
   primeiraOnda: 1.5,          // a campanha já começa em batalha: o primeiro zumbi entra depois deste tempo
   // FOGO TOTAL: a barra enche com o que o jogador derruba no morteiro (e bem pouco com o que a tropa derruba). Cheia, ele dispara: por
   // "dura" segundos a tropa atira "ritmo" vezes mais rápido e o morteiro recarrega "morteiroRitmo" vezes mais rápido. Só na campanha.

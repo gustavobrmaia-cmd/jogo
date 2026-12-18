@@ -267,4 +267,84 @@ module.exports = async function mecanicas(pg, confere) {
   confere("durante o Fogo total: morteiro recarrega " + MUNDO_FURIA.morteiroRitmo + "x, a tropa atira mais, a barra não enche, e acaba no tempo", fa.ritmoMorteiro === MUNDO_FURIA.morteiroRitmo && fa.maisTiros && fa.semGanho && fa.fim, fa.ritmoMorteiro + " tiros " + fa.tiros + " " + JSON.stringify([fa.semGanho, fa.fim]));
   confere("fábrica junta uma barra de ouro, espera o jogador e paga na hora da coleta (uma vez só; vaga sem fábrica não paga)", fa.encheu && fa.espera && fa.coletou && fa.pagou >= MUNDO_COLETA.valor && fa.pagou < MUNDO_COLETA.valor + 1 && fa.zerou && fa.repete === false && fa.fabricaFechada === false && fa.todas === 1, JSON.stringify(fa));
   confere("muros no estilo definitivo: 3 muros x 3 estados, entulho e reforço na folha nova", fa.semMuro === "" , fa.semMuro + " alturas " + fa.altos);
+
+  // =========================
+  // RTS DE LADO: a horda sai dos ninhos; o jogador manda a tropa para o campo, toma postos e derruba os ninhos. Batalha nova, só o motor.
+  // =========================
+  const rts = await pg.evaluate(() => {
+    Telas.ir("menu"); Telas.ir("jogo", { fase: 5 });
+    const Bt = Batalha, B = Bt.B, dt = 1 / 30, o = {}, C = MUNDO.campo; let evs = [], preso = null;
+    const mx = Bt.muroFrente().x, n0 = B.ninhos[0], n1 = B.ninhos[1], p0 = B.postos[0];
+    B.esquadroes.length = 0; B.recursos = 99999;
+    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6) { B.fila.forEach((f) => { if (f.t - B.tBatalha < 60) f.t += 600; }); if (preso && preso.vivo) preso.x = preso.px; Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
+    const n = (tipo, f) => evs.filter((e) => e.t === tipo && (!f || f(e))).length;
+    const nasce = () => { B.zumbis.length = 0; B.fila[0].t = B.tBatalha; Bt.passo(dt); B.eventos.length = 0; const z = B.zumbis[B.zumbis.length - 1]; const x = z ? z.x : -1; B.zumbis.length = 0; return x; };
+    // ---- o campo: N ninhos e um posto antes de cada um; a horda sai da boca do ninho da frente ----
+    o.campo = B.ninhos.length + "/" + B.postos.length + "/" + C.porFase[4];
+    o.pos = B.ninhos.every((nn, i) => nn.x === mx + C.ninhos[i] && B.postos[i].x === mx + C.postos[i] && B.postos[i].x < nn.x);
+    o.vidas = B.ninhos.map((nn) => nn.max).join("/"); o.vidaCerta = n0.max === C.vidaNinho && n1.max === Math.round(C.vidaNinho * (1 + C.cresce));
+    const x0 = nasce(); o.saida = x0 >= n0.x - 80 && x0 <= n0.x - 18;   // (nasce entre -70 e -20 e já dá o primeiro passo)
+    // ---- ordem: um esquadrão vai para o ponto do campo que o jogador escolheu e fica; metralhadora do muro não sai; ninguém passa do ninho ----
+    const at = Bt.jogarCarta("atiradores"), tq = Bt.jogarCarta("tanque"), mg = Bt.jogarCarta("metralhadora");
+    const vidao = (e) => e.membros.forEach((m) => { m.vida = m.max = 1e6; });   // (o teste não é sobre quem morre: ninguém cai com o cuspe do ninho)
+    vidao(at); vidao(tq); passo(0.1);
+    o.movel = [Bt.movel(at), Bt.movel(tq), Bt.movel(mg)].join(" ");
+    o.ordenou = Bt.ordenar(at, mx + 240, 1); o.topoNao = Bt.ordenar(mg, mx + 240);
+    o.ordem = [at.ordem, at.alvoX - mx, at.faixa, B.ordens, B.eventos.filter((e) => e.t === "ordem").length].join(" ");
+    passo(3); o.chegou = Math.abs(at.x - (mx + 240)) < 2 && !at.andando;
+    Bt.ordenar(at, 99999); o.limite = at.alvoX === Bt.limiteAvanco() && at.alvoX === n0.x - 50 - C.folga;
+    // ---- posto avançado: tropa em cima toma; rende minério e estende o morteiro; o morteiro passa a alcançar o ninho ----
+    const alcMuro = Bt.alcanceMorteiro() - 0; Bt.ordenar(at, p0.x); evs = [];
+    o.alcTropa = Bt.alcanceMorteiro() === at.x + MUNDO.vista && alcMuro >= at.x + MUNDO.vista - 1;
+    passo(0.5 + C.posto.tempo * 0.5); o.tomando = !p0.dono && p0.t > 0;
+    passo(C.posto.tempo * 0.5 + 0.4); o.tomou = p0.dono && n("postoTomado") === 1;
+    const vidaN = n0.vida; B.morteiro.cd = 0; o.atirou = Bt.atirarMorteiro(n0.x - 30); o.caiOnde = B.voos.filter((v) => v.tipo === "morteiro").map((v) => v.para.x - (n0.x - 30))[0]; passo(1.6);
+    o.morteiroNoNinho = n0.vida < vidaN - 20 && n("ninhoCaiu") === 0;
+    // ---- ATACAR: todo mundo que anda vai para o ninho; a infantaria fica atrás do blindado; tropa nova já sai atacando ----
+    Bt.mudarPostura("defender"); passo(6);   // todo mundo em casa antes de sair
+    evs = []; o.atacar = Bt.mudarPostura("atacar");
+    const fz = Bt.jogarCarta("fuzileiros"); vidao(fz); o.novo = fz.ordem;
+    const v1 = n0.vida; passo(13);
+    o.postura = B.postura + " " + [at.ordem, tq.ordem, mg.ordem || "-"].join(" ") + " " + n("postura", (e) => e.p === "atacar");
+    o.formacao = at.x <= tq.x - 30 && fz.x <= tq.x - 30 && tq.x <= Bt.limiteAvanco() + 1 && tq.x > mx + 150;
+    o.naMira = n0.x - 50 - tq.x <= MUNDO.vista && n0.vida < v1 - 100; o.ondeTq = Math.round(tq.x - mx) + " " + Math.round(at.x - mx) + " " + Math.round(fz.x - mx) + " ninho " + Math.round(v1 - n0.vida);
+    // ---- o ninho se defende: cospe em quem chega e solta um enxame a cada terço de vida perdido ----
+    o.cuspiu = n("cospe") >= 2;
+    evs = []; const tot0 = B.total; n0.vida = n0.max * 0.6; passo(0.1); const e1 = n("enxame"), z1 = B.zumbis.length; n0.vida = n0.max * 0.3; passo(0.1);
+    o.enxame = e1 + " " + z1 + " " + n("enxame") + " " + B.zumbis.length + " " + (B.total - tot0);
+    B.zumbis.length = 0;
+    // ---- RECUAR: cada um volta para uma vaga própria atrás do muro; zumbi sozinho no posto retoma ele ----
+    evs = []; o.recuar = Bt.mudarPostura("defender");
+    const vagas = [at, tq, fz].map((e) => e.alvoX + ":" + e.faixa + ":" + e.ordem); o.vagasTxt = vagas.join(" "); o.vagas = new Set(vagas).size === 3 && [at, tq, fz].every((e) => e.ordem === "casa" && e.alvoX < mx);
+    passo(9); o.emCasa = [at, tq, fz].every((e) => Math.abs(e.x - e.alvoX) < 2);
+    o.postoFica = p0.dono; preso = Bt.criarZumbi("z_civil", p0.x, 0); preso.px = p0.x; preso.vida = preso.max = 1e9; passo(0.3);
+    o.perdeu = !p0.dono && n("postoPerdido") === 1; preso.vivo = false; B.zumbis.length = 0; preso = null;
+    // ---- ninho derrubado: cancela a parte dele da horda, paga, enche o Fogo total, e a horda passa a sair do próximo ----
+    Bt.mudarPostura("atacar"); passo(11); evs = []; B.zumbis.length = 0;
+    const fila0 = B.fila.length, tot1 = B.total, rec0 = B.recursos; B.furia.v = 0;
+    n0.vida = 5; B.morteiro.cd = 0; Bt.atirarMorteiro(n0.x - 30); passo(1.6);
+    const ev = evs.filter((e) => e.t === "ninhoCaiu")[0] || {};
+    o.caiu = !n0.vivo && B.ninhosMortos === 1 && ev.restam === 1 && ev.premio === C.premio;
+    o.cancelou = ev.cancelou + " de " + fila0 + " -> " + B.fila.length + " total " + (tot1 - B.total); o.cancelouCerto = ev.cancelou === Math.floor(fila0 / 2) && B.fila.length === fila0 - ev.cancelou && tot1 - B.total === ev.cancelou;
+    o.pagou = B.recursos - rec0 >= C.premio && B.recursos - rec0 < C.premio + 80; o.furia = +B.furia.v.toFixed(2);
+    o.proximo = Bt.ninhoFrente() === n1 && Bt.limiteAvanco() === n1.x - 50 - C.folga; const x1 = nasce(); o.saida2 = x1 >= n1.x - 80 && x1 <= n1.x - 18;
+    // ---- último ninho: não sobra horda (fase sem chefe) e a batalha está ganha ----
+    passo(12); B.zumbis.length = 0; evs = []; n1.vida = 5; B.morteiro.cd = 0; o.alcanca2 = Bt.atirarMorteiro(n1.x - 30) && B.voos.some((v) => v.tipo === "morteiro" && Math.abs(v.para.x - (n1.x - 30)) < 2);
+    passo(1.6); B.zumbis.length = 0; const ev2 = evs.filter((e) => e.t === "ninhoCaiu")[0] || {};
+    o.fim = !n1.vivo && ev2.restam === 0 && B.fila.length === 0; Bt.passo(dt); o.estado = B.estado + " " + Bt.estrelas();
+    // ---- desenhos na folha nova ----
+    const fn = ATLAS.folhas.indexOf("img/atlas1.png");
+    o.semDesenho = ["ninho_0", "ninho_1", "ninho_2", "ninho_m", "posto_0", "posto_1"].filter((nm) => { const q = ATLAS.q[nm]; return !q || q[0] !== fn || q[3] < 40; }).join(",");
+    return o;
+  });
+  const CAMPO = await pg.evaluate(() => MUNDO.campo);
+  confere("RTS: o campo tem os ninhos da fase com um posto antes de cada um, e a horda sai da boca do ninho da frente", rts.campo === "2/2/2" && rts.pos && rts.vidaCerta && rts.saida, JSON.stringify([rts.campo, rts.pos, rts.vidas, rts.saida]));
+  confere("RTS: ordem manda o esquadrão para o ponto do campo (metralhadora do muro não sai; ninguém passa do ninho)", rts.movel === "true true false" && rts.ordenou && rts.topoNao === false && rts.ordem === "ponto 240 1 1 1" && rts.chegou && rts.limite, JSON.stringify([rts.movel, rts.ordenou, rts.topoNao, rts.ordem, rts.chegou, rts.limite]));
+  confere("RTS: posto avançado é tomado com tropa em cima (" + CAMPO.posto.tempo + " s) e o morteiro passa a alcançar o ninho", rts.alcTropa && rts.tomando && rts.tomou && rts.atirou && rts.caiOnde === 0 && rts.morteiroNoNinho, JSON.stringify([rts.alcTropa, rts.tomando, rts.tomou, rts.atirou, rts.caiOnde, rts.morteiroNoNinho]));
+  confere("RTS: ATACAR leva a tropa até o ninho (infantaria atrás do blindado, tropa nova já sai atacando) e o ninho apanha", rts.atacar && rts.postura === "atacar atacar atacar - 1" && rts.novo === "atacar" && rts.formacao && rts.naMira, JSON.stringify([rts.postura, rts.novo, rts.formacao, rts.naMira, rts.ondeTq]));
+  confere("RTS: o ninho se defende: cospe em quem chega e solta um enxame de " + CAMPO.enxame + " a cada terço de vida", rts.cuspiu && rts.enxame === "1 " + CAMPO.enxame + " 2 " + CAMPO.enxame * 2 + " " + CAMPO.enxame * 2, rts.enxame + " cuspiu " + rts.cuspiu);
+  confere("RTS: RECUAR traz cada esquadrão para uma vaga própria atrás do muro; zumbi sozinho retoma o posto", rts.recuar && rts.vagas && rts.emCasa && rts.postoFica && rts.perdeu, JSON.stringify([rts.recuar, rts.vagas, rts.vagasTxt, rts.emCasa, rts.postoFica, rts.perdeu]));
+  confere("RTS: ninho derrubado cancela a parte dele da horda, paga " + CAMPO.premio + ", enche o Fogo total e a horda passa a sair do próximo", rts.caiu && rts.cancelouCerto && rts.pagou && rts.furia === CAMPO.furia && rts.proximo && rts.saida2, JSON.stringify([rts.caiu, rts.cancelou, rts.pagou, rts.furia, rts.proximo, rts.saida2]));
+  confere("RTS: derrubar o último ninho acaba com a horda e vence a fase", rts.alcanca2 && rts.fim && rts.estado === "vitoria 3", JSON.stringify([rts.alcanca2, rts.fim, rts.estado]));
+  confere("RTS: ninho (3 estados + murcho) e posto (abandonado e tomado) estão na folha nova", rts.semDesenho === "", rts.semDesenho);
 };

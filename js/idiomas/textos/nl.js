@@ -118,5 +118,16 @@ TEXTOS.nl = {
   guia_furia: "Vol vuur is klaar! Druk op de vuurknop!",
   guia_coleta: "Tik op de goudstaaf bij de fabriek!",
   furia_dica: "Raak zombies met de mortier om het op te laden!",
-  toque_comecar: "Tik om te beginnen!"
+  toque_comecar: "Tik om te beginnen!",
+  ordem_atacar: "AANVALLEN!",
+  ordem_recuar: "TERUG!",
+  ninho_caiu: "NEST VERNIETIGD!",
+  ninhos_fim: "ALLE NESTEN ZIJN GEVALLEN!",
+  enxame: "ZWERM!",
+  posto_tomado: "Post veroverd!",
+  posto_perdido: "Post verloren!",
+  guia_atacar: "Tik op AANVAL of sleep je troepen het veld in: vernietig het nest!",
+  btn_atacar: "AANVAL",
+  btn_recuar: "TERUG",
+  sem_tropa: "Zet eerst troepen neer!"
 };

@@ -118,5 +118,16 @@ TEXTOS.pl = {
   guia_furia: "Pełny ogień gotowy! Naciśnij przycisk ognia!",
   guia_coleta: "Dotknij sztabki złota przy fabryce!",
   furia_dica: "Trafiaj zombie z moździerza, żeby naładować!",
-  toque_comecar: "Dotknij, aby zacząć!"
+  toque_comecar: "Dotknij, aby zacząć!",
+  ordem_atacar: "DO ATAKU!",
+  ordem_recuar: "ODWRÓT!",
+  ninho_caiu: "GNIAZDO ZNISZCZONE!",
+  ninhos_fim: "WSZYSTKIE GNIAZDA PADŁY!",
+  enxame: "RÓJ!",
+  posto_tomado: "Posterunek zdobyty!",
+  posto_perdido: "Posterunek stracony!",
+  guia_atacar: "Dotknij ATAK albo przeciągnij oddział na pole: zniszcz gniazdo!",
+  btn_atacar: "ATAK",
+  btn_recuar: "ODWRÓT",
+  sem_tropa: "Najpierw wystaw oddziały!"
 };

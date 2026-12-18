@@ -118,5 +118,16 @@ TEXTOS.id = {
   guia_furia: "Tembakan penuh siap! Tekan tombol api!",
   guia_coleta: "Ketuk batangan emas di pabrik!",
   furia_dica: "Kenai zombi dengan mortir untuk mengisinya!",
-  toque_comecar: "Ketuk untuk mulai!"
+  toque_comecar: "Ketuk untuk mulai!",
+  ordem_atacar: "SERANG!",
+  ordem_recuar: "MUNDUR!",
+  ninho_caiu: "SARANG HANCUR!",
+  ninhos_fim: "SEMUA SARANG HANCUR!",
+  enxame: "KAWANAN!",
+  posto_tomado: "Pos direbut!",
+  posto_perdido: "Pos hilang!",
+  guia_atacar: "Ketuk SERANG atau seret pasukan ke medan: hancurkan sarangnya!",
+  btn_atacar: "SERANG",
+  btn_recuar: "MUNDUR",
+  sem_tropa: "Pasang pasukan dulu!"
 };

@@ -32,6 +32,7 @@ import apoio as Ap
 import efeitos as Ef
 import quartel as Qt
 import muro as Mu
+import ninho as Ni
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 ANGS = [4, 11, 19, 27, 36, 46, 58]       # graus para baixo (a arma fica no alto do muro e mira nos zumbis lá embaixo)
@@ -104,6 +105,7 @@ def bases():
 def muros():
     """os 3 muros (inteiro, rachado, quase caindo), o entulho de cada um e o reforço (muro.py), com os mesmos nomes dos quadros antigos"""
     for n, (im, anc) in Mu.tudo().items(): poe(n, im, anc)
+    for n, (im, anc) in Ni.tudo().items(): poe(n, im, anc)   # RTS de lado: ninho dos zumbis (3 estados + murcho) e posto avançado
 
 def efeitos():
     """explosões, fumaça, gosma, chamas, poeira, clarão de tiro e impacto (efeitos.py) numa folha só deles"""

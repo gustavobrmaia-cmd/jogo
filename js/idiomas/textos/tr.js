@@ -118,5 +118,16 @@ TEXTOS.tr = {
   guia_furia: "Tam ateş hazır! Ateş düğmesine bas!",
   guia_coleta: "Fabrikadaki altın külçeye dokun!",
   furia_dica: "Doldurmak için zombileri havanla vur!",
-  toque_comecar: "Başlamak için dokun!"
+  toque_comecar: "Başlamak için dokun!",
+  ordem_atacar: "SALDIRI!",
+  ordem_recuar: "GERİ ÇEKİL!",
+  ninho_caiu: "YUVA YOK EDİLDİ!",
+  ninhos_fim: "TÜM YUVALAR DÜŞTÜ!",
+  enxame: "SÜRÜ!",
+  posto_tomado: "Karakol alındı!",
+  posto_perdido: "Karakol kaybedildi!",
+  guia_atacar: "SALDIR'a dokun ya da birliği sahaya sürükle: yuvayı yok et!",
+  btn_atacar: "SALDIR",
+  btn_recuar: "GERİ",
+  sem_tropa: "Önce birlik yerleştir!"
 };

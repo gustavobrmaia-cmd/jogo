@@ -118,5 +118,16 @@ TEXTOS.ro = {
   guia_furia: "Focul total e gata! Apasă butonul de foc!",
   guia_coleta: "Atinge lingoul de aur de la fabrică!",
   furia_dica: "Lovește zombii cu mortierul ca să-l încarci!",
-  toque_comecar: "Atinge pentru a începe!"
+  toque_comecar: "Atinge pentru a începe!",
+  ordem_atacar: "LA ATAC!",
+  ordem_recuar: "RETRAGEREA!",
+  ninho_caiu: "CUIB DISTRUS!",
+  ninhos_fim: "TOATE CUIBURILE AU CĂZUT!",
+  enxame: "ROI!",
+  posto_tomado: "Post cucerit!",
+  posto_perdido: "Post pierdut!",
+  guia_atacar: "Atinge ATAC sau trage trupele pe câmp: distruge cuibul!",
+  btn_atacar: "ATAC",
+  btn_recuar: "ÎNAPOI",
+  sem_tropa: "Pune mai întâi trupe!"
 };

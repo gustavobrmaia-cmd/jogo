@@ -41,7 +41,7 @@
     },
     sair: function() { rodando = false; },
     passo: function() { if (Entrada.apertou("pausa")) pausar(); },
-    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), furia: noJogo("furia"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
+    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), furia: noJogo("furia"), postura: noJogo("postura"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
     voltar: function() { pausar(); }
   });
   function pausar() {

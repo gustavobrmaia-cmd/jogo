@@ -93,5 +93,16 @@ TEXTOS.pt = {
   guia_furia: "Fogo total pronto! Aperte o botão de fogo!",
   guia_coleta: "Toque na barra de ouro da fábrica!",
   furia_dica: "Acerte zumbis com o morteiro para encher!",
-  toque_comecar: "Toque para começar!"
+  toque_comecar: "Toque para começar!",
+  ordem_atacar: "ATACAR!",
+  ordem_recuar: "RECUAR!",
+  ninho_caiu: "NINHO DESTRUÍDO!",
+  ninhos_fim: "TODOS OS NINHOS CAÍRAM!",
+  enxame: "ENXAME!",
+  posto_tomado: "Posto tomado!",
+  posto_perdido: "Posto perdido!",
+  guia_atacar: "Toque em ATACAR ou arraste a tropa para o campo: destrua o ninho!",
+  btn_atacar: "ATACAR",
+  btn_recuar: "RECUAR",
+  sem_tropa: "Ponha tropas primeiro!"
 };

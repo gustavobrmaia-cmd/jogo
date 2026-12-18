@@ -712,6 +712,70 @@ const Cena = (function() {
     });
   }
 
+  // ---------- RTS DE LADO: ninhos, postos avançados, ordens e minimapa ----------
+  function anelChao(x, y, cor, forte) {
+    g.fillStyle = "rgba(" + cor + ",0.16)"; g.beginPath(); g.ellipse(R(x), R(y), 30, 8, 0, 0, 6.3); g.fill();
+    g.strokeStyle = "rgba(" + cor + "," + (forte ? 0.95 : 0.55 + Math.sin(tempo * 7) * 0.25).toFixed(2) + ")"; g.lineWidth = 2; g.setLineDash([6, 4]); g.lineDashOffset = -tempo * 14; g.stroke(); g.setLineDash([]);
+    const sy = y - 16 - Math.abs(Math.sin(tempo * 5 + x * 0.05)) * 5;   // setinha pulando
+    g.fillStyle = "#150e2a"; g.fillRect(R(x - 4), R(sy - 9), 8, 7); g.fillRect(R(x - 7), R(sy - 3), 14, 3); g.fillRect(R(x - 5), R(sy), 10, 2); g.fillRect(R(x - 3), R(sy + 2), 6, 2); g.fillRect(R(x - 1), R(sy + 4), 2, 2);
+    g.fillStyle = "rgb(" + cor + ")"; g.fillRect(R(x - 2), R(sy - 8), 4, 6); g.fillRect(R(x - 5), R(sy - 2), 10, 2); g.fillRect(R(x - 3), R(sy), 6, 2); g.fillRect(R(x - 1), R(sy + 2), 2, 2);
+  }
+  function campo(B, lista) {
+    if (!B.ninhos || !B.ninhos.length) return;
+    const yN = faixaY(8), yP = faixaY(-14);
+    B.postos.forEach(function(p) {
+      const x = p.x - C.x; if (x < -70 || x > C.vw + 70) return;
+      lista.push({ y: yP - 2, f: function() {
+        spr(p.dono ? "posto_1" : "posto_0", x, yP);
+        if (!p.dono && p.t > 0) barra(x, yP - 100, 44, p.t / MUNDO.campo.posto.tempo, "#5dffb0");
+      } });
+      if (p.dono) luz(x + 23, yP - 72, 26, "110,255,150", 0.55 + Math.sin(tempo * 4 + p.i) * 0.12);
+    });
+    B.ninhos.forEach(function(n) {
+      const x = n.x - C.x; if (x < -130 || x > C.vw + 130) return;
+      lista.push({ y: faixaY(-16), f: function() {
+        if (!n.vivo) { spr("ninho_m", x, yN); return; }
+        const k = n.vida / n.max, nome = "ninho_" + (k > 0.66 ? 0 : k > 0.33 ? 1 : 2), s = Math.sin(n.anima * 2.4) * 0.014, tre = n.pisca > 0 ? (Math.random() < 0.5 ? 1 : -1) : 0;
+        g.save(); g.translate(R(x + tre), R(yN)); g.scale(1 + s, 1 - s); spr(nome, 0, 0); if (n.pisca > 0) clarear(nome, 0, 0, false, 0.4); g.restore();   // o ninho respira
+        barra(x, yN - 150, 70, k, k > 0.5 ? "#c77dff" : k > 0.25 ? "#ff7ad9" : "#ff4f6a");
+      } });
+      if (n.vivo) {
+        luz(x - 48, yN - 20, 44, "120,255,130", 0.4 + Math.sin(n.anima * 3) * 0.12);
+        if (Math.random() < 0.05) grao(n.x + (Math.random() < 0.5 ? -12 : 24), yN - 126, aleatorio(-5, 5), -aleatorio(12, 26), CORES_GOSMA[0], 1.2, 1, -8, true);   // gás saindo das chaminés
+      }
+    });
+    // para onde vai quem recebeu ordem, e onde o dedo está soltando a tropa
+    B.esquadroes.forEach(function(e) { if (e.ordem === "ponto" && Math.abs(e.alvoX - e.x) > 8) anelChao(e.alvoX - C.x, faixaY(e.faixa ? 9 : -8), "93,255,176"); });
+    if (Cena.ordemEm) anelChao(Cena.ordemEm.x - C.x, faixaY(Cena.ordemEm.faixa ? 9 : -8), "93,255,176", true);
+  }
+  // minimapa: o campo inteiro numa faixa fina no alto (muros, tropa, zumbis, postos, ninhos e o pedaço que a câmera mostra)
+  function mapaGeo() {
+    const B = Batalha.B; if (!B || B.versus || !B.ninhos || !B.ninhos.length || B.estado !== "batalha") return null;
+    const u = CONFIG.ladoMenor / 100, W = C.vw * C.esc, w = Math.round(Visor.empe ? W * 0.92 : Math.min(W * 0.5, u * 150)), h = Math.round(u * 4);
+    return { x: Math.round(C.rx + (W - w) / 2), y: Math.round(C.mapaY || u * 14), w: w, h: h, u: u, x0: 200, x1: MUNDO.comprimento + 40 };
+  }
+  function mapaEm(sx, sy) { const M = mapaGeo(); if (!M || sx < M.x - M.u || sx > M.x + M.w + M.u || sy < M.y - M.u * 1.2 || sy > M.y + M.h + M.u * 2) return null; return M.x0 + limitar((sx - M.x) / M.w, 0, 1) * (M.x1 - M.x0); }
+  function verMapa(wx) { C.alvoX = wx - C.vw * 0.5; limitarX(); C.livre = 6; }
+  function minimapa(gt, B) {
+    const M = mapaGeo(); if (!M) return;
+    const X = function(wx) { return M.x + (limitar(wx, M.x0, M.x1) - M.x0) / (M.x1 - M.x0) * M.w; }, u = M.u, yb = M.y + M.h;
+    gt.fillStyle = "#150e2a"; gt.fillRect(M.x - u * 0.6, M.y - u * 0.6, M.w + u * 1.2, M.h + u * 1.2);
+    gt.fillStyle = "#2b2148"; gt.fillRect(M.x, M.y, M.w, M.h);
+    gt.fillStyle = "#3a3478"; gt.fillRect(M.x, M.y, X(Batalha.muroFrente().x) - M.x, M.h);   // o lado de cá do muro da frente
+    gt.fillStyle = "#1c1533"; gt.fillRect(M.x, yb - u * 0.8, M.w, u * 0.8);
+    B.postos.forEach(function(p) { gt.fillStyle = p.dono ? "#5dffb0" : "#8a86a0"; gt.fillRect(X(p.x) - u * 0.3, M.y + u * 1.1, u * 0.6, M.h - u * 1.9); gt.fillRect(X(p.x), M.y + u * 1.1, u * 1.5, u * 1.1); });   // bandeirinha
+    B.muros.forEach(function(m) { gt.fillStyle = m.vivo ? "#e8e4ff" : "#5a5478"; gt.fillRect(X(m.x) - u * 0.5, m.vivo ? M.y + u * 0.5 : yb - u * 1.8, u, m.vivo ? M.h - u * 1.3 : u); });
+    B.ninhos.forEach(function(n) {
+      const x = X(n.x); gt.fillStyle = n.vivo ? (Math.floor(tempo * 3) % 2 ? "#d58cff" : "#b45cf0") : "#4a3d5e";
+      gt.beginPath(); gt.arc(x, yb - u * 0.8, u * (n.vivo ? 2 : 1.2), Math.PI, 0); gt.fill();
+      if (n.vivo) { gt.fillStyle = "#7fe86c"; gt.fillRect(x - u * 0.4, yb - u * 2, u * 0.8, u * 0.8); }
+    });
+    gt.fillStyle = "#7fe86c"; B.zumbis.forEach(function(z) { if (z.vivo && !z.sub) gt.fillRect(X(z.x) - u * 0.25, yb - u * (z.chefe ? 2.8 : 1.7), u * (z.chefe ? 1 : 0.5), u * (z.chefe ? 2 : 0.9)); });
+    gt.fillStyle = "#4fd8ff"; B.esquadroes.forEach(function(e) { if (e.lugar !== "topo" && e.tipo !== "defesa") gt.fillRect(X(e.x) - u * 0.45, yb - u * 2.4, u * 0.9, u * 1.6); });
+    const cx0 = X(C.x), cx1 = X(C.x + C.vw);   // o pedaço que a câmera mostra
+    gt.strokeStyle = "#ffffff"; gt.lineWidth = Math.max(1, u * 0.35); gt.strokeRect(cx0, M.y - u * 0.2, Math.max(2, cx1 - cx0), M.h + u * 0.4);
+  }
+
   // ---------- eventos do motor -> efeitos e som ----------
   function eventos(B) {
     const yRua = faixaY(0);
@@ -756,6 +820,17 @@ const Cena = (function() {
         case "coleta": texto(e.x, pisoSub() - 110, "+" + e.valor, "#ffe066", 36, 1); soltaPepitas(e.x, pisoSub() - 70, 4); faiscas(e.x, pisoSub() - 70, 6, true); Som.tocar("moeda"); break;
         case "furia": faixaOnda = { txt: t("fogo_total"), cor: "#ffb347", grande: true, dur: 1.5, t: 0 }; clarao = Math.max(clarao, 0.9); C.tremor = Math.max(C.tremor, 0.5); Som.tocar("apito"); vibrar(60); break;
         case "furiaPronta": Som.tocar("combo"); break;
+        case "ordem": Som.tocar("carta"); fx.push({ k: "anel", x: e.x, y: yRua - 4, r: 30, cor: "#5dffb0", t: 0, vida: 0.3 }); break;
+        case "postura": faixaOnda = { txt: t(e.p === "atacar" ? "ordem_atacar" : "ordem_recuar"), cor: e.p === "atacar" ? "#ff9a3c" : "#4fd8ff", dur: 1.1, t: 0 }; Som.tocar("apito"); break;
+        case "ninhoCaiu":
+          for (let k = 0; k < 4; k++) explodir(e.x + aleatorio(-60, 60), yRua + 2, 2, k * 0.12);
+          gosma(e.x, yRua - 50, 36); pedacos(e.x, yRua - 10, 28, ["#573763", "#84568f", "#7fe86c", "#33203c"]); poeira(e.x, yRua, 16);
+          texto(e.x, C.topo - 70, "+" + fmt(e.premio), "#ffe066", 44, 1.8); soltaPepitas(e.x, C.topo + 20, 8);
+          faixaOnda = { txt: t(e.restam ? "ninho_caiu" : "ninhos_fim"), cor: "#5dffb0", grande: true, dur: 2.2, t: 0 };
+          C.tremor = 0.9; clarao = Math.max(clarao, 0.8); Som.tocar("explosaoGrande"); Som.tocar("muroCaiu"); vibrar(90); break;
+        case "enxame": texto(e.x - 60, C.topo - 40, t("enxame"), "#ff7ad9", 34, 1.4); gosma(e.x - 50, yRua - 24, 14); C.tremor = Math.max(C.tremor, 0.35); Som.tocar("rugido"); break;
+        case "postoTomado": texto(e.x, C.topo - 30, t("posto_tomado"), "#5dffb0", 32, 1.6); faiscas(e.x + 23, faixaY(-14) - 72, 8, true); Som.tocar("combo"); break;
+        case "postoPerdido": texto(e.x, C.topo - 30, t("posto_perdido"), "#ff4f6a", 32, 1.6); Som.tocar("erro"); break;
         case "combo": combo.bonus = e.bonus; combo.tb = 0; soltaPepitas(C.x + C.vw - 60, C.topo - 30, 5); Som.tocar("combo"); break;
         case "vitoria": faixaOnda = { txt: t("vitoria"), cor: "#5dffb0", grande: true, dur: 2.6, t: 0 }; clarao = Math.max(clarao, 0.6);
           for (let k = 0; k < 70; k++) grao(C.x + Math.random() * C.vw, -10 - Math.random() * 60, aleatorio(-30, 30), aleatorio(60, 150), ["#ffe066", "#5dffb0", "#4fd8ff", "#ff4fa3", "#ffffff"][k % 5], aleatorio(1.4, 2.6), 2 + (k % 2), 30, true);
@@ -877,6 +952,7 @@ const Cena = (function() {
       gt.globalAlpha = 1; gt.textAlign = "left";
     }
     if (!B) { falas.length = 0; radio = null; return; }
+    minimapa(gt, B);
     if (radio) {   // pedido de artilharia pelo rádio: aparelho, ondas e a frase
       const r = radio; r.t += dt;
       if (r.t > r.dur) radio = null;
@@ -959,7 +1035,14 @@ const Cena = (function() {
     tempo += dt; DT = dt; qualidade(); layout();
     if (!pronto) { gt.fillStyle = "#2a1a66"; gt.fillRect(0, 0, Visor.largura, Visor.altura); return; }
     if (C.livre > 0) C.livre -= dt;
-    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas) C.alvoX = Batalha.muroFrente().x - C.vw * (C.foco ? C.foco : B.estado === "preparando" ? 0.56 : Visor.empe ? 0.44 : 0.42);
+    if (B && C.auto && C.livre <= 0 && !Cena.marcarVagas && !Cena.ordemEm) {
+      const mf = Batalha.muroFrente().x; let foco = mf;   // RTS: se tem tropa no campo, a câmera vai com a que está mais à frente
+      if (B.ninhos && B.ninhos.length && B.estado === "batalha") B.esquadroes.forEach(function(e) { if ((e.ordem === "atacar" || e.ordem === "ponto") && e.x > foco) foco = e.x; });
+      if (foco > mf + 40) {   // tropa no campo: enquadra ela e o que ela está atacando (o ninho, se já está perto), sem tirar a tropa da tela
+        const nf = Batalha.ninhoFrente(), ate = nf && nf.x - foco < 420 ? nf.x + 30 : foco + 300;
+        C.alvoX = Math.min(foco - 40, (foco + ate) / 2 - C.vw / 2);
+      } else C.alvoX = foco - C.vw * (C.foco ? C.foco : B.estado === "preparando" ? 0.56 : Visor.empe ? 0.44 : 0.42);
+    }
     limitarX();
     C.x += (C.alvoX - C.x) * Math.min(1, dt * 5);
     let tx = 0, ty = 0; if (C.tremor > 0) { C.tremor -= dt; tx = Math.round(aleatorio(-1, 1) * 5 * C.tremor); ty = Math.round(aleatorio(-1, 1) * 4 * C.tremor); }
@@ -980,6 +1063,7 @@ const Cena = (function() {
       lista.forEach(function(o) { o.f(); }); lista.length = 0;
       desenharPocas(dt);
       if (Cena.marcarVagas) marcarVagas(B);
+      campo(B, lista);
       muros(B, lista); morteiro(B, lista);
       B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { membro(e, m, lista); }); });
       B.zumbis.forEach(function(z) { if (z.vivo && !z.sub) zumbi(z, lista); });
@@ -1041,7 +1125,7 @@ const Cena = (function() {
   // o toque está no campo dos zumbis (na frente do muro e acima do subsolo)? É onde o morteiro pode cair.
   function campoDeTiro(sx, sy) { return !!Batalha.B && mundoX(sx) > Batalha.muroFrente().x + 14 && arteY(sy) < C.topo + A.rua + 4 && arteY(sy) > 30; }
   return { carregar: carregar, desenhar: desenhar, montarBase: montarBase, olhar: olhar, rolar: rolar, esquadraoEm: esquadraoEm, vagaPerto: vagaPerto, fabricaEm: fabricaEm,
-    mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, mira: null, campoDeTiro: campoDeTiro,
+    mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, ordemEm: null, mira: null, campoDeTiro: campoDeTiro, mapaEm: mapaEm, verMapa: verMapa,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,
     limparEfeitos: function() { faixaOnda = null; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },

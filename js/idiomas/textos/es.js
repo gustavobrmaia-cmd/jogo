@@ -118,5 +118,16 @@ TEXTOS.es = {
   guia_furia: "¡Fuego total listo! ¡Pulsa el botón de fuego!",
   guia_coleta: "¡Toca el lingote de oro de la fábrica!",
   furia_dica: "¡Dale a los zombis con el mortero para cargarlo!",
-  toque_comecar: "¡Toca para empezar!"
+  toque_comecar: "¡Toca para empezar!",
+  ordem_atacar: "¡AL ATAQUE!",
+  ordem_recuar: "¡RETIRADA!",
+  ninho_caiu: "¡NIDO DESTRUIDO!",
+  ninhos_fim: "¡TODOS LOS NIDOS CAYERON!",
+  enxame: "¡ENJAMBRE!",
+  posto_tomado: "¡Puesto tomado!",
+  posto_perdido: "¡Puesto perdido!",
+  guia_atacar: "Toca ATACAR o arrastra la tropa al campo: ¡destruye el nido!",
+  btn_atacar: "ATACAR",
+  btn_recuar: "VOLVER",
+  sem_tropa: "¡Pon tropas primero!"
 };

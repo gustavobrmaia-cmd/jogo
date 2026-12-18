@@ -118,5 +118,16 @@ TEXTOS.vi = {
   guia_furia: "Tổng hỏa lực đã sẵn sàng! Nhấn nút lửa!",
   guia_coleta: "Chạm vào thỏi vàng ở nhà máy!",
   furia_dica: "Bắn trúng zombie bằng súng cối để nạp!",
-  toque_comecar: "Chạm để bắt đầu!"
+  toque_comecar: "Chạm để bắt đầu!",
+  ordem_atacar: "TẤN CÔNG!",
+  ordem_recuar: "RÚT LUI!",
+  ninho_caiu: "ĐÃ PHÁ TỔ!",
+  ninhos_fim: "MỌI TỔ ĐÃ SẬP!",
+  enxame: "BẦY ĐÀN!",
+  posto_tomado: "Đã chiếm chốt!",
+  posto_perdido: "Đã mất chốt!",
+  guia_atacar: "Chạm TẤN CÔNG hoặc kéo quân ra trận: phá tổ zombie!",
+  btn_atacar: "TẤN CÔNG",
+  btn_recuar: "RÚT LUI",
+  sem_tropa: "Hãy đặt quân trước!"
 };
