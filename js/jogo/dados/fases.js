@@ -18,6 +18,12 @@ const MUNDO = {
   bonusCamada: 1500,          // quando um muro cai
   bonusFabricaCamada: 200,    // + isto por fábrica viva quando um muro cai
   recursoInicial: 1500,
+  // FORTE CONTRA (v14): cada carta e cada suporte tem as ameaças contra as quais é forte (FORTE em cartas.js; a ameaça de cada zumbi em
+  // zumbis.js). Tudo que a carta causa (tiro, explosão, chama, mina, arame) vale "forte" vezes em zumbi dessas ameaças e "fraco" vezes
+  // nos outros; e a tropa apanha "guarda" vezes de zumbi contra o qual é forte e "exposto" vezes dos outros. O ninho é da ameaça que
+  // manda na fase (leva forte/fraco igual). Morteiro, sentinela e carga do túnel são do comandante: dano normal sempre.
+  contra: { forte: 1.6, fraco: 0.3, guarda: 0.6, exposto: 1.3 },
+  danoZumbi: 1.3,             // v14: zumbis batem 30% mais forte (aplicado no fim deste arquivo): com deck errado a horda chega ao muro
   // DEFESA DAS FÁBRICAS (contra os cavadores). SENTINELA: arma automática comprada na batalha; fica na boca do túnel, à frente da fábrica
   // mais avançada (dx; cada uma a mais fica "passo" adiante) e atira em quem vem cavando. CARGA DO TÚNEL: o jogador toca no túnel e a
   // carga daquele ponto explode (de graça, com recarga). As duas crescem com a força da fase, como o morteiro.
@@ -27,7 +33,7 @@ const MUNDO = {
   vista: 340,                 // ninguém atira em zumbi que ainda não chegou a esta distância do muro (tudo acontece na tela)
   vidaZumbi: 0.7,             // HORDAS: mais zumbis, cada um mais fraco (ver o fim deste arquivo)
   premioZumbi: 0.35,          // recurso por zumbi derrubado = premio do zumbi x isto
-  morteiro: { recarga: 1.3, dano: 55, raio: 58 },  // o morteiro do comandante: quem atira é o jogador (toque no campo)
+  morteiro: { recarga: 1.3, dano: 38, raio: 58, comForca: 0.45 },  // o morteiro do comandante: quem atira é o jogador (toque no campo)
   tranco: 16,                 // explosão empurra para trás quem sobrou (dividido pelo tamanho do zumbi)
   combo: { tempo: 2.6, marcos: [10, 25, 50, 100, 150, 200], bonus: 2 },   // sequência de abates: em cada marco ganha (abates x bonus) de minério
   // RTS DE LADO (só na campanha): a horda sai dos NINHOS no fim do campo. O jogador manda a tropa atacar (ou arrasta um esquadrão para
@@ -42,7 +48,12 @@ const MUNDO = {
     premio: 600,                 // minério por ninho destruído
     furia: 0.3,                  // quanto o ninho destruído enche o Fogo total
     cuspe: { cada: 2.4, dano: 10, raio: 30, alcance: 340 },   // o ninho se defende cuspindo em quem chega perto
-    enxame: 5,                   // zumbis que saem de uma vez quando o ninho perde 1/3 e 2/3 da vida
+    // A NINHADA: cada vez que o ninho perde 1/"partes" da vida ele solta de uma vez um grupo do zumbi que manda na fase (ninhadaDaFase):
+    // quantos = "vida" x fase[n] / vida do zumbi (entre min e max). É a tropa certa (FORTE contra a 1ª ameaça) que derruba esse grupo depressa.
+    enxame: { partes: 4, vida: 800, min: 2, max: 9, fase: [0.5, 0.6, 0.7, 1, 1, 1, 1, 1, 1, 1] },
+    // A HORDA PROTEGE O NINHO: enquanto houver zumbi vivo em cima da terra (cavador não conta), o ninho fecha a casca e leva só "casca" do dano.
+    // Campo limpo = ninho aberto. Por isso a ordem é: limpar a onda (com a tropa FORTE contra ela), bater no ninho, limpar a ninhada, bater de novo.
+    cobre: { casca: 0.45 },   // 0,1 travava a fase 8 (o chefe dela levanta zumbi sem parar e o ninho nunca abria)
     posto: { tempo: 2.5, renda: 3, raio: 60 },
     folga: 70,                   // ninguém passa do ninho da frente: a tropa para a esta distância dele
     colado: 150,                 // arma pesada larga o ninho para atirar em zumbi que chegou a menos disto
@@ -70,57 +81,61 @@ const MUNDO = {
   // BARRAS PRONTAS: cada fábrica junta uma carga a cada "tempo" segundos e espera o jogador tocar nela para render "valor" de minério. Só na campanha.
   coleta: { tempo: 9, valor: 30 }
 };
+// v14 — CADA FASE TEM UMA CARA: "ameacas" = 1 a 3 tipos de zumbi que mandam nela, do que mais pesa para o que menos pesa (é o que a ficha
+// da fase mostra e o que o deck tem que responder: ver FORTE em cartas.js). A horda da fase é quase toda dessas ameaças, desde a 1ª onda;
+// o resto é só tempero. Quem leva tropa forte contra a 1ª ameaça limpa as ondas depressa e abre o ninho; quem não leva, é engolido.
+// "ninhada" (opcional) = o zumbi que sai do ninho quando ele apanha (sem ela, o mais numeroso da 1ª ameaça que não seja chefe).
 const FASES = [
-  { forca: 1.2, muro: 1, moedas: 120, ondas: [
+  { forca: 1.2, muro: 1, moedas: 120, ameacas: ["enxame"], ondas: [
     { pausa: 6, grupos: [["z_civil", 6, 3.2]] },
     { pausa: 14, grupos: [["z_civil", 8, 2.2], ["z_fazendeiro", 3, 5]] },
     { pausa: 16, grupos: [["z_civil", 10, 1.6], ["z_fazendeiro", 6, 2.8]] },
     { pausa: 16, grupos: [["z_fazendeiro", 10, 1.5], ["z_corredor", 4, 4], ["z_civil", 8, 1.8]] }] },
-  { forca: 1.4, muro: 1, moedas: 150, ondas: [
-    { pausa: 6, grupos: [["z_civil", 8, 2.5], ["z_corredor", 3, 6]] },
-    { pausa: 14, grupos: [["z_fazendeiro", 8, 2], ["z_operario", 4, 4]] },
-    { pausa: 15, grupos: [["z_corredor", 8, 1.8], ["z_civil", 10, 1.5], ["z_operario", 5, 3]] },
-    { pausa: 18, grupos: [["b_acougueiro", 1, 1], ["z_civil", 12, 1.6], ["z_corredor", 6, 3]] }] },
-  { forca: 1.6, muro: 1.05, moedas: 180, ondas: [
-    { pausa: 6, grupos: [["z_civil", 8, 2], ["z_cao", 4, 3]] },
-    { pausa: 14, grupos: [["z_rastejante", 8, 2], ["z_cuspidor", 3, 5], ["z_fazendeiro", 6, 2.5]] },
-    { pausa: 15, grupos: [["z_toupeira", 3, 6], ["z_operario", 8, 2], ["z_cao", 6, 2]] },
-    { pausa: 16, grupos: [["z_cuspidor", 5, 3.5], ["z_corredor", 10, 1.6], ["z_rastejante", 10, 1.8], ["z_toupeira", 2, 8]] }] },
-  { forca: 1.9, muro: 1.1, moedas: 210, ondas: [
-    { pausa: 6, grupos: [["z_operario", 8, 2], ["z_porta", 3, 5]] },
-    { pausa: 14, grupos: [["z_bruto", 2, 8], ["z_civil", 12, 1.4], ["z_inchado", 2, 9]] },
-    { pausa: 15, grupos: [["z_cuspidor", 6, 3], ["z_porta", 5, 3], ["z_cao", 8, 1.6], ["z_toupeira", 3, 6]] },
-    { pausa: 18, grupos: [["b_rainha", 1, 1], ["z_bruto", 3, 7], ["z_corredor", 12, 1.4], ["z_inchado", 3, 6]] }] },
-  { forca: 2.2, muro: 1.15, moedas: 240, ondas: [
-    { pausa: 6, grupos: [["z_policial", 6, 2.4], ["z_atleta", 4, 3]] },
-    { pausa: 14, grupos: [["z_gritador", 2, 8], ["z_gosmento", 8, 2], ["z_corredor", 8, 1.6]] },
-    { pausa: 15, grupos: [["z_minerador", 3, 6], ["z_bruto", 3, 6], ["z_policial", 8, 1.8], ["z_cuspidor", 4, 4]] },
-    { pausa: 16, grupos: [["z_gritador", 3, 6], ["z_atleta", 10, 1.4], ["z_inchado", 3, 6], ["z_porta", 6, 2.6], ["z_gigante", 1, 1]] }] },
-  { forca: 2.3, muro: 1.2, moedas: 270, ondas: [
-    { pausa: 6, grupos: [["z_lenhador", 2, 6], ["z_policial", 8, 2], ["z_cao", 6, 2]] },
-    { pausa: 14, grupos: [["z_choque", 5, 3], ["z_acido", 4, 4], ["z_barril", 2, 8]] },
-    { pausa: 15, grupos: [["z_minerador", 4, 5], ["z_bruto", 4, 5], ["z_atleta", 10, 1.4], ["z_gritador", 2, 8]] },
-    { pausa: 18, grupos: [["b_tanque", 1, 1], ["z_choque", 6, 3], ["z_lenhador", 3, 6], ["z_corredor", 14, 1.2], ["z_barril", 3, 6]] }] },
-  { forca: 2.7, muro: 1.25, moedas: 300, ondas: [
-    { pausa: 6, grupos: [["z_bombeiro", 6, 2.5], ["z_lobo", 4, 3]] },
-    { pausa: 14, grupos: [["z_cavaleiro", 4, 4], ["z_banshee", 2, 8], ["z_acido", 5, 3]] },
-    { pausa: 15, grupos: [["z_gigante", 1, 1], ["z_lobo", 8, 1.6], ["z_minerador", 4, 5], ["z_bombeiro", 8, 2]] },
-    { pausa: 16, grupos: [["z_cavaleiro", 6, 3], ["z_banshee", 3, 6], ["z_inchado", 4, 5], ["z_choque", 6, 2.6], ["z_gigante", 2, 14]] }] },
-  { forca: 2.9, muro: 1.3, moedas: 340, ondas: [
-    { pausa: 6, grupos: [["z_soldado", 6, 2.4], ["z_carteiro", 6, 2]] },
-    { pausa: 14, grupos: [["z_lutador", 3, 6], ["z_mergulhador", 3, 6], ["z_acido", 5, 3]] },
-    { pausa: 15, grupos: [["z_minerador", 5, 4], ["z_soldado", 8, 2], ["z_banshee", 3, 6], ["z_barril", 3, 6]] },
-    { pausa: 18, grupos: [["b_necro", 1, 1], ["z_lutador", 4, 5], ["z_carteiro", 12, 1.3], ["z_mergulhador", 4, 5], ["z_gigante", 1, 1]] }] },
-  { forca: 3.0, muro: 1.35, moedas: 380, ondas: [
-    { pausa: 6, grupos: [["z_soldado", 8, 2], ["z_lobo", 8, 1.5]] },
-    { pausa: 14, grupos: [["z_pedra", 1, 1], ["z_choque", 8, 2.2], ["z_acido", 6, 3]] },
-    { pausa: 15, grupos: [["z_mergulhador", 5, 4], ["z_lenhador", 4, 5], ["z_minerador", 6, 3.5], ["z_gritador", 3, 6]] },
-    { pausa: 16, grupos: [["z_pedra", 2, 12], ["z_gigante", 2, 12], ["z_atleta", 16, 1], ["z_barril", 4, 5], ["z_banshee", 4, 5]] }] },
-  { forca: 2.75, muro: 1.4, moedas: 450, ondas: [
-    { pausa: 6, grupos: [["z_soldado", 10, 1.8], ["z_cavaleiro", 4, 4], ["z_lobo", 8, 1.6]] },
-    { pausa: 14, grupos: [["z_lutador", 5, 4], ["z_choque", 8, 2], ["z_acido", 6, 3], ["z_minerador", 5, 4]] },
-    { pausa: 15, grupos: [["z_pedra", 2, 10], ["z_mergulhador", 6, 3], ["z_banshee", 4, 5], ["z_barril", 5, 4], ["z_carteiro", 14, 1.2]] },
-    { pausa: 20, grupos: [["b_colosso", 1, 1], ["z_gigante", 3, 10], ["z_soldado", 14, 1.4], ["z_inchado", 5, 4], ["z_gritador", 4, 5]] }] }
+  { forca: 1.4, muro: 1, moedas: 150, ameacas: ["rapido", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_corredor", 8, 2.2], ["z_civil", 4, 4]] },
+    { pausa: 14, grupos: [["z_cao", 8, 1.8], ["z_corredor", 6, 2.5]] },
+    { pausa: 15, grupos: [["z_corredor", 10, 1.5], ["z_cao", 8, 1.8], ["z_fazendeiro", 5, 3]] },
+    { pausa: 18, grupos: [["b_acougueiro", 1, 1], ["z_corredor", 10, 1.6], ["z_cao", 8, 2]] }] },
+  { forca: 1.45, muro: 1.05, moedas: 180, ameacas: ["cuspidor", "enxame"], ondas: [
+    { pausa: 6, grupos: [["z_rastejante", 8, 2], ["z_cuspidor", 3, 4]] },
+    { pausa: 14, grupos: [["z_cuspidor", 5, 3], ["z_fazendeiro", 8, 2], ["z_toupeira", 2, 8]] },
+    { pausa: 15, grupos: [["z_cuspidor", 6, 2.8], ["z_operario", 8, 2], ["z_rastejante", 6, 2]] },
+    { pausa: 16, grupos: [["z_cuspidor", 8, 2.4], ["z_rastejante", 10, 1.8], ["z_operario", 6, 2.5], ["z_toupeira", 3, 7]] }] },
+  { forca: 1.7, muro: 1.1, moedas: 210, ameacas: ["bruto", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_bruto", 3, 5], ["z_operario", 6, 2.5]] },
+    { pausa: 14, grupos: [["z_bruto", 5, 4], ["z_civil", 8, 2]] },
+    { pausa: 15, grupos: [["z_lenhador", 4, 4.5], ["z_bruto", 4, 5], ["z_toupeira", 3, 6]] },
+    { pausa: 18, grupos: [["b_rainha", 1, 1], ["z_bruto", 6, 4], ["z_lenhador", 3, 6], ["z_civil", 8, 2]] }] },
+  { forca: 2.2, muro: 1.15, moedas: 240, ameacas: ["enxame", "explosivo"], ondas: [
+    { pausa: 6, grupos: [["z_policial", 10, 1.8], ["z_gosmento", 6, 2.5]] },
+    { pausa: 14, grupos: [["z_gritador", 2, 8], ["z_gosmento", 10, 1.6], ["z_inchado", 3, 6], ["z_policial", 6, 2.4]] },
+    { pausa: 15, grupos: [["z_inchado", 5, 4], ["z_policial", 12, 1.5], ["z_gritador", 3, 6], ["z_minerador", 3, 6]] },
+    { pausa: 16, grupos: [["z_gritador", 3, 6], ["z_gosmento", 12, 1.4], ["z_policial", 10, 1.6], ["z_inchado", 6, 3.5], ["z_gigante", 1, 1]] }] },
+  { forca: 2.3, muro: 1.2, moedas: 270, ameacas: ["blindado", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_porta", 8, 2.2], ["z_policial", 4, 4]] },
+    { pausa: 14, grupos: [["z_choque", 6, 2.8], ["z_porta", 6, 2.6], ["z_barril", 2, 8]] },
+    { pausa: 15, grupos: [["z_choque", 8, 2.2], ["z_porta", 8, 2.2], ["z_minerador", 4, 5]] },
+    { pausa: 18, grupos: [["b_tanque", 1, 1], ["z_choque", 10, 2], ["z_porta", 8, 2.4], ["z_barril", 3, 6]] }] },
+  { forca: 2.7, muro: 1.25, moedas: 300, ameacas: ["rapido", "enxame"], ondas: [
+    { pausa: 6, grupos: [["z_lobo", 8, 1.6], ["z_bombeiro", 6, 2.5]] },
+    { pausa: 14, grupos: [["z_atleta", 12, 1.3], ["z_lobo", 8, 1.6], ["z_banshee", 2, 8]] },
+    { pausa: 15, grupos: [["z_lobo", 12, 1.2], ["z_bombeiro", 10, 1.8], ["z_atleta", 8, 1.6], ["z_minerador", 3, 6]] },
+    { pausa: 16, grupos: [["z_atleta", 16, 1], ["z_lobo", 12, 1.2], ["z_banshee", 3, 6], ["z_bombeiro", 10, 1.8], ["z_gigante", 1, 1]] }] },
+  { forca: 2.9, muro: 1.3, moedas: 340, ameacas: ["blindado", "cuspidor", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_cavaleiro", 5, 3], ["z_acido", 4, 3.5]] },
+    { pausa: 14, grupos: [["z_mergulhador", 4, 4], ["z_acido", 6, 2.8], ["z_cavaleiro", 4, 4]] },
+    { pausa: 15, grupos: [["z_cavaleiro", 8, 2.6], ["z_acido", 8, 2.4], ["z_minerador", 4, 5], ["z_mergulhador", 3, 5]] },
+    { pausa: 18, grupos: [["b_necro", 1, 1], ["z_mergulhador", 6, 3.2], ["z_cavaleiro", 8, 2.6], ["z_acido", 8, 2.6]] }] },
+  { forca: 3.0, muro: 1.35, moedas: 380, ameacas: ["bruto", "explosivo", "cavador"], ondas: [
+    { pausa: 6, grupos: [["z_lutador", 4, 4], ["z_barril", 3, 5]] },
+    { pausa: 14, grupos: [["z_lenhador", 5, 3.6], ["z_pedra", 1, 1], ["z_minerador", 5, 4], ["z_barril", 4, 4.5]] },
+    { pausa: 15, grupos: [["z_lutador", 6, 3.2], ["z_gigante", 2, 10], ["z_minerador", 6, 3.5], ["z_barril", 5, 4]] },
+    { pausa: 16, grupos: [["z_pedra", 2, 12], ["z_gigante", 2, 12], ["z_lutador", 6, 3.5], ["z_lenhador", 5, 4], ["z_barril", 6, 3.5], ["z_minerador", 5, 4]] }] },
+  { forca: 2.75, muro: 1.4, moedas: 450, ameacas: ["chefe", "bruto", "enxame"], ondas: [
+    { pausa: 6, grupos: [["z_soldado", 12, 1.6], ["z_lutador", 3, 5]] },
+    { pausa: 14, grupos: [["z_gigante", 2, 9], ["z_soldado", 12, 1.6], ["z_lenhador", 4, 4], ["z_gritador", 3, 6]] },
+    { pausa: 15, grupos: [["z_pedra", 2, 10], ["z_lutador", 6, 3.5], ["z_soldado", 14, 1.4], ["z_banshee", 3, 6], ["z_minerador", 5, 4]] },
+    { pausa: 20, grupos: [["b_colosso", 1, 1], ["z_gigante", 3, 10], ["z_soldado", 16, 1.3], ["z_lutador", 5, 4], ["z_banshee", 3, 6]] }] }
 ];
 // HORDAS: 1,5x mais zumbis saindo 1,5x mais juntos, e menos espera entre as ondas (a 1ª onda chega em 3 s)
 FASES.forEach(function(f) { f.ondas.forEach(function(o, k) {
@@ -150,4 +165,13 @@ function ameacasDaFase(f) {
   if ((n.cavador || 0) >= 6) { if (r.length >= 3) r.pop(); r.push("cavador"); }
   f.ameacas = r; return r;
 }
+// NINHADA DA FASE: o zumbi que sai do ninho quando ele apanha (MUNDO.campo.enxame) = f.ninhada, ou o mais numeroso da 1ª ameaça da fase que não seja chefe.
+function ninhadaDaFase(f) {
+  if (f.ninhada) return f.ninhada;
+  const am = ameacasDaFase(f).filter(function(a) { return a !== "chefe"; })[0], n = {}; let id = "";
+  f.ondas.forEach(function(o) { o.grupos.forEach(function(g) { const z = ZUMBI[g[0]]; if (!z || /^b_/.test(g[0]) || (am && z.ameaca !== am)) return; n[g[0]] = (n[g[0]] || 0) + g[1]; if (!id || n[g[0]] > n[id]) id = g[0]; }); });
+  f.ninhada = id || "z_civil"; return f.ninhada;
+}
 function totalZumbis(f) { return f.ondas.reduce(function(s, o) { return s + o.grupos.reduce(function(a, g) { return a + g[1]; }, 0); }, 0); }
+// v14: força dos golpes dos zumbis (MUNDO.danoZumbi), uma vez só
+ZUMBIS.forEach(function(z) { z.dano = Math.round(z.dano * MUNDO.danoZumbi * 10) / 10; });

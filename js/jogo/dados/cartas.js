@@ -22,7 +22,7 @@ const CARTAS = [
   { id: "lancachamas", tipo: "soldado", custo: 400, lugar: "atras", membros: 2, vida: 85,
     arma: { tipo: "chama", dano: 34, alcance: 230, area: 130, queima: 3 } },                               // dano por segundo
   { id: "bazuca", tipo: "soldado", custo: 450, lugar: "atras", membros: 2, vida: 65,
-    arma: { tipo: "foguete", dano: 85, cadencia: 0.34, alcance: 560, raio: 65, blindagem: 1.6, pente: 1, recarga: 2.6 } },
+    arma: { tipo: "foguete", dano: 85, cadencia: 0.34, alcance: 560, raio: 65, pente: 1, recarga: 2.6 } },
   { id: "medicos", tipo: "soldado", custo: 250, lugar: "atras", membros: 2, vida: 60,
     arma: { tipo: "cura", dano: 14, alcance: 300 } },                                                         // cura por segundo
   { id: "granadeiros", tipo: "soldado", custo: 380, lugar: "atras", membros: 3, vida: 65,
@@ -31,7 +31,7 @@ const CARTAS = [
   { id: "jipe", tipo: "veiculo", custo: 500, lugar: "atras", membros: 1, vida: 450,
     arma: { tipo: "bala", dano: 8, cadencia: 7, alcance: 440, calor: 0.035, esfria: 0.4, superaquece: 2 } },
   { id: "tanque", tipo: "veiculo", custo: 900, lugar: "atras", membros: 1, vida: 1100, boca: [186, -147],   // boca: de onde o projétil sai no desenho (x a partir do meio, altura no mundo = pixels do desenho / 0,45)
-    arma: { tipo: "canhao", dano: 160, cadencia: 0.3, alcance: 700, raio: 85, empurra: 1, blindagem: 1.4 } },  // recuo e zumbi voando
+    arma: { tipo: "canhao", dano: 160, cadencia: 0.3, alcance: 700, raio: 85, empurra: 1 } },  // recuo e zumbi voando
   { id: "misseis", tipo: "veiculo", custo: 800, lugar: "atras", membros: 1, vida: 480, boca: [19, -207],
     arma: { tipo: "salva", dano: 48, cadencia: 0.17, alcance: 980, raio: 52, salva: 6 } },
   { id: "blindado", tipo: "veiculo", custo: 650, lugar: "frente", membros: 1, vida: 1700,

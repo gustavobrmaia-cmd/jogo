@@ -40,7 +40,7 @@ const Batalha = (function() {
     B.total = B.fila.length;
     B.ninhos = []; B.postos = []; B.postura = "defender"; B.ninhosMortos = 0; B.ordens = 0; B.extra = 0; B.limpo = false; B.proxima = 0; B.aperto = 0; B.forma = null; B.olho = -1;
     if (!versus && MUNDO.campo) montarCampo(nFase);
-    if (versus) B.versus = { praga: VERSUS.pragaInicial, tempo: VERSUS.tempo, cartas: HORDA.map(function(c) { return { id: c.id, cd: 0 }; }), enviados: 0, jogadas: 0 };
+    if (versus) B.versus = { praga: VERSUS.pragaInicial, tempo: VERSUS.tempo, cartas: HORDA.map(function(c) { return { id: c.id, cd: 0 }; }), enviados: 0, jogadas: 0, autoT: 0, autos: 0, extra: 0 };
     return B;
   }
   function comecar() {
@@ -85,9 +85,11 @@ const Batalha = (function() {
   const NINHO_D = { comp: "ninho", vel: 0, tam: 2.2, bala: 0.7, premio: 0, dano: 0, ritmo: 1 };   // "zumbi" parado: bala machuca menos, explosão machuca inteiro
   function montarCampo(nFase) {
     const C = MUNDO.campo, n = C.porFase[Math.min(C.porFase.length, Math.max(1, nFase)) - 1], m0 = MUNDO.muros[0];
+    // o ninho é da ameaça que manda na fase (a mesma da ninhada dele): carta FORTE contra ela bate mais nele também, as outras batem menos
+    const dn = Object.assign({}, NINHO_D, { ameaca: ZUMBI[ninhadaDaFase(B.fase)].ameaca });
     for (let i = 0; i < n; i++) {
       const vida = Math.round(C.vidaNinho * (C.vidaFase ? C.vidaFase[Math.min(C.vidaFase.length, Math.max(1, nFase)) - 1] : 1) * (1 + C.comForca * (B.fase.forca - 1)) * (1 + C.cresce * i));
-      B.ninhos.push({ uid: B.seq++, ninho: true, i: i, id: "ninho", x: m0 + C.ninhos[i], y: 0, p: 0, vida: vida, max: vida, vivo: true, d: NINHO_D, cd: C.cuspe.cada, marcos: 2, anima: 0, pisca: 0 });
+      B.ninhos.push({ uid: B.seq++, ninho: true, i: i, id: "ninho", x: m0 + C.ninhos[i], y: 0, p: 0, vida: vida, max: vida, vivo: true, d: dn, cd: C.cuspe.cada, marcos: C.enxame.partes - 1, anima: 0, pisca: 0 });
       B.postos.push({ i: i, x: m0 + C.postos[i], dono: false, t: 0 });
     }
   }
@@ -189,22 +191,23 @@ const Batalha = (function() {
     ev({ t: "ninhoCaiu", x: n.x, i: n.i, restam: vivos, cancelou: fora, premio: C.premio });
   }
   function passoCampo(dt) {
-    const C = MUNDO.campo;
+    const C = MUNDO.campo, coberto = B.zumbis.some(function(z) { return z.vivo && !z.sub; });
     B.ninhos.forEach(function(n) {
       if (!n.vivo) return;
       n.anima += dt; if (n.pisca > 0) n.pisca -= dt;
+      n.coberto = coberto;   // a horda protege o ninho (MUNDO.campo.cobre): com zumbi vivo no campo ele leva só a "casca" do dano
       n.cd -= dt;
       if (n.cd <= 0) {   // defende-se: cospe gosma em quem chega perto
         const alvo = membroMaisPerto(n.x, C.cuspe.alcance);
         if (alvo) { n.cd = C.cuspe.cada; B.voos.push({ tipo: "cuspe", de: { x: n.x - 44, y: -60 }, para: { x: alvo.x, y: -20 }, t: 0, dur: 0.9, arco: 160, dano: C.cuspe.dano * (0.6 + 0.4 * B.fase.forca), raio: C.cuspe.raio, alvo: alvo }); ev({ t: "cospe", x: n.x - 44 }); }
         else n.cd = 0.4;
       }
-      const marco = Math.max(0, Math.ceil(n.vida / n.max * 3) - 1);   // 2 -> 1 -> 0: a cada terço perdido sai um enxame
+      const E = C.enxame, marco = Math.max(0, Math.ceil(n.vida / n.max * E.partes) - 1);   // a cada parte da vida perdida sai a ninhada da fase
       if (marco < n.marcos) {
         n.marcos = marco;
-        const g = B.fase.ondas[Math.max(0, Math.min(B.fase.ondas.length - 1, B.onda))].grupos.filter(function(q) { return !/^b_/.test(q[0]); }), id = g.length ? g[0][0] : "z_civil";
-        for (let k = 0; k < C.enxame; k++) criarZumbi(id, n.x - 70 + rnd(0, 50), 0);
-        B.total += C.enxame; ev({ t: "enxame", x: n.x, n: C.enxame });
+        const id = ninhadaDaFase(B.fase), kf = E.fase[Math.min(E.fase.length, Math.max(1, B.n)) - 1] || 1, q = Math.max(E.min, Math.min(E.max, Math.round(E.vida * kf / ZUMBI[id].vida)));
+        for (let k = 0; k < q; k++) criarZumbi(id, n.x - 70 + rnd(0, 50), 0);
+        B.total += q; ev({ t: "enxame", x: n.x, n: q, id: id });
       }
     });
     let tomados = 0;
@@ -317,12 +320,12 @@ const Batalha = (function() {
     s.cd = d.recarga * B.bonus.apoio;
     if (s.id === "suprimentos") { s.usadoCamada = true; B.recursos += d.valor; ev({ t: "suprimentos", x: muroFrente().x - 200, valor: d.valor }); fala(null, "fala_suprimentos"); return true; }
     if (s.id === "artilharia") {   // o pedido vai pelo rádio; depois do atraso os obuses caem do céu, um atrás do outro
-      for (let k = 0; k < d.tiros; k++) { const cai = alvoX + rnd(-95, 95); B.voos.push({ tipo: "obus", de: { x: cai - 230, y: -780 }, para: { x: cai, y: 0 }, t: -(d.atraso || 0) - k * 0.3, dur: 0.8, arco: 0, dano: d.dano, raio: d.raio, empurra: 0.5 }); }
+      for (let k = 0; k < d.tiros; k++) { const cai = alvoX + rnd(-95, 95); B.voos.push({ tipo: "obus", de: { x: cai - 230, y: -780 }, para: { x: cai, y: 0 }, t: -(d.atraso || 0) - k * 0.3, dur: 0.8, arco: 0, dano: d.dano, raio: d.raio, empurra: 0.5, forte: d.forte }); }
       ev({ t: "radio", id: s.id, x: alvoX });
     }
-    if (s.id === "missil") B.voos.push({ tipo: "missil", de: { x: alvoX - 300, y: -900 }, para: { x: alvoX, y: 0 }, t: 0, dur: 1.3, arco: 0, dano: d.dano, raio: d.raio, subsolo: true });
-    if (s.id === "bombardeio") B.aereos.push({ tipo: "aviao", x: alvoX - 1400, y: -520, vx: 900, alvo: alvoX, bombas: d.bombas, solta: 0, dano: d.dano, raio: d.raio });
-    if (s.id === "helicoptero") { B.aereos.push({ tipo: "heli", x: -200, y: -330, vx: 0, t: 0, dur: d.duracao, dano: d.dano, cd: 0, foguetes: 4 }); fala(null, "fala_heli"); }
+    if (s.id === "missil") B.voos.push({ tipo: "missil", de: { x: alvoX - 300, y: -900 }, para: { x: alvoX, y: 0 }, t: 0, dur: 1.3, arco: 0, dano: d.dano, raio: d.raio, subsolo: true, forte: d.forte });
+    if (s.id === "bombardeio") B.aereos.push({ tipo: "aviao", x: alvoX - 1400, y: -520, vx: 900, alvo: alvoX, bombas: d.bombas, solta: 0, dano: d.dano, raio: d.raio, forte: d.forte });
+    if (s.id === "helicoptero") { B.aereos.push({ tipo: "heli", x: -200, y: -330, vx: 0, t: 0, dur: d.duracao, dano: d.dano, cd: 0, foguetes: 4, forte: d.forte }); fala(null, "fala_heli"); }
     ev({ t: "suporte", id: s.id, x: alvoX });
     return true;
   }
@@ -331,7 +334,7 @@ const Batalha = (function() {
   function morteiroPronto() { return !!B && B.estado === "batalha" && B.morteiro.cd <= 0; }
   function atirarMorteiro(x) {
     if (!morteiroPronto()) return false;
-    const m = muroFrente(), d = MUNDO.morteiro, k = 0.55 + 0.45 * B.fase.forca;
+    const m = muroFrente(), d = MUNDO.morteiro, k = (1 + d.comForca * (B.fase.forca - 1)) * (B.versus && VERSUS.morteiro || 1);   // o versus tem a força própria do morteiro
     if (x === undefined || x === null) x = alvoAutomatico();
     x = Math.max(m.x + 30, Math.min(alcanceMorteiro(), x));
     B.morteiro.cd = B.morteiro.rec; B.morteiro.tiros++;
@@ -397,6 +400,19 @@ const Batalha = (function() {
     ev({ t: "horda", id: id, n: c.n });
     return true;
   }
+  // PRAGA TRANSBORDANDO (VERSUS.auto): com a praga acima do teto, a horda manda sozinha um grupo sorteado entre as cartas liberadas
+  // (não olha nem mexe na recarga delas) e cobra mais caro que a jogada na mão. Devolve o id mandado, ou null.
+  function hordaAuto() {
+    const V = B.versus, A = VERSUS.auto; if (!V || !A || B.estado !== "batalha" || V.praga < A.teto) return null;
+    const ops = HORDA.filter(function(c) { return (c.libera || 0) <= B.tBatalha && c.custo * A.multa <= V.praga; }); if (!ops.length) return null;
+    const c = ops[Math.floor(Math.random() * ops.length)];
+    V.praga -= c.custo * A.multa; V.autos++;
+    for (let i = 0; i < c.n; i++) B.fila.push({ t: B.tBatalha + 0.15 + i * 0.4 + rnd(0, 0.15), id: c.zumbi, onda: 0 });
+    B.fila.sort(function(a, b) { return a.t - b.t; });
+    B.total += c.n; V.enviados += c.n;
+    ev({ t: "horda", id: c.id, n: c.n, auto: true });
+    return c.id;
+  }
 
   // ---------- zumbis ----------
   function criarZumbi(id, x, y, voo) {
@@ -409,10 +425,14 @@ const Batalha = (function() {
     if (chefe) { ev({ t: "chefe", id: id }); fala(null, "fala_chefe"); }
     return z;
   }
-  function dano(z, v, explosao) {
+  // forte = lista de ameaças contra as quais quem causou o dano é forte (carta.forte / suporte.forte): zumbi dessa ameaça leva mais
+  // (MUNDO.contra.forte) e zumbi de outra ameaça leva menos (MUNDO.contra.fraco). Sem lista (morteiro, sentinela, carga) = dano normal.
+  function dano(z, v, explosao, forte) {
     if (!z.vivo) return;
     const d = z.d; let k = 1;
     if (!explosao && d.bala) k = d.bala;
+    if (forte && d.ameaca) { const ct = (B.versus && VERSUS.contra) || MUNDO.contra; k *= forte.indexOf(d.ameaca) >= 0 ? ct.forte : ct.fraco; }   // no versus a horda mistura tudo: forte/fraco mais suave
+    if (z.ninho && z.coberto) k *= MUNDO.campo.cobre.casca;   // a ninhada protege o ninho (passoCampo)
     z.vida -= v * k; z.pisca = 0.08;
     if (z.vida <= 0) matar(z);
   }
@@ -437,8 +457,8 @@ const Batalha = (function() {
       if (noSub || (!z.sub && y > 100)) return;
       const dist = Math.abs(z.x - x);
       if (dist <= raio) {
-        let k = 1 - dist / raio * 0.5; if (extra && extra.blindagem && (z.d.bala || z.chefe)) k *= extra.blindagem;
-        z.lanca = z.x >= x - 6 ? 1 : -1; dano(z, v * k, true); z.lanca = 0;
+        const k = 1 - dist / raio * 0.5;
+        z.lanca = z.x >= x - 6 ? 1 : -1; dano(z, v * k, true, extra && extra.forte); z.lanca = 0;
         if (z.vivo && !z.chefe && z.d.comp !== "gigante" && !z.sub && !z.voando && !(extra && extra.empurra)) z.tranco = Math.max(z.tranco || 0, (MUNDO.tranco || 0) * k / z.d.tam);
         if (extra && extra.empurra && z.vivo && !z.chefe && z.d.comp !== "gigante" && !z.sub) {
           const kE = extra.empurra / Math.max(1, z.d.tam), lado = extra.empurra >= 1 || z.x >= x - 10 ? 1 : -0.4;   // o canhão joga todos para trás; granada e mina espalham
@@ -448,7 +468,7 @@ const Batalha = (function() {
       }
     });
     if (y < 100) B.ninhos.forEach(function(n) { if (!n.vivo) return; const dist = Math.max(0, Math.abs(n.x - x) - 50); if (dist <= raio) dano(n, v * (1 - dist / raio * 0.5), true); });
-    if (extra && extra.subsolo) B.zumbis.forEach(function(z) { if (z.vivo && z.sub && Math.abs(z.x - x) <= raio) dano(z, v, true); });
+    if (extra && extra.subsolo) B.zumbis.forEach(function(z) { if (z.vivo && z.sub && Math.abs(z.x - x) <= raio) dano(z, v, true, extra.forte); });
     // soldados perto se abaixam
     B.esquadroes.forEach(function(e) { if (Math.abs(e.x - x) < raio + 120) e.membros.forEach(function(m) { m.abaixa = 0.6; }); });
   }
@@ -468,10 +488,14 @@ const Batalha = (function() {
     B.esquadroes.forEach(function(e) { if (!alvoValido(e)) return; e.membros.forEach(function(m) { const mxx = e.x + m.dx; if (m.vivo && mxx < x && x - mxx <= alcance && mxx > mx) { mx = mxx; melhor = { esq: e, m: m, x: mxx }; } }); });
     return melhor;
   }
-  function machucar(alvo, v) {
+  // am = ameaça do zumbi que bateu (se houver): tropa FORTE contra ela apanha menos (MUNDO.contra.guarda); as outras apanham mais
+  // (MUNDO.contra.exposto). Muro e fábrica apanham sempre igual.
+  function machucar(alvo, v, am) {
+    if (am && B.versus && VERSUS.golpe) v *= VERSUS.golpe;   // versus: os golpes dos zumbis têm a força própria do modo (MUNDO.danoZumbi é da campanha)
     if (alvo.muro) { alvo.muro.vida -= v; ev({ t: "golpeMuro", x: alvo.muro.x }); if (alvo.muro.vida <= 0 && alvo.muro.vivo) muroCaiu(alvo.muro); return; }
     if (alvo.fab) { alvo.fab.vida -= v; if (alvo.fab.vida <= 0 && alvo.fab.viva) { alvo.fab.viva = false; ev({ t: "fabricaCaiu", x: alvo.fab.x }); } return; }
     const m = alvo.m; if (!m || !m.vivo) return;
+    if (am && alvo.esq && alvo.esq.carta) { const ct = (B.versus && VERSUS.contra) || MUNDO.contra; v *= alvo.esq.carta.forte.indexOf(am) >= 0 ? ct.guarda : ct.exposto; }
     m.vida -= v; m.dor = 0.15;
     if (m.vida <= 0) { m.vivo = false; ev({ t: "baixa", x: alvo.esq.x + m.dx, veiculo: alvo.esq.tipo === "veiculo", id: alvo.esq.id }); if (Math.random() < 0.5) fala(alvo.esq, "fala_medico"); }
   }
@@ -480,7 +504,8 @@ const Batalha = (function() {
     const vivas = B.fabricas.filter(function(f) { return f.viva; }).length, bonus = (B.versus ? VERSUS.bonusCamada : MUNDO.bonusCamada) + MUNDO.bonusFabricaCamada * vivas;
     ev({ t: "muroCaiu", x: m.x, bonus: bonus, camada: B.camada });
     if (B.camada >= 2) { B.estado = "derrota"; ev({ t: "derrota" }); return; }
-    B.camada++; B.recursos += bonus; if (B.versus) B.versus.praga += VERSUS.bonusMuro;
+    B.camada++; B.recursos += bonus;
+    if (B.versus) { B.versus.praga += VERSUS.bonusMuro; if (VERSUS.tempoMuro) { B.versus.tempo += VERSUS.tempoMuro; B.versus.extra += VERSUS.tempoMuro; ev({ t: "tempoExtra", seg: VERSUS.tempoMuro }); } }   // muro caído: mais praga e mais relógio para a horda
     B.suportes.forEach(function(s) { s.usadoCamada = false; });
     // quem ficou na frente do novo muro recua para trás dele
     const frente = muroFrente().x;
@@ -555,7 +580,7 @@ const Batalha = (function() {
       const alvoM = membroMaisPerto(z.x, alcance);
       if (alvoM) {
         z.batendo = true;
-        if (z.cd <= 0) { z.cd = 1 / d.ritmo; B.voos.push({ tipo: "cuspe", de: { x: z.x - 20, y: -z.d.tam * 50 }, para: { x: alvoM.x, y: -20 }, t: 0, dur: 0.9, arco: 160, dano: d.dano, raio: d.area || 0, alvo: alvoM }); ev({ t: "cospe", x: z.x }); }
+        if (z.cd <= 0) { z.cd = 1 / d.ritmo; B.voos.push({ tipo: "cuspe", de: { x: z.x - 20, y: -z.d.tam * 50 }, para: { x: alvoM.x, y: -20 }, t: 0, dur: 0.9, arco: 160, dano: d.dano, raio: d.area || 0, alvo: alvoM, am: d.ameaca }); ev({ t: "cospe", x: z.x }); }
         return;
       }
     }
@@ -574,15 +599,15 @@ const Batalha = (function() {
         z.batendo = false; z.dir = Math.sign(xa - z.x) || 1; z.x += z.dir * vel * dt;
         return;
       }
-      if (dm <= 20) { z.batendo = true; if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar(alvoC, d.dano); ev({ t: "golpe", x: alvoC.x }); } return; }
+      if (dm <= 20) { z.batendo = true; if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar(alvoC, d.dano, d.ameaca); ev({ t: "golpe", x: alvoC.x }); } return; }
       z.batendo = false; z.x += Math.sign(alvoC.x - z.x) * vel * dt; z.dir = Math.sign(alvoC.x - z.x);
       return;
     }
     const ob = obstaculo(z), alcanceGolpe = 14 + d.tam * 12;
     if (ob && z.x - ob.x <= alcanceGolpe) {
       z.batendo = true;
-      if (d.comp === "explosivo") { machucar(ob, d.dano * (ob.muro ? (d.muro || 1) : 1)); explodirPerto(z); return; }
-      if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar(ob, d.dano * (ob.muro ? (d.muro || 1) : 1) * (z.buff > 0 && d.poder === "investida" ? 2 : 1)); ev({ t: "golpe", x: ob.x, muro: !!ob.muro, gigante: d.tam > 1.8 }); }
+      if (d.comp === "explosivo") { machucar(ob, d.dano * (ob.muro ? (d.muro || 1) : 1), d.ameaca); explodirPerto(z); return; }
+      if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar(ob, d.dano * (ob.muro ? (d.muro || 1) : 1) * (z.buff > 0 && d.poder === "investida" ? 2 : 1), d.ameaca); ev({ t: "golpe", x: ob.x, muro: !!ob.muro, gigante: d.tam > 1.8 }); }
       return;
     }
     z.batendo = false;
@@ -592,7 +617,7 @@ const Batalha = (function() {
   function explodirPerto(z) {   // explosivo chegou: estoura no muro/soldado e machuca quem estiver em volta
     z.vivo = false; B.mortos++; B.recursos += premio(z);
     ev({ t: "explosao", x: z.x, y: 0, raio: z.d.raio, grande: true });
-    B.esquadroes.forEach(function(e) { if (e.lugar === "topo") return; e.membros.forEach(function(m) { if (m.vivo && Math.abs(e.x + m.dx - z.x) < z.d.raio) machucar({ esq: e, m: m }, z.d.dano * 0.4); }); });
+    B.esquadroes.forEach(function(e) { if (e.lugar === "topo") return; e.membros.forEach(function(m) { if (m.vivo && Math.abs(e.x + m.dx - z.x) < z.d.raio) machucar({ esq: e, m: m }, z.d.dano * 0.4, z.d.ameaca); }); });
     ev({ t: "morte", x: z.x, y: 0, p: z.p, id: z.id, tam: z.d.tam, estourou: true });
   }
 
@@ -643,7 +668,7 @@ const Batalha = (function() {
           m.lanca -= dt;
           if (!m.jogou && m.lanca <= 0.34) {
             m.jogou = true; const dist = Math.max(80, m.alvoG - x0), dur = Math.max(0.45, Math.min(0.95, dist / 470));
-            B.voos.push({ tipo: "granada", de: { x: x0 + 16, y: -150 }, para: { x: m.alvoG, y: -6 }, t: 0, dur: dur, arco: 120, dano: g.dano * fn, raio: g.raio, empurra: g.empurra, mao: true });
+            B.voos.push({ tipo: "granada", de: { x: x0 + 16, y: -150 }, para: { x: m.alvoG, y: -6 }, t: 0, dur: dur, arco: 120, dano: g.dano * fn, raio: g.raio, empurra: g.empurra, mao: true, forte: e.carta.forte });
             ev({ t: "lanca", x: x0, p: m.p, mao: true });
           }
           return;
@@ -656,13 +681,13 @@ const Batalha = (function() {
         }
       }
       if (a.tipo === "arame") {   // deixa lento e arranha quem passa; vai se gastando
-        B.zumbis.forEach(function(z) { if (z.vivo && !z.sub && z.x > x0 - 30 && z.x < x0 + 110) { z.lento = 0.2; dano(z, a.dano * fn * dt, true); m.vida -= 3 * dt * (z.d.tam); } });
+        B.zumbis.forEach(function(z) { if (z.vivo && !z.sub && z.x > x0 - 30 && z.x < x0 + 110) { z.lento = 0.2; dano(z, a.dano * fn * dt, true, e.carta.forte); m.vida -= 3 * dt * (z.d.tam); } });
         if (m.vida <= 0) { m.vivo = false; ev({ t: "arameCaiu", x: x0 }); }
         return;
       }
       if (a.tipo === "mina") {
         const z = B.zumbis.filter(function(z) { return z.vivo && !z.sub && !z.voando && Math.abs(z.x - x0) < 22; })[0];
-        if (z) { m.vivo = false; explodir(x0, 0, a.raio, a.dano * fn, "zumbis", { empurra: a.empurra }); }
+        if (z) { m.vivo = false; explodir(x0, 0, a.raio, a.dano * fn, "zumbis", { empurra: a.empurra, forte: e.carta.forte }); }
         return;
       }
       if (a.tipo === "cura") {
@@ -677,7 +702,7 @@ const Batalha = (function() {
         m.atirando = alvos.length > 0;
         if (!m.atirando) { const nn = B.ninhos.filter(function(n) { return n.vivo && n.x > x0 && n.x - 50 - x0 <= a.alcance; })[0];   // sem zumbi por perto: queima o ninho
           if (nn) { m.atirando = true; m.mira = 0.2; dano(nn, a.dano * fn * dt, true); if (m.cd <= 0) { m.cd = 0.12; ev({ t: "chama", x: x0, p: m.p, ate: Math.min(a.alcance, nn.x - 50 - x0 + 40) }); } return; } }
-        if (m.atirando) { m.mira = 0.2; alvos.forEach(function(z) { if (z.x - x0 <= a.area + (alvos[0].x - x0)) { dano(z, a.dano * fn * dt, true); z.queima = a.queima; } }); if (m.cd <= 0) { m.cd = 0.12; ev({ t: "chama", x: x0, p: m.p, ate: Math.min(a.alcance, alvos[0].x - x0 + 40) }); } }
+        if (m.atirando) { m.mira = 0.2; alvos.forEach(function(z) { if (z.x - x0 <= a.area + (alvos[0].x - x0)) { dano(z, a.dano * fn * dt, true, e.carta.forte); z.queima = a.queima; } }); if (m.cd <= 0) { m.cd = 0.12; ev({ t: "chama", x: x0, p: m.p, ate: Math.min(a.alcance, alvos[0].x - x0 + 40) }); } }
         return;
       }
       if (m.cd > 0) return;
@@ -686,7 +711,7 @@ const Batalha = (function() {
       m.mira = 0.4;
       if (a.tipo === "bala") {
         m.cd = 1 / a.cadencia * rnd(0.9, 1.1);
-        dano(z, a.dano * fn, false);
+        dano(z, a.dano * fn, false, e.carta.forte);
         ev({ t: "tiro", x: x0, p: m.p, x2: z.x, p2: z.p, tam: z.d.tam, y2: -z.d.tam * 28, veiculo: e.tipo === "veiculo", id: e.id, forte: a.dano > 40, topo: e.lugar === "topo", uid: e.uid, k: m.k, pente: m.pente });
         m.alvoX = z.x; m.alvoT = z.d.tam;
         if (a.calor) { m.calor += a.calor; if (m.calor >= 1) { m.quente = a.superaquece; ev({ t: "superaqueceu", x: x0, topo: e.lugar === "topo", faixa: e.faixa }); if (Math.random() < 0.6) fala(e.lugar === "topo" ? null : e, "fala_quente"); } }
@@ -694,14 +719,14 @@ const Batalha = (function() {
         m.cd = 1 / a.cadencia * rnd(0.9, 1.1);
         const reto = a.tipo !== "granada", dur = Math.max(0.25, (z.x - x0) / (a.tipo === "canhao" ? 1500 : reto ? 750 : 520));
         const bc = e.carta.boca || (e.tipo === "veiculo" ? [20, -40] : [42, -122]);
-        B.voos.push({ tipo: a.tipo, de: { x: x0 + bc[0], y: bc[1] }, para: { x: z.x - z.d.vel * dur * 0.8, y: -10 }, t: 0, dur: dur, arco: reto ? 0 : 140, dano: a.dano * fn, raio: a.raio, empurra: a.empurra, blindagem: a.blindagem });
+        B.voos.push({ tipo: a.tipo, de: { x: x0 + bc[0], y: bc[1] }, para: { x: z.x - z.d.vel * dur * 0.8, y: -10 }, t: 0, dur: dur, arco: reto ? 0 : 140, dano: a.dano * fn, raio: a.raio, empurra: a.empurra, forte: e.carta.forte });
         m.recuo = 1; if (a.tipo === "canhao") { m.fumaca = 2.2; m.carregar = true; }
         ev({ t: a.tipo === "canhao" ? "canhao" : a.tipo === "granada" ? "lanca" : "foguete", x: x0, p: m.p });
         if (a.tipo === "canhao" && Math.random() < 0.25) fala(e, "fala_fogo");
       } else if (a.tipo === "salva") {
         m.cd = 1 / a.cadencia;
         const vistaS = vistaDe(x0), alvos = B.zumbis.filter(function(o) { return o.vivo && !o.sub && o.x - x0 <= a.alcance && o.x > x0 && o.x <= vistaS; });
-        for (let k = 0; k < a.salva; k++) { const o = z.ninho ? z : alvos[Math.floor(Math.random() * alvos.length)] || z; B.voos.push({ tipo: "foguete", de: { x: x0 + (e.carta.boca ? e.carta.boca[0] : 0), y: e.carta.boca ? e.carta.boca[1] : -50 }, para: { x: o.x + rnd(-30, 30), y: -10 }, t: -k * 0.12, dur: 0.8, arco: 220, dano: a.dano * fn, raio: a.raio }); }
+        for (let k = 0; k < a.salva; k++) { const o = z.ninho ? z : alvos[Math.floor(Math.random() * alvos.length)] || z; B.voos.push({ tipo: "foguete", de: { x: x0 + (e.carta.boca ? e.carta.boca[0] : 0), y: e.carta.boca ? e.carta.boca[1] : -50 }, para: { x: o.x + rnd(-30, 30), y: -10 }, t: -k * 0.12, dur: 0.8, arco: 220, dano: a.dano * fn, raio: a.raio, forte: e.carta.forte }); }
         m.recuo = 1; ev({ t: "salva", x: x0, p: m.p });
       }
       if (a.pente) { m.pente--; if (m.pente <= 0) { m.recarga = a.recarga; ev({ t: "recarrega", x: x0, p: m.p, id: e.id, uid: e.uid, k: m.k }); if (Math.random() < 0.12) fala(e, "fala_recarregando"); } }
@@ -719,13 +744,13 @@ const Batalha = (function() {
       if (v.t < v.dur) continue;
       B.voos.splice(i, 1);
       if (v.tipo === "cuspe") {
-        if (v.raio) B.esquadroes.forEach(function(e) { if (e.lugar === "topo") return; e.membros.forEach(function(m) { if (m.vivo && Math.abs(e.x + m.dx - v.para.x) < v.raio) machucar({ esq: e, m: m }, v.dano); }); });
-        else machucar(v.alvo, v.dano);
+        if (v.raio) B.esquadroes.forEach(function(e) { if (e.lugar === "topo") return; e.membros.forEach(function(m) { if (m.vivo && Math.abs(e.x + m.dx - v.para.x) < v.raio) machucar({ esq: e, m: m }, v.dano, v.am); }); });
+        else machucar(v.alvo, v.dano, v.am);
         ev({ t: "gosma", x: v.para.x, y: v.para.y });
         continue;
       }
       autor = v.tipo === "morteiro" ? "morteiro" : null;   // quem derrubou: os abates do morteiro (e os que eles causam em cadeia) enchem o Fogo total
-      explodir(v.para.x, 0, v.raio, v.dano, "zumbis", { empurra: v.empurra, blindagem: v.blindagem, subsolo: v.subsolo });
+      explodir(v.para.x, 0, v.raio, v.dano, "zumbis", { empurra: v.empurra, subsolo: v.subsolo, forte: v.forte });
       autor = null;
     }
   }
@@ -734,7 +759,7 @@ const Batalha = (function() {
       const a = B.aereos[i];
       if (a.tipo === "aviao") {
         a.x += a.vx * dt;
-        if (a.bombas > 0 && a.x > a.alvo - 320) { a.solta -= dt; if (a.solta <= 0) { a.solta = 0.09; a.bombas--; B.voos.push({ tipo: "bomba", de: { x: a.x, y: a.y + 20 }, para: { x: a.x + 160, y: 0 }, t: 0, dur: 0.7, arco: 0, dano: a.dano, raio: a.raio }); } }
+        if (a.bombas > 0 && a.x > a.alvo - 320) { a.solta -= dt; if (a.solta <= 0) { a.solta = 0.09; a.bombas--; B.voos.push({ tipo: "bomba", de: { x: a.x, y: a.y + 20 }, para: { x: a.x + 160, y: 0 }, t: 0, dur: 0.7, arco: 0, dano: a.dano, raio: a.raio, forte: a.forte }); } }
         if (a.x > MUNDO.comprimento + 1500) B.aereos.splice(i, 1);
       } else {   // helicóptero: vem, fica sobre os zumbis da frente atirando e vai embora
         a.t += dt;
@@ -743,8 +768,8 @@ const Batalha = (function() {
         a.vx = (destino - a.x) * 1.8; a.vx = Math.max(-500, Math.min(600, a.vx)); a.x += a.vx * dt;
         a.cd -= dt;
         if (z && a.t <= a.dur && a.cd <= 0 && Math.abs(z.x - a.x) < 500) {
-          a.cd = 0.12; dano(z, a.dano, false); ev({ t: "tiroHeli", x: a.x, y: a.y, x2: z.x });
-          if (a.foguetes > 0 && Math.random() < 0.06) { a.foguetes--; B.voos.push({ tipo: "foguete", de: { x: a.x, y: a.y }, para: { x: z.x, y: -10 }, t: 0, dur: 0.5, arco: 0, dano: 90, raio: 60 }); }
+          a.cd = 0.12; dano(z, a.dano, false, a.forte); ev({ t: "tiroHeli", x: a.x, y: a.y, x2: z.x });
+          if (a.foguetes > 0 && Math.random() < 0.06) { a.foguetes--; B.voos.push({ tipo: "foguete", de: { x: a.x, y: a.y }, para: { x: z.x, y: -10 }, t: 0, dur: 0.5, arco: 0, dano: 90, raio: 60, forte: a.forte }); }
         }
         if (a.t > a.dur + 4) B.aereos.splice(i, 1);
       }
@@ -788,6 +813,7 @@ const Batalha = (function() {
       const V = B.versus; V.praga += (VERSUS.renda + VERSUS.rendaCresce * B.tBatalha) * dt; V.tempo -= dt;
       B.fase.forca = VERSUS.forca + VERSUS.forcaCresce * B.tBatalha;   // os zumbis que entram ficam mais fortes com o tempo
       V.cartas.forEach(function(k) { if (k.cd > 0) k.cd -= dt; });
+      if (VERSUS.auto) { if (V.praga >= VERSUS.auto.teto) { V.autoT -= dt; if (V.autoT <= 0) { V.autoT = VERSUS.auto.cada; hordaAuto(); } } else V.autoT = Math.min(V.autoT, VERSUS.auto.cada); }
       B.onda = Math.min(3, Math.floor(B.tBatalha / 50));
     }
     const comNinho = !B.versus && !!ninhoFrente();
@@ -799,7 +825,8 @@ const Batalha = (function() {
       const C = MUNDO.campo, falta = B.fila[0].t - B.tBatalha;
       let muda = 0;
       if (vivos) { B.aperto += dt; B.limpo = false; if (B.aperto < C.aperto && falta < 1.5) muda = 1.5 - falta; }   // segura (até o limite do aperto)
-      else if (!B.limpo) { B.limpo = true; muda = C.tregua - falta; ev({ t: "campoLimpo", seg: C.tregua }); }       // limpou: trégua certa para avançar
+      else if (!B.limpo) { B.limpo = true;       // limpou: trégua certa para avançar. Só UMA por onda: a ninhada do ninho não dá trégua nova (o relógio da horda não para)
+        if (B.treguaOnda !== B.onda) { B.treguaOnda = B.onda; muda = C.tregua - falta; ev({ t: "campoLimpo", seg: C.tregua }); } }
       if (muda) B.fila.forEach(function(f) { f.t += muda; });
       B.proxima = B.limpo ? B.fila[0].t - B.tBatalha : 0;
     } else { B.limpo = false; B.proxima = 0; B.aperto = 0; }
@@ -820,7 +847,7 @@ const Batalha = (function() {
   function estrelas() { return B && B.estado === "vitoria" ? 3 - B.camada : 0; }
 
   return { iniciar: iniciar, comecar: comecar, guarnecer: guarnecer, furiaPronta: furiaPronta, usarFuria: usarFuria, coletar: coletar, coletarProntas: coletarProntas, passo: passo, jogarCarta: jogarCarta, mover: mover, usarSuporte: usarSuporte,
-    construirFabrica: construirFabrica, custoFabrica: custoFabrica, custoGuarda: custoGuarda, comprarGuarda: comprarGuarda, guardaX: guardaX, portaGaleria: portaGaleria, detonar: detonar, galeriaPronta: galeriaPronta, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
+    construirFabrica: construirFabrica, custoFabrica: custoFabrica, custoGuarda: custoGuarda, comprarGuarda: comprarGuarda, guardaX: guardaX, portaGaleria: portaGaleria, detonar: detonar, galeriaPronta: galeriaPronta, hordaAuto: hordaAuto, dano: dano, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
     vagasAtras: vagasAtras, vagasFrente: vagasFrente, ocupada: ocupada, vagaLivre: vagaLivre, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
     atirarMorteiro: atirarMorteiro, morteiroPronto: morteiroPronto, MORT_X: MORT_X, jogarHorda: jogarHorda, hordaPronta: hordaPronta, criarZumbi: criarZumbi,
     ordenar: ordenar, mudarPostura: mudarPostura, definirFormacao: definirFormacao, fileiraDe: fileiraDe, movel: movel, limiteAvanco: limiteAvanco, ninhoFrente: ninhoFrente, alcanceMorteiro: alcanceMorteiro,

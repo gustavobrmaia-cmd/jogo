@@ -23,7 +23,15 @@ const HORDA = [
 const HORDA_ID = {}; HORDA.forEach(function(c) { HORDA_ID[c.id] = c; });
 
 const VERSUS = {
-  tempo: 210,            // segundos que os humanos precisam aguentar
+  tempo: 200,            // segundos que os humanos precisam aguentar
+  tempoMuro: 0,         // + isto no relógio a cada muro derrubado: a horda que chegou ao último muro tem tempo de terminar o serviço
+  // PRAGA TRANSBORDANDO: praga parada não ganha jogo. Acima do "teto" a horda manda sozinha, a cada "cada" segundos, um grupo sorteado
+  // entre as cartas já liberadas (sem olhar a recarga), cobrando o custo x "multa" (quem escolhe na mão gasta melhor).
+  auto: { teto: 600, cada: 1.5, multa: 1.25 },
+  // forte/fraco e força dos golpes próprios do versus (a horda mistura todas as ameaças; os números da campanha deixavam os humanos sem chance)
+  contra: { forte: 1.2, fraco: 1, guarda: 0.9, exposto: 1 },   // só um bônus para a carta forte (com fraco < 1 os humanos nunca venciam)
+  morteiro: 1.45,        // x o dano do morteiro da campanha (lá ele foi enfraquecido para o deck pesar mais)
+  golpe: 0.77,
   forca: 3.5,            // vida dos zumbis no começo (como "forca" de uma fase)
   forcaCresce: 0.012,    // + isto por segundo de luta
   muro: 1,
