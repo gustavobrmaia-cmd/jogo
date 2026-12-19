@@ -179,5 +179,12 @@ TEXTOS.ro = {
   st_dano: "Daune",
   st_alcance: "Rază",
   st_recarga: "Reîncărcare",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "CUIB PROTEJAT! ELIMINĂ ZOMBII",
+  ficha_ninhada: "Cuibul eliberează",
+  forte_explica: "Provoacă cu {0}% mai multe daune acestor zombi.",
+  fraco_explica: "Cu {0}% mai puțin celorlalți.",
+  praga_transborda: "MOLIMĂ PLINĂ! HOARDA PLEACĂ SINGURĂ",
+  tempo_extra: "+{0} s"
 };

@@ -179,5 +179,12 @@ TEXTOS.fr = {
   st_dano: "Dégâts",
   st_alcance: "Portée",
   st_recarga: "Recharge",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "NID PROTÉGÉ ! ÉLIMINE LES ZOMBIES",
+  ficha_ninhada: "Le nid lâche",
+  forte_explica: "Inflige {0}% de dégâts en plus à ces zombies.",
+  fraco_explica: "{0}% en moins aux autres.",
+  praga_transborda: "PESTE PLEINE ! LA HORDE PART TOUTE SEULE",
+  tempo_extra: "+{0} s"
 };

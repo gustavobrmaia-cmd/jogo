@@ -179,5 +179,12 @@ TEXTOS.ja = {
   st_dano: "攻撃力",
   st_alcance: "射程",
   st_recarga: "クールダウン",
-  versus_curto: "対戦"
+  versus_curto: "対戦",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "巣はシールド中!ゾンビを倒せ",
+  ficha_ninhada: "巣から出る敵",
+  forte_explica: "このゾンビへのダメージ+{0}%。",
+  fraco_explica: "他の敵には-{0}%。",
+  praga_transborda: "疫病が満タン!群れが勝手に出撃",
+  tempo_extra: "+{0}秒"
 };

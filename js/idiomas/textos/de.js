@@ -179,5 +179,12 @@ TEXTOS.de = {
   st_dano: "Schaden",
   st_alcance: "Reichweite",
   st_recarga: "Abklingzeit",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "NEST GESCHÜTZT! ERST DIE ZOMBIES",
+  ficha_ninhada: "Das Nest spuckt aus",
+  forte_explica: "+{0}% Schaden gegen diese Zombies.",
+  fraco_explica: "−{0}% gegen die anderen.",
+  praga_transborda: "SEUCHE VOLL! DIE HORDE ZIEHT VON SELBST LOS",
+  tempo_extra: "+{0} s"
 };

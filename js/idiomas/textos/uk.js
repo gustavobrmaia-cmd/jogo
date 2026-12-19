@@ -179,5 +179,12 @@ TEXTOS.uk = {
   st_dano: "Шкода",
   st_alcance: "Дальність",
   st_recarga: "Перезарядка",
-  versus_curto: "Дуель"
+  versus_curto: "Дуель",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "ГНІЗДО ПІД ЗАХИСТОМ! ЗНИЩ ЗОМБІ",
+  ficha_ninhada: "Гніздо випускає",
+  forte_explica: "На {0}% більше шкоди цим зомбі.",
+  fraco_explica: "По інших на {0}% менше.",
+  praga_transborda: "ЧУМА ПОВНА! ОРДА ЙДЕ САМА",
+  tempo_extra: "+{0} с"
 };

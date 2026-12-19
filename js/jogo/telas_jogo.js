@@ -123,6 +123,9 @@ const TelasJogo = (function() {
     Object.keys(peso).sort(function(x, y) { return peso[y] - peso[x]; }).slice(0, 7).forEach(function(id) {
       const r = novo("span", "retrato" + (ZUMBI[id].comp === "chefe" ? " chefe" : "")); r.appendChild(Jogo.icone(id + "_a0", true)); r.appendChild(Pix.ameaca(ZUMBI[id].ameaca)); fz.appendChild(r);
     });
+    // a ninhada: o zumbi que o ninho desta fase solta quando apanha
+    const fn = el("fichaNinhada"), idN = typeof ninhadaDaFase === "function" ? ninhadaDaFase(f) : null; fn.textContent = ""; fn.classList.toggle("escondido", !idN || !ZUMBI[idN]);
+    if (idN && ZUMBI[idN]) { fn.appendChild(novo("span", "", t("ficha_ninhada"))); const r = novo("span", "retrato pequeno"); r.appendChild(Jogo.icone(idN + "_a0", true)); if (ZUMBI[idN].ameaca) r.appendChild(Pix.ameaca(ZUMBI[idN].ameaca)); fn.appendChild(r); }
     // seu deck: marca as cartas que respondem a alguma ameaça desta fase
     const fd = el("fichaDeck"); fd.textContent = "";
     s.deck.forEach(function(id) {
@@ -201,6 +204,8 @@ const TelasJogo = (function() {
       if (d.arma && d.arma.alcance) linha("st_alcance", d.arma.alcance);
     }
     el("cartaForteCx").classList.toggle("escondido", !(d.forte && d.forte.length)); ams(el("cartaForte"), d.forte, { nomes: true });
+    const ct = typeof MUNDO !== "undefined" && MUNDO.contra, ex = el("cartaExplica"); ex.textContent = "";   // os números saem do motor (MUNDO.contra), nunca escritos no texto
+    if (ct && ct.forte > 1) ex.textContent = t("forte_explica", Math.round((ct.forte - 1) * 100)) + (ct.fraco < 1 ? " " + t("fraco_explica", Math.round((1 - ct.fraco) * 100)) : "");
     const bu = el("cartaUsar"); bu.textContent = t(noDeck ? "tirar" : "usar"); bu.classList.toggle("escondido", !tem);
     bu.classList.toggle("perigo", noDeck);
   }

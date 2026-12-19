@@ -154,5 +154,12 @@ TEXTOS.pt = {
   st_dano: "Dano",
   st_alcance: "Alcance",
   st_recarga: "Recarga",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "NINHO PROTEGIDO! LIMPE OS ZUMBIS",
+  ficha_ninhada: "O ninho solta",
+  forte_explica: "Causa {0}% a mais de dano nesses zumbis.",
+  fraco_explica: "Nos outros, {0}% a menos.",
+  praga_transborda: "PRAGA CHEIA! A HORDA SAI SOZINHA",
+  tempo_extra: "+{0} s"
 };

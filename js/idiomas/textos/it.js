@@ -179,5 +179,12 @@ TEXTOS.it = {
   st_dano: "Danno",
   st_alcance: "Gittata",
   st_recarga: "Ricarica",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "NIDO PROTETTO! ELIMINA GLI ZOMBIE",
+  ficha_ninhada: "Il nido libera",
+  forte_explica: "Infligge il {0}% di danni in più a questi zombie.",
+  fraco_explica: "Il {0}% in meno agli altri.",
+  praga_transborda: "PESTE PIENA! L'ORDA PARTE DA SOLA",
+  tempo_extra: "+{0} s"
 };

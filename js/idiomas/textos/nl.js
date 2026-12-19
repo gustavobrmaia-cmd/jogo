@@ -179,5 +179,12 @@ TEXTOS.nl = {
   st_dano: "Schade",
   st_alcance: "Bereik",
   st_recarga: "Oplaadtijd",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "NEST BESCHERMD! RUIM DE ZOMBIES OP",
+  ficha_ninhada: "Het nest lost",
+  forte_explica: "{0}% meer schade aan deze zombies.",
+  fraco_explica: "{0}% minder aan de rest.",
+  praga_transborda: "PLAAG VOL! DE HORDE GAAT VANZELF",
+  tempo_extra: "+{0} s"
 };

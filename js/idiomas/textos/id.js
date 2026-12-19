@@ -179,5 +179,12 @@ TEXTOS.id = {
   st_dano: "Serangan",
   st_alcance: "Jangkauan",
   st_recarga: "Jeda",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "SARANG TERLINDUNG! HABISI ZOMBI",
+  ficha_ninhada: "Sarang melepas",
+  forte_explica: "Serangan {0}% lebih besar ke zombi ini.",
+  fraco_explica: "{0}% lebih kecil ke yang lain.",
+  praga_transborda: "WABAH PENUH! GEROMBOLAN KELUAR SENDIRI",
+  tempo_extra: "+{0} dtk"
 };

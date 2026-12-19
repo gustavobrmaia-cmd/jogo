@@ -36,7 +36,7 @@ const Cena = (function() {
     LUGARES_X.forEach(function(xs, t) { xs.forEach(function(x, i) { const id = lg[(i + t) % 4]; BASE.push([OBRA[id] ? id : BASE_PADRAO.lugares[i], x]); }); });
   }
   montarBase();
-  let faixaOnda = null;
+  let faixaOnda = null, cascaAviso = -99, pragaAviso = -99;
   let tela = null, g = null, telaF = null, gf = null, tempo = 0, pronto = false;
   // ---------- CLIMA: cada fase tem o seu (FASES[n].clima). O céu, a cor do ar, o escuro, a chuva, a névoa e os raios mudam. ----------
   // ceu = imagem do céu; ar = cor que as camadas de longe puxam (arL = cidade de longe, arM = do meio);
@@ -889,8 +889,18 @@ const Cena = (function() {
         if (!n.vivo) { spr("ninho_m", x, yN); return; }
         const k = n.vida / n.max, nome = "ninho_" + (k > 0.66 ? 0 : k > 0.33 ? 1 : 2), s = Math.sin(n.anima * 2.4) * 0.014, tre = n.pisca > 0 ? (Math.random() < 0.5 ? 1 : -1) : 0;
         g.save(); g.translate(R(x + tre), R(yN)); g.scale(1 + s, 1 - s); spr(nome, 0, 0); if (n.pisca > 0) clarear(nome, 0, 0, false, 0.4); g.restore();   // o ninho respira
-        barra(x, yN - 150, 70, k, k > 0.5 ? "#c77dff" : k > 0.25 ? "#ff7ad9" : "#ff4f6a");
+        barra(x, yN - 150, 70, k, n.coberto ? "#8f86b0" : k > 0.5 ? "#c77dff" : k > 0.25 ? "#ff7ad9" : "#ff4f6a");
+        if (n.coberto) {   // CASCA: enquanto houver zumbi em cima da terra o ninho quase não leva dano (arco de blocos piscando e um cadeado na barra)
+          const gira = Math.floor(tempo * 6), pul = 0.75 + Math.sin(tempo * 5) * 0.25; g.save();
+          for (let a = 0; a <= 26; a++) { if ((a + gira) % 3 === 0) continue; const an = Math.PI * a / 26, bx = R((x - 4 + Math.cos(an) * 114) / 4) * 4, by = R((yN - Math.sin(an) * 140) / 4) * 4;
+            g.globalAlpha = pul; g.fillStyle = "#150e2a"; g.fillRect(bx - 2, by - 2, 12, 12); g.fillStyle = "#d9bcff"; g.fillRect(bx, by, 8, 8); }
+          g.globalAlpha = 1; const u = 3, cx = R(x) - 18, cy = R(yN) - 96 + (Math.sin(tempo * 5) > 0 ? 0 : 3), ret = function(c, gx, gy, w, h) { g.fillStyle = c; g.fillRect(cx + gx * u, cy + gy * u, w * u, h * u); };   // cadeado grande no corpo do ninho
+          ret("#150e2a", -1, 3, 14, 12); ret("#150e2a", 1, -1, 10, 5); ret("#d9bcff", 0, 4, 12, 10); ret("#d9bcff", 2, 0, 2, 4); ret("#d9bcff", 8, 0, 2, 4); ret("#d9bcff", 2, 0, 8, 2); ret("#8a5fd0", 0, 12, 12, 2); ret("#150e2a", 5, 7, 2, 4);
+          g.restore();
+        }
       } });
+      if (n.vivo && n.coberto && B.estado === "batalha" && tempo - cascaAviso > 40 && B.esquadroes.some(function(e) { return e.x > n.x - 520; })) {   // a tropa chegou e o ninho está fechado: avisa (de vez em quando)
+        cascaAviso = tempo; faixaOnda = { txt: t("ninho_protegido"), cor: "#c9a2ff", dur: 2.6, t: 0 }; }
       if (n.vivo) {
         const pr = B.proxima > 0 && B.proxima < 4 ? (4 - B.proxima) / 4 : 0, kv = n.vida / n.max;   // vai soltar a onda: a boca pulsa mais forte
         luz(x - 48, yN - 20, 44 + pr * 22, "120,255,130", 0.42 + Math.sin(n.anima * (3 + pr * 6)) * 0.14 + pr * 0.3);
@@ -995,6 +1005,8 @@ const Cena = (function() {
           texto(e.x, C.topo - 70, "+" + fmt(e.premio), "#ffe066", 44, 1.8); soltaPepitas(e.x, C.topo + 20, 8);
           faixaOnda = { txt: t(e.restam ? "ninho_caiu" : "ninhos_fim"), cor: "#5dffb0", grande: true, dur: 2.2, t: 0 };
           C.tremor = 0.9; clarao = Math.max(clarao, 0.8); Som.tocar("explosaoGrande"); Som.tocar("muroCaiu"); vibrar(90); break;
+        case "horda": if (e.auto && tempo - pragaAviso > 20) { pragaAviso = tempo; faixaOnda = { txt: t("praga_transborda"), cor: "#b8f28a", dur: 2.2, t: 0 }; } break;   // versus: a praga encheu e a horda saiu sozinha
+        case "tempoExtra": faixaOnda = { txt: t("tempo_extra", e.seg), cor: "#ff7ad9", dur: 1.5, t: 0 }; Som.tocar("apito"); break;   // versus: muro derrubado deu mais tempo à horda
         case "enxame": texto(e.x - 60, C.topo - 40, t("enxame"), "#ff7ad9", 34, 1.4); gosma(e.x - 50, yRua - 24, 14); C.tremor = Math.max(C.tremor, 0.35); Som.tocar("rugido"); break;
         case "postoTomado": texto(e.x, C.topo - 30, t("posto_tomado"), "#5dffb0", 32, 1.6); faiscas(e.x + 23, faixaY(-14) - 72, 8, true); Som.tocar("combo"); break;
         case "postoPerdido": texto(e.x, C.topo - 30, t("posto_perdido"), "#ff4f6a", 32, 1.6); Som.tocar("erro"); break;
@@ -1325,7 +1337,7 @@ const Cena = (function() {
     mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, ordemEm: null, mira: null, campoDeTiro: campoDeTiro, galeriaEm: galeriaEm, mapaEm: mapaEm, verMapa: verMapa,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,
-    limparEfeitos: function() { faixaOnda = null; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
+    limparEfeitos: function() { faixaOnda = null; cascaAviso = -99; pragaAviso = -99; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
     CLIMAS: CLIMAS,
     cenario: cenarioInfo, prepararCenario: pedirCenario };   // cenário por fase: o que está na tela / baixar um antes da hora (ex.: quando o jogador escolhe a fase no mapa)
 })();

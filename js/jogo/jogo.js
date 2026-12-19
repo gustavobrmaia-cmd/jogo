@@ -68,7 +68,7 @@ const Jogo = (function() {
     Poki.medir("versus", cfg.lado, "start");
   }
   function preparar() {
-    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false, noMapa: false, tMapa: 0 });
+    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, tExtra: 0, extraVisto: undefined, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false, noMapa: false, tMapa: 0 });
     Cena.limparEfeitos(); Cena.marcarVagas = null; Cena.cam.auto = true; Cena.olhar(Batalha.muroFrente().x, true);
     Cena.cam.foco = null;
     montarHud();
@@ -136,6 +136,10 @@ const Jogo = (function() {
       if (cache.onda !== "v" + pv) { cache.onda = "v" + pv; el("hudOnda").style.width = pv + "%"; }
       poe("hudOndaTxt", "textContent", Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0"));
       poe("hudPraga", "textContent", fmt(Math.floor(V.praga)));
+      const teto = VERSUS.auto && VERSUS.auto.teto;   // praga acima do teto sai sozinha em zumbis: a ficha mostra o quanto falta e pisca quando enche
+      if (teto) { const kp = Math.round(limitar(V.praga / teto, 0, 1) * 20) * 5; if (cache.kp !== kp) { cache.kp = kp; el("chipPraga").style.setProperty("--k", kp + "%"); } classe(el("chipPraga"), "cheia", V.praga >= teto * 0.97, "pc"); }
+      if (V.extra !== undefined && V.extra !== j.extraVisto) { if (j.extraVisto !== undefined && V.extra > j.extraVisto) j.tExtra = 1.5; j.extraVisto = V.extra; }
+      classe(el("hudOnda").parentNode, "mais", j.tExtra > 0, "hx");
       const hs = el("horda").children;
       for (let i = 0; i < hs.length; i++) {
         const c = HORDA[i], k = V.cartas[i], falta2 = Math.ceil((c.libera || 0) - B.tBatalha), tranc = falta2 > 0;
@@ -176,8 +180,9 @@ const Jogo = (function() {
       if (cache["sh" + i] !== h) { cache["sh" + i] = h; ss[i].querySelector(".recarga").style.height = h + "%"; }
     }
     // RESPOSTA CERTA: a carta ou o suporte forte contra o que está em campo agora ganha uma seta verde (o enxame comum não conta: todo mundo dá conta dele)
-    if (!(j.tAm-- > 0)) {
-      j.tAm = 15; const em = {};
+    const agoraAm = performance.now();   // por relógio (não por quadro): em aparelho lento a seta não pode atrasar
+    if (agoraAm - (j.tAm || 0) > 300) {
+      j.tAm = agoraAm; const em = {};
       if (B.estado === "batalha") B.zumbis.forEach(function(z) { const a = z.vivo && z.d.ameaca; if (a && a !== "enxame") em[a] = 1; });
       const boa = function(f) { return (f || []).some(function(a) { return em[a]; }); };
       for (let i = 0; i < cs.length; i++) classe(cs[i], "boa", boa(CARTA[cs[i].dataset.id].forte), "cb" + i);
@@ -332,7 +337,7 @@ const Jogo = (function() {
         const i = B.suportes.findIndex(function(s) { return Batalha.suportePronto(s); }); if (i >= 0) Batalha.usarSuporte(i); else if (j.sel) selecionar(null); }
     }
     if (!j.vivo) Cena.mira = null;
-    if (j.tAviso > 0) j.tAviso -= dt;
+    if (j.tAviso > 0) j.tAviso -= dt; if (j.tExtra > 0) j.tExtra -= dt;
     hud();
   }
 

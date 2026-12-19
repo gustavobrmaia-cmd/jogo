@@ -179,5 +179,12 @@ TEXTOS.tr = {
   st_dano: "Hasar",
   st_alcance: "Menzil",
   st_recarga: "Bekleme",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "YUVA KORUNUYOR! ZOMBİLERİ TEMİZLE",
+  ficha_ninhada: "Yuva salıyor",
+  forte_explica: "Bu zombilere %{0} daha fazla hasar.",
+  fraco_explica: "Diğerlerine %{0} daha az.",
+  praga_transborda: "VEBA DOLDU! SÜRÜ KENDİ ÇIKIYOR",
+  tempo_extra: "+{0} sn"
 };

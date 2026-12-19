@@ -179,5 +179,12 @@ TEXTOS.vi = {
   st_dano: "Sát thương",
   st_alcance: "Tầm bắn",
   st_recarga: "Hồi chiêu",
-  versus_curto: "Đối đầu"
+  versus_curto: "Đối đầu",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "TỔ ĐƯỢC BẢO VỆ! DIỆT ZOMBIE",
+  ficha_ninhada: "Tổ thả ra",
+  forte_explica: "Gây thêm {0}% sát thương lên các zombie này.",
+  fraco_explica: "Ít hơn {0}% lên số còn lại.",
+  praga_transborda: "DỊCH ĐẦY! BẦY TỰ XÔNG RA",
+  tempo_extra: "+{0} giây"
 };

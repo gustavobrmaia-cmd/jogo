@@ -154,5 +154,12 @@ TEXTOS.en = {
   st_dano: "Damage",
   st_alcance: "Range",
   st_recarga: "Cooldown",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "NEST SHIELDED! CLEAR THE ZOMBIES",
+  ficha_ninhada: "The nest spawns",
+  forte_explica: "Deals {0}% more damage to these zombies.",
+  fraco_explica: "{0}% less to the others.",
+  praga_transborda: "PLAGUE FULL! THE HORDE MOVES OUT ON ITS OWN",
+  tempo_extra: "+{0} s"
 };

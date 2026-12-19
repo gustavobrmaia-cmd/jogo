@@ -179,5 +179,12 @@ TEXTOS.ru = {
   st_dano: "Урон",
   st_alcance: "Дальность",
   st_recarga: "Перезарядка",
-  versus_curto: "Дуэль"
+  versus_curto: "Дуэль",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "ГНЕЗДО ПОД ЗАЩИТОЙ! УБЕЙ ЗОМБИ",
+  ficha_ninhada: "Гнездо выпускает",
+  forte_explica: "На {0}% больше урона по этим зомби.",
+  fraco_explica: "По остальным на {0}% меньше.",
+  praga_transborda: "ЧУМА ПОЛНА! ОРДА ИДЁТ САМА",
+  tempo_extra: "+{0} с"
 };

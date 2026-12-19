@@ -179,5 +179,12 @@ TEXTOS.pl = {
   st_dano: "Obrażenia",
   st_alcance: "Zasięg",
   st_recarga: "Odnowienie",
-  versus_curto: "Versus"
+  versus_curto: "Versus",
+  // v14: ninho protegido, ninhada, forte/fraco em números e avisos do Humanos x Zumbis
+  ninho_protegido: "GNIAZDO CHRONIONE! ZABIJ ZOMBIE",
+  ficha_ninhada: "Gniazdo wypuszcza",
+  forte_explica: "Zadaje {0}% więcej obrażeń tym zombie.",
+  fraco_explica: "{0}% mniej pozostałym.",
+  praga_transborda: "ZARAZA PEŁNA! HORDA RUSZA SAMA",
+  tempo_extra: "+{0} s"
 };
