@@ -511,4 +511,25 @@ module.exports = async function mecanicas(pg, confere) {
   });
   confere("Humanos x Zumbis: sem sentinela e sem carga do túnel (a toupeira chega na fábrica); o botão da sentinela não aparece",
     v13vs.versus && v13vs.porta === null && v13vs.custo === null && !v13vs.comprou && !v13vs.pronta && !v13vs.detonou && !v13vs.auto && v13vs.vida && v13vs.guardas === 0 && v13vs.gastou === 0 && !v13vs.toque && v13vs.bateu && v13vs.botao === "none", JSON.stringify(v13vs));
+  // ---- v14: FORTE CONTRA, ninho protegido, ninhada da fase e praga transbordando no versus ----
+  const v14 = await pg.evaluate(() => {
+    Telas.ir("menu"); Progresso.d.vitorias = Math.max(Progresso.d.vitorias, 5); Progresso.d.fase = Math.max(Progresso.d.fase, 6); Telas.ir("jogo", { fase: 6 });
+    const Bt = Batalha, B = Bt.B, o = {}; if (B.estado === "preparando") Bt.comecar();
+    B.zumbis.length = 0; B.fila.forEach((f) => { f.t += 999; });
+    const blind = ZUMBIS.filter((z) => z.ameaca === "blindado")[0].id, enx = ZUMBIS.filter((z) => z.ameaca === "enxame")[0].id, x = Bt.muroFrente().x + 400;
+    const a = Bt.criarZumbi(blind, x, 0), b = Bt.criarZumbi(enx, x, 0); a.vida = a.max = b.vida = b.max = 10000;
+    Bt.dano(a, 100, true, CARTA.bazuca.forte); Bt.dano(b, 100, true, CARTA.bazuca.forte);
+    o.forte = Math.round(10000 - a.vida); o.fraco = Math.round(10000 - b.vida); o.esperaForte = Math.round(100 * MUNDO.contra.forte); o.esperaFraco = Math.round(100 * MUNDO.contra.fraco);
+    const n = B.ninhos[0]; for (let i = 0; i < 3; i++) Bt.passo(1 / 30); o.coberto = n.coberto === true; const v0 = n.vida; Bt.dano(n, 100, true); o.casca = Math.round(v0 - n.vida);
+    B.zumbis.length = 0; Bt.passo(1 / 30); o.aberto = n.coberto === false; const v1 = n.vida; Bt.dano(n, 100, true); o.cheio = Math.round(v1 - n.vida);
+    o.ninhada = ninhadaDaFase(FASES[5]); o.ninhadaAmeaca = ZUMBI[o.ninhada].ameaca; o.am1 = FASES[5].ameacas[0];
+    Telas.ir("menu"); Telas.ir("jogo", { versus: { lado: "humanos", nivel: 1 } });
+    const V = Bt.B.versus; if (Bt.B.estado === "preparando") Bt.comecar(); V.praga = VERSUS.auto.teto + 2000; const e0 = V.enviados;
+    for (let i = 0; i < 30 * 4; i++) Bt.passo(1 / 30);
+    o.autos = V.autos; o.enviou = V.enviados > e0; o.gastou = V.praga < VERSUS.auto.teto + 2000;
+    Telas.ir("menu"); return o; });
+  confere("forte contra: carta forte causa " + v14.esperaForte + "% no zumbi da ameaça dela e " + v14.esperaFraco + "% nos outros", v14.forte === v14.esperaForte && v14.fraco === v14.esperaFraco, JSON.stringify(v14));
+  confere("ninho protegido: com zumbi em campo leva só a casca do dano; com o campo limpo abre e leva tudo; a ninhada é da 1ª ameaça da fase",
+    v14.coberto && v14.casca < v14.cheio && v14.aberto && v14.cheio === 100 && v14.ninhadaAmeaca === v14.am1, JSON.stringify(v14));
+  confere("Humanos x Zumbis: praga acima do teto sai sozinha em zumbis", v14.autos >= 1 && v14.enviou && v14.gastou, JSON.stringify([v14.autos, v14.enviou, v14.gastou]));
 };
