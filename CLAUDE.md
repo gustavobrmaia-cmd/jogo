@@ -108,6 +108,24 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   janelas e neons (`*_e.png` = só o que brilha, somado por cima) e escurece a rua com um **véu que as luzes furam** (`escurecer`): postes, holofotes
   do muro, tiros e explosões clareiam de verdade. São DUAS telas: `telaF` (céu e cidade) e `tela` (rua, tropa, zumbis: só esta leva o véu).
   Efeito que brilha é desenhado depois do véu (`efeitos(dt, true)`); o resto, antes. Clima novo = uma linha em `CLIMAS`.
+- **CENÁRIOS POR FASE** (v13; `CENARIO_FASE` em `fases.js` -> `FASES[n].cenario`; código na seção "CENÁRIO DA FASE" de `cena.js`): cada fase
+  tem o seu fundo, numa pasta `img/cena/<id>/` com 11 PNG de paleta: `longe`, `meio`, `perto0..2` (cada um com a versão acesa `_e`) e `rua`
+  (640x84, colada por cima do chão padrão: a mina e o bunker não mudam). Fases 1 a 10: suburbio, centro, industria, porto, parque, viaduto,
+  estacao, usina, hospital, colmeia. O céu e o clima continuam sendo os da fase; o custo por quadro é o mesmo (mesmas camadas).
+  - **Carregamento**: SÓ o cenário da fase da vez é baixado (o da fase do menu vem junto com o carregamento inicial, sem segurar o jogo mais
+    que 5 s). Enquanto não chega, ou se UM arquivo falhar, vale a **cidade padrão** (`img/cena/longe|meio|perto*|chao.png`) — nunca fundo
+    preto; quando chega com a fase já na tela, entra em meio segundo. Na vitória o da próxima fase já começa a baixar. Na memória ficam no
+    máximo dois (o da tela e um de reserva: o anterior ou o próximo). Humanos x Zumbis usa a
+    cidade padrão. `Cena.cenario()` diz o que está na tela; `Cena.prepararCenario(id)` baixa um antes da hora (ex.: ao escolher a fase no mapa).
+  - **Desenho**: `python3 ferramentas/arte/cenarios.py [ids] [--folha saida.png]` (uns 25 s) regrava as pastas. Cada cenário = 3 funções
+    (`longe_<id>`, `meio_<id>`, `perto_<id>`) + um trecho em `rua()`. Regras: mesmas cores de base da cidade padrão (`PL`, `PM`, `PP`: o clima
+    tinge por cima); os postes ficam nos lugares de `ATLAS.cena.postes` (`postes_da_rua`: é lá que o jogo acende a luz); só as cores de `LUZES`
+    viram luz na versão `_e` (amarelo de aviso e branco NÃO acendem); nada de verde vivo no chão da rua (confunde com o ácido dos zumbis);
+    sem sangue, ossos, bandeiras, estrelas ou insígnias; cruz de saúde só verde. Em tela deitada só aparecem os ~106 px de baixo de cada
+    camada (o que for mais alto só se vê no celular em pé). Cenário novo = as 3 funções, o id em `TEMAS` e em `CENARIO_FASE`.
+  - **Peso**: os 10 somam ~630 KB (35 a 113 KB cada); o 1º carregamento cresce só o da fase da vez. `CENARIOS[id].poste` (em `fases.js`) troca
+    a cor da luz dos postes. Fotos: `node ferramentas/gravar/cenarios.js <pc|pe> [dist]` + `python3 ferramentas/gravar/folha_cenarios.py`.
+    Testes: bloco "cenários por fase" em `ferramentas/testes/base.js` (cada fase com o seu, todos diferentes, falta de arquivo cai na padrão).
 - **Impacto**: explosão arremessa quem morreu (`lanca` no evento `morte`) e empurra quem sobrou (`MUNDO.tranco`), deixa o chão queimado; o minério
   do zumbi voa até o contador; **sequência de abates** (`B.combo`, marcos em `MUNDO.combo`) dá bônus de minério; câmera lenta (`B.lento`) quando
   cai um chefe e o último zumbi; faixa de VITÓRIA/DERROTA com confete.

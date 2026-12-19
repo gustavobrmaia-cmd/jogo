@@ -130,5 +130,11 @@ FASES.forEach(function(f) { f.ondas.forEach(function(o, k) {
 // CLIMA de cada fase (o céu, a luz e o tempo mudam: ver CLIMAS em js/jogo/arte/cena.js)
 const CLIMA_FASE = ["tarde", "ocaso", "noite", "chuva", "nevoa", "tempestade", "breu", "toxico", "garoa", "sangue"];
 FASES.forEach(function(f, i) { f.clima = CLIMA_FASE[i] || "tarde"; });
+// CENÁRIO de cada fase: o fundo (cidade de longe, do meio, de perto e a rua). Cada id é uma pasta img/cena/<id>/, desenhada por
+// ferramentas/arte/cenarios.py. Só o da fase da vez é baixado; se faltar, vale a cidade padrão (ver "CENÁRIO DA FASE" em js/jogo/arte/cena.js).
+// CENARIOS[id].poste = cor (r,g,b) da luz dos postes nesse cenário; sem ela, a luz amarela de sempre.
+const CENARIO_FASE = ["suburbio", "centro", "industria", "porto", "parque", "viaduto", "estacao", "usina", "hospital", "colmeia"];
+const CENARIOS = { colmeia: { poste: "150,255,170" } };
+FASES.forEach(function(f, i) { f.cenario = CENARIO_FASE[i] || ""; });
 FASES.forEach(function(f, i) { f.n = i + 1; f.chefe = f.ondas.some(function(o) { return o.grupos.some(function(g) { return /^b_/.test(g[0]); }); }); });
 function totalZumbis(f) { return f.ondas.reduce(function(s, o) { return s + o.grupos.reduce(function(a, g) { return a + g[1]; }, 0); }, 0); }
