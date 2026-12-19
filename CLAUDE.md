@@ -195,6 +195,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 - **MENU NO CAMINHO** (v13): a 1ª visita ainda cai direto na batalha, mas depois de cada batalha a caixa volta para o MENU (`seguir`), nunca
   direto para a fase seguinte; o Jogar de lá já mostra a próxima fase. Avisos de novidade (`.btn.aviso`, bolinha que pisca): no botão Cartas
   quando a caixa trouxe carta/cópia (`novidade.deck` no `main.js`) e no botão Base quando as moedas dão para comprar algo.
+- **PAINEL EM PÉ** (v13): em pé os botões de comando (formação, Atacar/Recuar, Fogo total) ficam numa fileira DENTRO do painel (nada por cima do túnel) e a unidade do painel é `--u: min(1vmin, .55vh)`: no tablet em pé (820x1180) o painel passava da metade da tela e escondia o túnel; o teste exige campo >= 55% da tela e o cavador sem nada por cima em todos os aparelhos.
 - **Fotos e GIFs** (`ferramentas/gravar/`, saída em `ferramentas/gravar/saida/`, fora do git): `node ferramentas/gravar/fotos.js <pc|pe> [dist]`
   tira foto de todas as telas; `node ferramentas/gravar/gif.js <defesa|ataque|fogo|ninho> <pc|pe> <seg> <fps> [dist]` (variável `FASE`)
   grava quadros com o relógio da página na mão (`page.clock`, instalado ANTES de abrir a página: cada quadro vale 1/fps de jogo, então o

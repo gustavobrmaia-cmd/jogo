@@ -294,6 +294,8 @@ h2 small { font-size: .6em; color: var(--fraco); }
   #cartas { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(1.4 * var(--u)); width: 100%; }
   /* em pé os três botões de comando (formação, atacar, fogo total) moram numa fileira DENTRO do painel: nada fica por cima do túnel dos cavadores */
   #t-jogo:not(.vs) #painel { padding-top: calc(16.6 * var(--u)); }
+  /* tela em pé larga (tablet): a unidade do painel segue a ALTURA, senão ele passa da metade da tela e esconde o túnel (no celular nada muda: lá 1vmin é menor) */
+  #t-jogo:not(.vs) #painel { --u: min(1vmin, .55vh); --px: calc(.7 * var(--u)); }
   #t-jogo:not(.vs) #btnFuria, #t-jogo:not(.vs) #btnPostura, #t-jogo:not(.vs) #btnForma { bottom: auto; top: calc(1.8 * var(--u)); height: calc(13 * var(--u)); }
   #t-jogo:not(.vs) #btnFuria { right: calc(18 * var(--u)); width: calc(15 * var(--u)); }
   #t-jogo:not(.vs) #btnPostura { right: calc(35 * var(--u)); width: calc(32 * var(--u)); flex-direction: row; gap: calc(2 * var(--u)); }
