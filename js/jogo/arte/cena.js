@@ -61,7 +61,7 @@ const Cena = (function() {
 
   // ---------- imagens ----------
   function carregar(progresso, raiz) {
-    raiz = raiz || "";
+    raiz = raiz || ""; CEN.raiz = raiz;
     const lista = ATLAS.folhas.map(function(u, i) { return [u, function(im) { IMG.folhas[i] = im; }]; });
     ["ceu", "ceu_o", "ceu_n", "ceu_t", "ceu_v", "ceu_x", "ceu_s", "longe", "meio", "chao", "bunker", "longe_e", "meio_e"].forEach(function(n) { lista.push(["img/cena/" + n + ".png", function(im) { IMG[n] = im; }]); });
     for (let i = 0; i < 3; i++) {
@@ -69,6 +69,10 @@ const Cena = (function() {
       lista.push(["img/cena/perto" + i + "_e.png", (function(k) { return function(im) { IMG.pertoE[k] = im; }; })(i)]);
     }
     let feitos = 0;
+    // o cenário da fase que aparece primeiro (a do menu, ou a 1ª batalha de quem nunca jogou) vem junto; se demorar, o jogo abre com a cidade padrão
+    const f0 = typeof Progresso !== "undefined" && Progresso.d ? FASES[Math.min(Progresso.d.fase || 1, FASES.length) - 1] : FASES[0];
+    CEN.quero = (f0 && f0.cenario) || "";
+    const primeiro = Promise.race([pedirCenario(CEN.quero), new Promise(function(ok) { setTimeout(ok, 5000); })]);
     return Promise.all(lista.map(function(it) {
       return new Promise(function(ok) {
         const im = new Image();
@@ -76,7 +80,82 @@ const Cena = (function() {
         im.onerror = function() { feitos++; ok(); };
         im.src = raiz + it[0];
       });
-    })).then(function() { pronto = !!(IMG.folhas[0] && IMG.chao); });
+    }).concat([primeiro])).then(function() { pronto = !!(IMG.folhas[0] && IMG.chao); if (CEN.pronto && !CEN.pronto.chao) CEN.pronto.chao = chaoCom(CEN.pronto.rua); });
+  }
+
+  // ---------- CENÁRIO DA FASE ----------
+  // Cada fase tem o seu fundo (FASES[n].cenario = pasta img/cena/<id>/, desenhada por ferramentas/arte/cenarios.py): a cidade de longe, a do
+  // meio e a de perto (com as versões acesas "_e") e a faixa da rua (rua.png, colada por cima do chão padrão; a mina e o bunker não mudam).
+  // SÓ o cenário da fase da vez é baixado. Enquanto ele não chega, ou se um arquivo falhar, o jogo desenha a CIDADE PADRÃO (IMG.longe,
+  // IMG.meio, IMG.perto, IMG.chao) — nunca fundo preto, nunca erro. Quando chega com a fase já na tela, entra aos poucos (meio segundo).
+  // Na memória ficam no máximo dois conjuntos: o da tela e um de reserva (o anterior, ou o da PRÓXIMA fase, que começa a baixar na hora da
+  // vitória para a fase seguinte já abrir com o fundo dela). Humanos x Zumbis usa a cidade padrão.
+  const CEN = { raiz: "", quero: "", pronto: null, reserva: null, pedidos: {}, falhou: {}, usado: null, velho: null, troca: 0, faseNova: false, adiantado: "" };
+  const PADRAO = { id: "", get longe() { return IMG.longe; }, get longe_e() { return IMG.longe_e; }, get meio() { return IMG.meio; }, get meio_e() { return IMG.meio_e; },
+    perto: IMG.perto, pertoE: IMG.pertoE, get chao() { return IMG.chao; } };
+  const ARQ_CENARIO = ["longe", "longe_e", "meio", "meio_e", "rua", "perto0", "perto0_e", "perto1", "perto1_e", "perto2", "perto2_e"];
+  function chaoCom(rua) {   // o chão padrão (rua + subsolo) com a rua do cenário por cima
+    if (!rua || !IMG.chao) return null;
+    const c = document.createElement("canvas"); c.width = IMG.chao.width; c.height = IMG.chao.height; const x = c.getContext("2d");
+    x.drawImage(IMG.chao, 0, 0); x.drawImage(rua, 0, 0); return c;
+  }
+  function pedirCenario(id) {   // baixa o conjunto inteiro; a promessa devolve o conjunto pronto ou null (faltou arquivo: fica a cidade padrão)
+    if (!id) return Promise.resolve(null);
+    if (CEN.pronto && CEN.pronto.id === id) return Promise.resolve(CEN.pronto);
+    if (CEN.reserva && CEN.reserva.id === id) return Promise.resolve(CEN.reserva);
+    if (CEN.pedidos[id]) return CEN.pedidos[id];
+    const f = CEN.falhou[id]; if (f && (f.n >= 3 || Date.now() - f.t < 10000 * f.n * f.n)) return Promise.resolve(null);   // tenta de novo depois de 10 s e de 40 s; depois desiste
+    const S = { id: id, perto: [], pertoE: [] }; let inteiro = true;
+    return CEN.pedidos[id] = Promise.all(ARQ_CENARIO.map(function(n) {
+      return new Promise(function(ok) {
+        const im = new Image(), m = /^perto(\d)(_e)?$/.exec(n);
+        im.onload = function() { if (m) S[m[2] ? "pertoE" : "perto"][+m[1]] = im; else S[n] = im; ok(); };
+        im.onerror = function() { inteiro = false; ok(); };
+        im.src = CEN.raiz + "img/cena/" + id + "/" + n + ".png";
+      });
+    })).then(function() {
+      delete CEN.pedidos[id];
+      if (!inteiro) { CEN.falhou[id] = { n: (f ? f.n : 0) + 1, t: Date.now() }; return null; }
+      delete CEN.falhou[id]; S.chao = chaoCom(S.rua);
+      if (CEN.quero === id) CEN.pronto = S; else CEN.reserva = S;
+      return S;
+    });
+  }
+  function cenarioDaVez() {   // o conjunto a desenhar agora: o da fase que está na tela, se já chegou; senão a cidade padrão
+    const B = Batalha.B, id = B ? (B.fase && B.fase.cenario) || "" : CEN.quero;
+    if (id !== CEN.quero) {   // mudou a fase: o cenário que estava na tela vai para a reserva (voltar ao menu ou repetir a fase não baixa de novo)
+      CEN.quero = id; CEN.faseNova = true; CEN.velho = null; CEN.troca = 0;
+      if (!CEN.pronto || CEN.pronto.id !== id) {
+        const antes = CEN.pronto, guardado = CEN.reserva && CEN.reserva.id === id ? CEN.reserva : null;
+        CEN.pronto = guardado; if (antes) CEN.reserva = antes; else if (guardado) CEN.reserva = null;
+      }
+    }
+    if (id && !CEN.pronto) {
+      if (CEN.reserva && CEN.reserva.id === id) { CEN.pronto = CEN.reserva; CEN.reserva = null; }
+      else pedirCenario(id);
+    }
+    if (B && B.estado === "vitoria" && B.fase.n && FASES[B.fase.n]) {   // venceu: a próxima fase é a da vez daqui a pouco (menu e próxima batalha); já vai buscando o cenário dela
+      const px = FASES[B.fase.n].cenario; if (px && CEN.adiantado !== px) { CEN.adiantado = px; pedirCenario(px); }
+    }
+    const S = CEN.pronto && CEN.pronto.id === id ? CEN.pronto : PADRAO;
+    if (S !== PADRAO && !S.chao) S.chao = chaoCom(S.rua);
+    return S;
+  }
+  function cidadeLonge(S, K, T, e, af) {   // as duas camadas do fundo (com as luzes acesas por cima); af = quanto aparece (o cenário novo entra aos poucos)
+    const hl = S.longe ? S.longe.height : 0, hm = S.meio ? S.meio.height : 0;
+    gf.globalAlpha = af; ladrilha(gf, K.longe, C.x * 0.15, T - hl); aceso(gf, S.longe_e, C.x * 0.15, T - hl, e * 0.8 * af);
+    gf.globalAlpha = af; ladrilha(gf, K.meio, C.x * 0.4, T - hm); aceso(gf, S.meio_e, C.x * 0.4, T - hm, e * af);
+  }
+  function cidadePerto(S, K, T, e, pisca, af) {   // a camada de perto, em 3 pedaços de 1000 px, na medida do mundo
+    for (let k = -1; k <= 3; k++) {
+      const i = (k + 3) % 3, im = K.perto[i]; if (!im) continue; const x = k * 1000 - C.x; if (x >= C.vw || x + 1000 <= 0) continue;
+      gf.globalAlpha = af; gf.drawImage(im, R(x), T - im.height); gf.globalAlpha = 1;
+      if (e > 0 && S.pertoE[i]) { gf.globalCompositeOperation = "lighter"; gf.globalAlpha = Math.min(1, e * (i === 1 ? pisca : 1)) * af; gf.drawImage(S.pertoE[i], R(x), T - im.height); gf.globalAlpha = 1; gf.globalCompositeOperation = "source-over"; }
+    }
+  }
+  function cenarioInfo() {   // para os testes e para quem quiser saber o que está na tela
+    const S = CEN.usado || PADRAO;
+    return { quero: CEN.quero, id: S.id, pronto: !!(CEN.pronto && CEN.pronto.id === CEN.quero), trocando: CEN.troca > 0, falhou: Object.keys(CEN.falhou), arquivos: S === PADRAO ? [] : ARQ_CENARIO.map(function(n) { return "img/cena/" + S.id + "/" + n + ".png"; }) };
   }
 
   // ---------- qualidade automática ----------
@@ -153,14 +232,21 @@ const Cena = (function() {
     x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(" + cor + "," + alfa + ")"; x.fillRect(0, 0, c.width, c.height);
     return c;
   }
-  function camadas(cl) {   // as camadas da cidade tingidas para o clima da vez (refeitas só quando o clima muda)
-    if (TINTA.nome === cl.nome) return TINTA;
-    TINTA = { nome: cl.nome, longe: tingir(IMG.longe, cl.ar, cl.arL), meio: tingir(IMG.meio, cl.ar, cl.arM), perto: IMG.perto.map(function(im) { return tingir(im, cl.veu, cl.a * 0.8); }) };
+  function camadas(cl, S) {   // as camadas do cenário tingidas para o clima da vez (refeitas só quando o clima ou o cenário muda)
+    S = S || PADRAO; const chave = cl.nome + "|" + S.id;
+    if (TINTA.nome === chave) return TINTA;
+    TINTA = { nome: chave, longe: tingir(S.longe, cl.ar, cl.arL), meio: tingir(S.meio, cl.ar, cl.arM), perto: S.perto.map(function(im) { return tingir(im, cl.veu, cl.a * 0.8); }) };
     return TINTA;
   }
   function aceso(c, im, desloc, y, alfa) { if (!im || alfa <= 0) return; c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, alfa); ladrilha(c, im, desloc, y); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; }
   function fundoLonge(cl) {
-    const T = C.topo, K = camadas(cl), ceu = IMG[cl.ceu] || IMG.ceu, hc = ceu ? ceu.height : A.ceu;
+    const S = cenarioDaVez();
+    if (S !== CEN.usado) {   // mudou o que está na tela: se foi o cenário que chegou depois (mesma fase), entra aos poucos por cima do anterior
+      if (CEN.usado && !CEN.faseNova && TINTA.longe) { CEN.velho = { S: CEN.usado, K: TINTA }; CEN.troca = 1; }
+      CEN.usado = S;
+    }
+    CEN.faseNova = false;
+    const T = C.topo, K = camadas(cl, S), ceu = IMG[cl.ceu] || IMG.ceu, hc = ceu ? ceu.height : A.ceu;
     gf.fillStyle = "#0e0830"; gf.fillRect(-8, -8, C.vw + 16, C.vh + 16);
     if (ceu) { const sx = Math.max(0, Math.min(ceu.width - C.vw, (ceu.width - C.vw) / 2 + C.x * 0.02)); gf.drawImage(ceu, R(-sx), T - hc + 2); }
     if (raio.f > 0) {   // relâmpago: o céu clareia e o risco aparece
@@ -179,24 +265,23 @@ const Cena = (function() {
       gf.drawImage(manchaImg(longe.cor), longe.x * C.vw - rl, T - 40 - rl * 0.6, rl * 2, rl * 1.2); gf.globalAlpha = 1; gf.globalCompositeOperation = "source-over";
       longe.f -= DT * 3;
     }
-    const e = cl.e * (0.92 + 0.08 * Math.sin(tempo * 2.3)), hl = IMG.longe ? IMG.longe.height : 0, hm = IMG.meio ? IMG.meio.height : 0;
-    ladrilha(gf, K.longe, C.x * 0.15, T - hl); aceso(gf, IMG.longe_e, C.x * 0.15, T - hl, e * 0.8);
-    ladrilha(gf, K.meio, C.x * 0.4, T - hm); aceso(gf, IMG.meio_e, C.x * 0.4, T - hm, e);
+    const e = cl.e * (0.92 + 0.08 * Math.sin(tempo * 2.3)); let af = 1;
+    if (CEN.troca > 0) { CEN.troca -= DT / 0.5; af = 1 - Math.max(0, CEN.troca); if (CEN.troca <= 0) CEN.velho = null; }
+    if (CEN.velho) cidadeLonge(CEN.velho.S, CEN.velho.K, T, e, 1);
+    cidadeLonge(S, K, T, e, af); gf.globalAlpha = 1;
     if (cl.chuva) {   // chuva de longe: mais fina e mais lenta (dá fundo)
       const n = Math.round(26 * cl.chuva * C.vw / 640); gf.strokeStyle = "rgba(170,190,240,0.2)"; gf.lineWidth = 1; gf.beginPath();
       for (let i = 0; i < n; i++) { const L = C.vw + 40, x = ((i * 97.3 - tempo * 70) % L + L) % L - 20, y = (i * 53.7 + tempo * (300 + (i % 5) * 40)) % (T + 20) - 10; gf.moveTo(x, y); gf.lineTo(x + 1.6, y - 7); }
       gf.stroke();
     }
     const pisca = Math.sin(tempo * 31) > 0.95 || Math.sin(tempo * 7.3 + 1) > 0.985 ? 0.45 : 1;   // um neon com mau contato
-    for (let k = -1; k <= 3; k++) {
-      const i = (k + 3) % 3, im = K.perto[i]; if (!im) continue; const x = k * 1000 - C.x; if (x >= C.vw || x + 1000 <= 0) continue;
-      gf.drawImage(im, R(x), T - im.height);
-      if (e > 0 && IMG.pertoE[i]) { gf.globalCompositeOperation = "lighter"; gf.globalAlpha = Math.min(1, e * (i === 1 ? pisca : 1)); gf.drawImage(IMG.pertoE[i], R(x), T - im.height); gf.globalAlpha = 1; gf.globalCompositeOperation = "source-over"; }
-    }
+    if (CEN.velho) cidadePerto(CEN.velho.S, CEN.velho.K, T, e, pisca, 1);
+    cidadePerto(S, K, T, e, pisca, af);
   }
   function fundoPerto() {
-    const T = C.topo;
-    ladrilha(g, IMG.chao, C.x, T);
+    const T = C.topo, S = CEN.usado || PADRAO, chao = S.chao || IMG.chao;
+    if (CEN.velho && (CEN.velho.S.chao || IMG.chao) !== chao) { ladrilha(g, CEN.velho.S.chao || IMG.chao, C.x, T); g.globalAlpha = 1 - Math.max(0, CEN.troca); ladrilha(g, chao, C.x, T); g.globalAlpha = 1; }
+    else ladrilha(g, chao, C.x, T);
     if (IMG.bunker) { const bx = A.bunker - C.x; if (bx < C.vw && bx + IMG.bunker.width > 0) g.drawImage(IMG.bunker, R(bx), T + A.rua); }
   }
   // ---------- luz: manchas prontas (mais rápido que fazer um degradê por luz) ----------
@@ -216,13 +301,13 @@ const Cena = (function() {
   // postes da rua acesos (um pisca, um está queimado): clareiam a calçada e ganham cone de luz
   function postes(cl) {
     if (cl.a < 0.1) return;
-    const hp = IMG.perto[0] ? IMG.perto[0].height : 200;
+    const hp = IMG.perto[0] ? IMG.perto[0].height : 200, dc = typeof CENARIOS !== "undefined" && CEN.usado && CENARIOS[CEN.usado.id], cor = (dc && dc.poste) || "255,242,176";
     A.postes.forEach(function(p, i) {
       if (i % 5 === 3) return;
       const x = p[0] - C.x; if (x < -150 || x > C.vw + 150) return;
       const f = i % 3 === 1 && Math.sin(tempo * 17 + i * 5) > 0.82 ? 0.3 : 1, y = C.topo - hp + p[1] + 3;
       foco(x, y + 50, 78, 96, 0.7 * f); foco(x, faixaY(-5), 130, 42, 0.85 * f);
-      luz(x, y, 13, "255,242,176", f * cl.e); conesL.push(x, y, f);
+      luz(x, y, 13, cor, f * cl.e); conesL.push(x, y, f);
     });
   }
   // holofotes do muro: o campo de tiro e a base ficam claros; o resto fica no escuro (os zumbis saem de lá)
@@ -1215,5 +1300,6 @@ const Cena = (function() {
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,
     limparEfeitos: function() { faixaOnda = null; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
-    CLIMAS: CLIMAS };
+    CLIMAS: CLIMAS,
+    cenario: cenarioInfo, prepararCenario: pedirCenario };   // cenário por fase: o que está na tela / baixar um antes da hora (ex.: quando o jogador escolhe a fase no mapa)
 })();

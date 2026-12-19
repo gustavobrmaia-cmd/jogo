@@ -467,6 +467,57 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   confere("girou: volta para o jogo", await pg.ev(() => Telas.atual !== "girar"));
   trocaConfig = null; await pg.context().close();
 
+  // CENÁRIO POR FASE: cada fase tem o seu fundo (img/cena/<id>/), baixado só quando é a vez dela; se faltar arquivo, fica a cidade padrão
+  console.log("== cenários por fase");
+  pg = await abrir({ viewport: { width: 1280, height: 720 } });
+  const baixados = () => pg.ev(() => Array.from(new Set(performance.getEntriesByType("resource").map((r) => (/img\/cena\/([a-z]+)\//.exec(r.name) || [])[1]).filter(Boolean))).sort());
+  const fundoPintado = () => pg.ev(() => {   // uma linha de pontos no meio do céu/cidade: tem de ter desenho (várias cores), nunca uma cor só
+    const cv = Visor.canvas, y = Math.round(cv.height * 0.12), d = cv.getContext("2d").getImageData(0, y, cv.width, 1).data, cores = new Set();
+    for (let i = 0; i < d.length; i += 16) cores.add(d[i] + "," + d[i + 1] + "," + d[i + 2]);
+    return cores.size;
+  });
+  await pg.waitForFunction(() => Cena.cenario().pronto && Cena.cenario().id === Cena.cenario().quero, null, { timeout: 8000 }).catch(() => {});
+  const ini = await pg.ev(() => ({ c: Cena.cenario(), esperado: FASES[Math.min(Progresso.d.fase, FASES.length) - 1].cenario }));
+  confere("o menu já abre com o cenário da fase atual", ini.c.id === ini.esperado && ini.c.id !== "", JSON.stringify(ini));
+  confere("no começo só o cenário da fase da vez é baixado", JSON.stringify(await baixados()) === JSON.stringify([ini.esperado]), JSON.stringify(await baixados()));
+  await pg.ev(() => { Progresso.d.vitorias = 9; Progresso.d.fase = FASES.length; });
+  const vistos = [], nF = await pg.ev(() => FASES.length);
+  for (let f = 1; f <= nF; f++) {
+    await pg.ev((n) => { Telas.ir("menu"); Telas.ir("jogo", { fase: n }); }, f);
+    await pg.waitForFunction(() => { const c = Cena.cenario(); return c.pronto && c.id === c.quero && !c.trocando; }, null, { timeout: 8000 }).catch(() => {});
+    vistos.push(await pg.ev(async (n) => {   // o que está na tela + uma "impressão digital" dos arquivos (tamanho e soma dos bytes de cada um)
+      const c = Cena.cenario(), partes = await Promise.all(c.arquivos.map((u) => fetch(u).then((r) => r.ok ? r.arrayBuffer() : null).catch(() => null)));
+      const marca = partes.map((b) => { if (!b) return "falta"; const v = new Uint8Array(b); let s = 0; for (let i = 0; i < v.length; i++) s = (s * 31 + v[i]) >>> 0; return v.length + ":" + s; });
+      return { fase: n, id: c.id, esperado: FASES[n - 1].cenario, n: c.arquivos.length, falta: marca.filter((m) => m === "falta").length, marca: marca.join("|") };
+    }, f));
+  }
+  const errados = vistos.filter((v) => v.id !== v.esperado || !v.id || v.n !== 11 || v.falta);
+  confere("cada uma das " + nF + " fases mostra o seu cenário (11 arquivos cada)", errados.length === 0, JSON.stringify(errados.map((v) => [v.fase, v.id, v.esperado, v.n, v.falta])));
+  const ids = new Set(vistos.map((v) => v.id)), marcas = new Set(vistos.map((v) => v.marca)), pecas = new Set(); let repetidas = 0;
+  vistos.forEach((v) => v.marca.split("|").forEach((m, i) => { if ([0, 2, 4, 5, 7, 9].indexOf(i) >= 0) { if (pecas.has(m)) repetidas++; pecas.add(m); } }));   // longe, meio, rua e os 3 de perto (as versões acesas podem coincidir)
+  confere("os " + nF + " cenários são diferentes uns dos outros", ids.size === nF && marcas.size === nF && repetidas === 0, ids.size + " ids, " + marcas.size + " conjuntos, " + repetidas + " imagens repetidas");
+  confere("o fundo do cenário está pintado", (await fundoPintado()) > 3, String(await fundoPintado()));
+  confere("cenários: sem erro de JavaScript", pg.erros.length === 0, pg.erros.join(" | "));
+  await pg.context().close();
+  // faltou um arquivo do cenário (rede ruim, arquivo que não subiu): a fase roda com a cidade padrão, sem erro e sem fundo preto
+  pg = await abrir({ viewport: { width: 1280, height: 720 } });
+  await pg.route(/img\/cena\/porto\/meio\.png/, (r) => r.abort());
+  await pg.ev(() => { Progresso.d.vitorias = 9; Progresso.d.fase = FASES.length; Telas.ir("menu"); Telas.ir("jogo", { fase: 4 }); });
+  await pg.waitForFunction(() => Cena.cenario().falhou.indexOf("porto") >= 0, null, { timeout: 8000 }).catch(() => {});
+  await espera(400);
+  const semArq = await pg.ev(() => Cena.cenario());
+  confere("faltou arquivo do cenário: a fase usa a cidade padrão", semArq.quero === "porto" && semArq.id === "" && !semArq.pronto && semArq.falhou.indexOf("porto") >= 0, JSON.stringify(semArq));
+  confere("faltou arquivo do cenário: fundo pintado e sem erro", (await fundoPintado()) > 3 && pg.erros.length === 0 && (await pg.ev(() => Telas.atual)) === "jogo", (await fundoPintado()) + " " + pg.erros.join(" | "));
+  await pg.ev(() => { Telas.ir("menu"); Telas.ir("jogo", { fase: 5 }); });
+  await pg.waitForFunction(() => Cena.cenario().id === "parque", null, { timeout: 8000 }).catch(() => {});
+  confere("depois da falha, a fase seguinte carrega o cenário dela", (await pg.ev(() => Cena.cenario().id)) === "parque");
+  // Humanos x Zumbis: fica com a cidade padrão
+  await pg.ev(() => { Telas.ir("menu"); Telas.ir("versus"); }); await espera(250);
+  await pg.click('#t-versus [data-acao="vsZumbis"]').catch(() => {}); await espera(900);
+  const vsC = await pg.ev(() => ({ vs: !!(Batalha.B && Batalha.B.versus), c: Cena.cenario() }));
+  confere("Humanos x Zumbis usa a cidade padrão", vsC.vs && vsC.c.id === "" && vsC.c.quero === "" && pg.erros.length === 0, JSON.stringify(vsC));
+  await pg.context().close();
+
   await br.close(); servidor.close();
   console.log(falhas.length ? "\nFALHOU: " + falhas.length + " (" + falhas.join("; ") + ")" : "\nTUDO CERTO");
   process.exit(falhas.length ? 1 : 0);
