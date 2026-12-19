@@ -346,13 +346,40 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("base: pintura e luz se experimentam antes, compram no 2º toque e ficam salvas; os bônus saem das construções postas", bs.ver === "oliva 600" && bs.visual === "aco gelo 200" && bs.bonus === "0/0.05/0/0.16/0/0.005" && bs.salvo, JSON.stringify(bs));
     await pg.ev(() => Telas.acao("voltar")); await espera(150);
     confere("base -> voltar cai no menu", (await telaAtual(pg)) === "menu");
-    await pg.ev(() => Telas.acao("mapa")); await espera(150);
-    const mp = await pg.ev(() => ({ tela: Telas.atual, fases: el("mapaFases").children.length, abertas: el("mapaFases").querySelectorAll(".fase:not(.trancada)").length }));
-    confere("mapa: 10 fases, 2 abertas", mp.tela === "mapa" && mp.fases === 10 && mp.abertas === 2, JSON.stringify(mp));
-    await pg.ev(() => Telas.acao("deck")); await espera(150);
-    const dk = await pg.ev(() => { const antes = Save.dados.deck.length; el("deckCartas").querySelector(".carta.sel").click(); const meio = Save.dados.deck.length; el("deckCartas").querySelector(".carta:not(.sel):not(.trancada)").click();
-      return { tela: Telas.atual, cartas: el("deckCartas").children.length, sups: el("deckSups").children.length, antes: antes, meio: meio, depois: Save.dados.deck.length, cabe: el("t-deck").querySelector(".caixa").getBoundingClientRect().bottom <= innerHeight + 1 }; });
-    confere("cartas: 15 cartas e 5 suportes; tocar tira e põe no deck", dk.tela === "deck" && dk.cartas === 15 && dk.sups === 5 && dk.meio === dk.antes - 1 && dk.depois === dk.antes && dk.cabe, JSON.stringify(dk));
+    // ---- TRILHA DAS FASES: os 10 lugares em zigue-zague; tocar numa fase aberta mostra a FICHA dela (ameaças, quem vem, deck, prêmio) ----
+    await pg.ev(() => Telas.acao("mapa")); await espera(250);
+    const mp = await pg.ev(() => { const r = el("trilhaRola").getBoundingClientRect(), a = document.querySelector("#mapaFases .no.atual").getBoundingClientRect(), tr = document.querySelector("#mapaFases .no.trancada");
+      tr.click();   // fase trancada: o toque não abre nada
+      return { tela: Telas.atual, fases: el("mapaFases").children.length, abertas: el("mapaFases").querySelectorAll(".no:not(.trancada)").length, trancadasMortas: [...el("mapaFases").querySelectorAll(".no.trancada")].every((b) => b.disabled),
+        linha: !!el("trilhaLinha") && el("trilhaLinha").querySelectorAll("polyline").length === 2, aVista: a.left >= r.left - 1 && a.right <= r.right + 1 && a.top >= r.top - 1 && a.bottom <= r.bottom + 1, nomes: [...document.querySelectorAll("#mapaFases .placa")].filter((p) => p.textContent.length > 1).length }; });
+    confere("trilha: 10 fases com nome, 2 abertas, as trancadas não abrem, a linha desenhada e a fase da vez à vista", mp.tela === "mapa" && mp.fases === 10 && mp.abertas === 2 && mp.trancadasMortas && mp.linha && mp.aVista && mp.nomes === 10, JSON.stringify(mp));
+    c = await centro(pg, "#mapaFases .no.atual"); await toca(pg, tipo, c[0], c[1]); await espera(300);
+    const fi = await pg.ev(() => { const cx = el("t-ficha").querySelector(".caixa"), r = cx.getBoundingClientRect(), fora = [...el("t-ficha").querySelectorAll(".btn")].filter((b) => { const q = b.getBoundingClientRect(); return q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1; }).length;
+      return { tela: Telas.atual, titulo: el("fichaTitulo").textContent, ameacas: el("fichaAm").querySelectorAll(".am").length, esperadas: ameacasDaFase(FASES[1]).length, zumbis: el("fichaZumbis").querySelectorAll(".retrato").length, deck: el("fichaDeck").querySelectorAll(".mini").length, tem: Save.dados.deck.length + Save.dados.supDeck.length,
+        cobre: el("fichaCobre").textContent.length > 4, premio: el("fichaPremio").children.length, cabe: r.top >= -1 && r.bottom <= innerHeight + 1 && cx.scrollHeight <= cx.clientHeight + 1, fora: fora }; });
+    confere("ficha da fase: nome, ameaças, quem vem, o deck do jogador e o prêmio, tudo cabendo sem rolar", fi.tela === "ficha" && /2/.test(fi.titulo) && fi.ameacas === fi.esperadas && fi.ameacas >= 1 && fi.zumbis >= 1 && fi.deck === fi.tem && fi.cobre && fi.premio >= 1 && fi.cabe && fi.fora === 0, JSON.stringify(fi));
+    // ---- CARTAS: deck de batalha (8 + 3 suportes) em cima, coleção embaixo; tocar abre a ficha da carta (Usar / Tirar) ----
+    await pg.ev(() => Telas.acao("deck")); await espera(200);
+    const dk = await pg.ev(async () => { const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), d = Save.dados, antes = d.deck.slice(), cx = el("t-deck").querySelector(".caixa");
+      const r = { tela: Telas.atual, lugares: el("deckSlots").children.length, vagos: el("deckSlots").querySelectorAll(".vago").length, lugSup: el("deckSupSlots").children.length, colecao: el("deckCartas").children.length, colSup: el("deckSups").children.length, antes: antes.length, sups: d.supDeck.length,
+        cobre: el("deckCobre").querySelectorAll(".am").length, cabe: cx.getBoundingClientRect().bottom <= innerHeight + 1 && cx.scrollHeight <= cx.clientHeight + 1 };
+      el("deckSlots").querySelector(".carta").click(); await pausa(60);   // carta do deck: a ficha oferece Tirar
+      r.ficha = Telas.atual; r.nome = el("cartaNome").textContent.length > 1; r.stats = el("cartaStats").children.length; r.tirar = el("cartaUsar").textContent === t("tirar"); r.forte = el("cartaForte").querySelectorAll(".am").length;
+      el("cartaUsar").click(); await pausa(60); r.meio = d.deck.length; r.voltou = Telas.atual;
+      el("deckCartas").querySelector('.carta[data-id="' + antes[0] + '"]').click(); await pausa(60); r.usar = el("cartaUsar").textContent === t("usar");
+      el("cartaUsar").click(); await pausa(60); r.depois = d.deck.length; r.fim = Telas.atual;
+      el("deckCartas").querySelector(".carta.trancada").click(); await pausa(60); r.trancada = Telas.atual === "carta" && el("cartaUsar").classList.contains("escondido"); Telas.voltar(); await pausa(60);
+      return r; });
+    confere("cartas: 8 lugares (com os vagos) e 3 de suporte, o resto na coleção; a ficha da carta tira e põe no deck; carta trancada só mostra", dk.tela === "deck" && dk.lugares === 8 && dk.vagos === 8 - dk.antes && dk.lugSup === 3 && dk.colecao === 15 - dk.antes && dk.colSup === 5 - dk.sups && dk.cobre === 8 && dk.cabe
+      && dk.ficha === "carta" && dk.nome && dk.stats >= 3 && dk.tirar && dk.meio === dk.antes - 1 && dk.voltou === "deck" && dk.usar && dk.depois === dk.antes && dk.fim === "deck" && dk.trancada, JSON.stringify(dk));
+    const tk = await pg.ev(async () => { const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), d = Save.dados, guarda = JSON.stringify([d.deck, d.cartas]);
+      CARTAS.forEach((x) => { if (!d.cartas[x.id]) d.cartas[x.id] = { n: 1, c: 0 }; }); d.deck = CARTAS.slice(0, 8).map((x) => x.id); const entra = CARTAS[9].id, sai = d.deck[2]; Telas.voltar(); Telas.acao("deck"); await pausa(60);
+      el("deckCartas").querySelector('.carta[data-id="' + entra + '"]').click(); await pausa(60); el("cartaUsar").click(); await pausa(60);
+      const r = { tela: Telas.atual, pedindo: el("t-deck").classList.contains("trocando"), dica: el("deckInfo").textContent === t("trocar_dica"), cheio: d.deck.length };
+      el("deckSlots").querySelector('.carta[data-id="' + sai + '"]').click(); await pausa(60);
+      r.trocou = d.deck.length === 8 && d.deck[2] === entra && d.deck.indexOf(sai) < 0; r.acabou = !el("t-deck").classList.contains("trocando") && Telas.atual === "deck";
+      const v = JSON.parse(guarda); d.deck = v[0]; d.cartas = v[1]; TelasJogo.deck(); return r; });
+    confere("deck cheio: Usar pede a troca e tocar numa carta do deck põe a nova no lugar dela", tk.tela === "deck" && tk.pedindo && tk.dica && tk.cheio === 8 && tk.trocou && tk.acabou, JSON.stringify(tk));
     // ---- FORMAÇÕES: editor aberto pela tela de cartas (3 abas, 4 fileiras x 2 faixas; toca na peça e depois na casa) ----
     await pg.ev(() => { el("t-deck").querySelector('[data-acao="formacoes"]').click(); }); await espera(300);
     const fe = await pg.ev(() => {
@@ -373,8 +400,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("formações: editor abre pelas cartas, cabe na tela, tem 3 abas, 8 casas e as cartas do jogador; tocar na peça e na casa muda a fileira; dá para voltar ao padrão", fe.tela === "forma" && fe.abas === 3 && fe.casas === 8 && fe.pecas === fe.donas && fe.pecas >= 1 && fe.cabe && fe.menor >= 30 && fe.sel && fe.moveu && fe.padrao && fe.aba, JSON.stringify(fe));
     await pg.ev(() => Telas.acao("voltar")); await espera(150);
     confere("formações -> voltar cai nas cartas", (await telaAtual(pg)) === "deck");
-    await pg.ev(() => { Telas.acao("voltar"); }); await espera(100);
-    await pg.ev(() => { el("mapaFases").children[0].click(); }); await espera(1000);
+    await pg.ev(() => { Telas.acao("voltar"); }); await espera(100);   // cartas -> ficha da fase
+    const vf = await telaAtual(pg); await pg.ev(() => { Telas.acao("voltar"); }); await espera(100);   // ficha -> trilha
+    confere("cartas -> voltar cai na ficha da fase, e dela na trilha", vf === "ficha" && (await telaAtual(pg)) === "mapa", vf + " -> " + await telaAtual(pg));
+    await pg.ev(() => { el("mapaFases").querySelector('.no[data-n="1"]').click(); }); await espera(200);
+    c = await centro(pg, '#t-ficha [data-acao="jogar"]'); await toca(pg, tipo, c[0], c[1]); await espera(1000);
     log = await pg.log();
     confere("mapa -> fase 1: commercialBreak -> gameplayStart (o mapa não mostra anúncio sozinho)", log.slice(-5).join(",") === "gameplayStop,commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 1, log.slice(-5).join(","));
     // ---- Humanos x Zumbis ----
@@ -441,11 +471,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       const ruins = [];
       for (const id of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) {
         await pg.ev((i) => trocarIdioma(i), id); await espera(60);
-        await pg.ev(() => { TelasJogo.mapa(); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); TelasJogo.base(0); TelasJogo.infoBase(TelasJogo.textoObra("antena") + " · " + t("base_compra", 400)); });
-        for (const tt of ["menu", "versus", "config", "pausa", "resultado", "caixa", "mapa", "deck", "base", "jogo"]) {
+        await pg.ev(() => { TelasJogo.mapa(); TelasJogo.menu(); TelasJogo.ficha(6); TelasJogo.deck(); TelasJogo.carta("lancachamas", "carta"); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); TelasJogo.base(0); TelasJogo.infoBase(TelasJogo.textoObra("antena") + " · " + t("base_compra", 400)); });
+        for (const tt of ["menu", "versus", "config", "pausa", "resultado", "caixa", "mapa", "ficha", "deck", "carta", "base", "jogo"]) {
           const r = await pg.ev((tt) => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + tt));
             const faltando = [...document.querySelectorAll("#t-" + tt + " [data-t]")].filter((e) => e.textContent === e.dataset.t || !e.textContent).map((e) => e.dataset.t);
-            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip, #t-" + tt + " .rotulo")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
+            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip, #t-" + tt + " .rotulo, #t-" + tt + " .stat span, #t-" + tt + " .amNome, #t-" + tt + " .placa, #t-" + tt + " h2, #t-" + tt + " h3")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
             const fora = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .dica")].filter((e) => { if (!e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => "fora:" + e.textContent.trim().slice(0, 20));
             return faltando.concat(estoura, fora); }, tt);
           if (r.length) ruins.push(id + "/" + tt + ": " + r.join("|"));

@@ -22,21 +22,23 @@
     </section>
 
     <section class="tela vazada" id="t-menu">
-      <div class="menuCx">
-        <h1 class="logo" data-t="titulo"></h1>
-        <button class="btn grande jogar" data-acao="jogar"><span data-t="jogar"></span><small id="menuFase"></small></button>
-        <div class="linha">
-          <button class="btn" data-acao="mapa" data-t="mapa"></button>
-          <button class="btn" id="menuDeck" data-acao="deck" data-t="deck"></button>
-          <button class="btn" id="menuBase" data-acao="base" data-t="base"></button>
-          <button class="btn icone" data-acao="config" aria-label="settings"><i class="ico-config"></i></button>
-        </div>
-        <button class="btn versus" data-acao="versus"><i class="ico-zumbi"></i><span data-t="versus"></span></button>
-        <div class="linha">
-          <div class="chip"><i class="ico-moeda"></i><b id="menuMoedas">0</b></div>
-          <div class="chip"><i class="ico-estrela"></i><b id="menuEstrelas">0</b></div>
-        </div>
+      <div class="menuTopo">
+        <div class="chip"><i class="ico-moeda"></i><b id="menuMoedas">0</b></div>
+        <div class="chip"><i class="ico-estrela"></i><b id="menuEstrelas">0</b></div>
+        <button class="btn icone" data-acao="config" aria-label="settings"><i class="ico-config"></i></button>
       </div>
+      <div class="menuCx">
+        <h1 class="logo" id="menuLogo"></h1>
+        <button class="btn grande jogar" data-acao="jogar"><span class="jogarCena" id="menuCena"><b id="menuNum"></b></span><span class="jogarTxt"><span class="jogarNome" data-t="jogar"></span><small id="menuFase"></small><span class="ams" id="menuAm"></span></span></button>
+        <div class="pips" id="menuPips"></div>
+        <div class="menuPremio escondido" id="menuPremio"><span data-t="premio"></span><span class="pIco" id="menuPremioIco"></span><b id="menuPremioNome"></b></div>
+      </div>
+      <nav class="doca" id="menuDoca">
+        <button class="btn docaBtn" id="menuMapa" data-acao="mapa"><span class="dIco" id="docaMapa"></span><span data-t="mapa"></span></button>
+        <button class="btn docaBtn" id="menuDeck" data-acao="deck"><span class="dIco" id="docaDeck"></span><span data-t="deck"></span></button>
+        <button class="btn docaBtn" id="menuBase" data-acao="base"><span class="dIco" id="docaBase"></span><span data-t="base"></span></button>
+        <button class="btn docaBtn versus" data-acao="versus"><span class="dIco" id="docaVs"></span><span data-t="versus_curto"></span></button>
+      </nav>
     </section>
 
     <section class="tela vazada" id="t-jogo">
@@ -134,31 +136,84 @@
     </section>
 
     <section class="tela" id="t-mapa">
-      <div class="caixa larga">
+      <div class="mapaCx">
         <div class="topoMapa">
+          <button class="btn" data-acao="voltar" data-t="voltar"></button>
           <h2 data-t="mapa"></h2>
           <div class="chip"><i class="ico-moeda"></i><b id="mapaMoedas">0</b></div>
           <div class="chip"><i class="ico-estrela"></i><b id="mapaEstrelas">0</b></div>
-        </div>
-        <div id="mapaFases" class="fases"></div>
-        <div class="linha">
-          <button class="btn" data-acao="deck" data-t="deck"></button>
           <button class="btn" data-acao="comprar" id="mapaComprar"></button>
-          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+        </div>
+        <div class="trilhaRola" id="trilhaRola">
+          <div class="trilha" id="mapaFases"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-ficha">
+      <div class="caixa larga fichaCx">
+        <div class="fichaFaixa" id="fichaFaixa">
+          <h2 id="fichaTitulo"></h2>
+          <span class="estrelinhas" id="fichaEstrelas"><i></i><i></i><i></i></span>
+        </div>
+        <div class="fichaCorpo">
+          <div class="fichaBloco"><h3 data-t="ameacas"></h3><div class="ams nomes" id="fichaAm"></div></div>
+          <div class="fichaBloco"><h3 data-t="quem_vem"></h3><div class="retratos" id="fichaZumbis"></div></div>
+          <div class="fichaBloco"><h3 data-t="seu_deck"></h3><div class="miniDeck" id="fichaDeck"></div><p class="fraco" id="fichaCobre"></p></div>
+          <div class="fichaBloco"><h3 data-t="premio"></h3><div class="premiosFase" id="fichaPremio"></div></div>
+        </div>
+        <div class="linha">
+          <button class="btn" data-acao="voltar" data-t="voltar"></button>
+          <button class="btn" data-acao="deck" data-t="deck"></button>
+          <button class="btn grande" data-acao="jogar" data-t="jogar"></button>
         </div>
       </div>
     </section>
 
     <section class="tela" id="t-deck">
-      <div class="caixa larga">
-        <h2><span data-t="deck"></span> <small id="deckConta"></small></h2>
-        <p class="fraco" id="deckInfo"></p>
-        <div id="deckCartas" class="grade"></div>
-        <h2><span data-t="suportes"></span> <small id="supConta"></small></h2>
-        <div id="deckSups" class="grade"></div>
+      <div class="caixa larga deckCx">
+        <div class="deckCorpo">
+          <div class="deckLado">
+            <div class="deckTopo">
+              <h2><span data-t="deck_batalha"></span> <small id="deckConta"></small></h2>
+              <div class="chip fino" id="deckMedio"></div>
+            </div>
+            <div id="deckSlots" class="slots"></div>
+            <div id="deckSupSlots" class="slots sups"></div>
+            <div class="cobre"><span class="fraco" data-t="forte_contra"></span><div class="ams" id="deckCobre"></div></div>
+          </div>
+          <div class="deckLado">
+            <h2><span data-t="colecao"></span></h2>
+            <div id="deckCartas" class="grade"></div>
+            <h2><span data-t="suportes"></span> <small id="supConta"></small></h2>
+            <div id="deckSups" class="grade"></div>
+          </div>
+        </div>
+        <div class="deckPe">
+          <p class="fraco" id="deckInfo"></p>
+          <div class="linha">
+            <button class="btn" data-acao="formacoes" data-t="formacoes"></button>
+            <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="t-carta">
+      <div class="caixa cartaCx">
+        <div class="cartaTopo">
+          <div class="cartaIco" id="cartaIco"></div>
+          <div class="cartaDados">
+            <h2 id="cartaNome"></h2>
+            <div class="chip fino" id="cartaNivel"></div>
+            <span class="copias larga" id="cartaBarra"><i id="cartaCopias"></i></span>
+          </div>
+        </div>
+        <div class="stats" id="cartaStats"></div>
+        <div class="fichaBloco" id="cartaForteCx"><h3 data-t="forte_contra"></h3><div class="ams nomes" id="cartaForte"></div></div>
         <div class="linha">
-          <button class="btn" data-acao="formacoes" data-t="formacoes"></button>
-          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+          <button class="btn" data-acao="voltar" data-t="voltar"></button>
+          <button class="btn grande" id="cartaUsar" data-acao="usar"></button>
         </div>
       </div>
     </section>
@@ -243,6 +298,7 @@
   <script src="js/sistemas/entrada.js"></script>
   <script src="js/interface/telas.js"></script>
   <script src="js/interface/config_tela.js"></script>
+  <script src="js/interface/pix.js"></script>
   <script src="js/jogo/dados/cartas.js"></script>
   <script src="js/jogo/dados/zumbis.js"></script>
   <script src="js/jogo/dados/fases.js"></script>

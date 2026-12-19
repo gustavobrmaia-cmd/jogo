@@ -97,6 +97,17 @@ const Progresso = (function() {
     else { if (!s.cartas[id] || s.deck.length >= DECK_MAX) return false; s.deck.push(id); }
     Save.salvarLogo(); return true;
   }
+  // deck cheio: a carta "entra" toma o lugar da "sai" (mesma posição na fileira de cartas)
+  function trocarDeck(sai, entra) {
+    const s = d(), i = s.deck.indexOf(sai);
+    if (i < 0 || !s.cartas[entra] || s.deck.indexOf(entra) >= 0) return false;
+    s.deck[i] = entra; Save.salvarLogo(); return true;
+  }
+  function trocarSuporte(sai, entra) {
+    const s = d(), i = s.supDeck.indexOf(sai);
+    if (i < 0 || s.sups.indexOf(entra) < 0 || s.supDeck.indexOf(entra) >= 0) return false;
+    s.supDeck[i] = entra; Save.salvarLogo(); return true;
+  }
   function alternarSuporte(id) {
     const s = d(), i = s.supDeck.indexOf(id);
     if (i >= 0) s.supDeck.splice(i, 1);
@@ -124,5 +135,5 @@ const Progresso = (function() {
   return { garantir: garantir, tem: tem, nivel: nivel, niveis: niveis, faltam: faltam, venceu: venceu, pegarCaixa: pegarCaixa, comprarCaixa: comprarCaixa,
     abrirCaixa: abrirCaixa, porObra: porObra, escolherVisual: escolherVisual, bonusBase: bonusBase, alternarDeck: alternarDeck, alternarSuporte: alternarSuporte, totalEstrelas: totalEstrelas,
     formaAtiva: formaAtiva, escolherForma: escolherForma, moverNaForma: moverNaForma, restaurarForma: restaurarForma,
-    DECK_MAX: DECK_MAX, SUP_MAX: SUP_MAX, NIVEL_MAX: NIVEL_MAX, PRECO_CAIXA: PRECO_CAIXA, get d() { return d(); } };
+    trocarDeck: trocarDeck, trocarSuporte: trocarSuporte, DECK_MAX: DECK_MAX, SUP_MAX: SUP_MAX, NIVEL_MAX: NIVEL_MAX, PRECO_CAIXA: PRECO_CAIXA, get d() { return d(); } };
 })();

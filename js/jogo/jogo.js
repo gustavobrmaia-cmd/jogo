@@ -100,7 +100,7 @@ const Jogo = (function() {
       ss.appendChild(b);
     });
     // a largura das cartas depende de quantas cartas e quantos botões de apoio dividem a faixa de baixo
-    const pn = el("painel"); pn.style.setProperty("--nc", Math.max(1, B.deck.length)); pn.style.setProperty("--ns", B.suportes.length + 2);   // suportes + fábrica + sentinela: a largura das cartas desconta todos
+    const pn = el("painel"); pn.style.setProperty("--nc", Math.max(1, B.deck.length)); pn.style.setProperty("--ns", B.suportes.length + 2); pn.style.setProperty("--col", B.deck.length <= 8 ? 4 : 5);   // suportes + fábrica + sentinela: a largura das cartas desconta todos
     el("hudFase").textContent = j.vs ? t("versus") : t("fase_n", j.fase);
     // modo versus: quem comanda a horda ganha a barra de cartas de zumbi; quem não defende perde as cartas de soldado
     const tela = el("t-jogo"), hz = el("horda"); hz.textContent = "";
@@ -363,7 +363,8 @@ const Jogo = (function() {
 
   function desenhar(g) {
     const L = Visor.largura, A = Visor.altura, painel = el("painel");
-    const hp = Telas.atual === "jogo" && painel ? painel.offsetHeight / Visor.escala : 0;
+    const doca = Telas.atual === "menu" ? el("menuDoca") : null;   // no menu a cena fica acima da barra de baixo
+    const hp = Telas.atual === "jogo" && painel ? painel.offsetHeight / Visor.escala : doca && doca.offsetParent ? (Visor.canvas.getBoundingClientRect().bottom - doca.getBoundingClientRect().top) / Visor.escala : 0;
     Cena.cam.area = { x: 0, y: 0, w: L, h: Math.max(200, A - hp) };
     if (!(j.tMapa-- > 0)) { j.tMapa = 30; const o = el("hudOnda").parentNode; Cena.cam.mapaY = o.offsetParent ? (o.getBoundingClientRect().bottom - Visor.canvas.getBoundingClientRect().top) / Visor.escala + CONFIG.ladoMenor * (Visor.empe ? 0.054 : 0.011) : 0; }   // minimapa logo abaixo da barra das ondas
     g.fillStyle = "#150e2a"; g.fillRect(0, 0, L, A);

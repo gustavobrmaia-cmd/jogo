@@ -112,29 +112,56 @@
   Telas.registrar("mapa", {
     entrar: function() { TelasJogo.mapa(); },
     acoes: {
-      fase: function(b) { const n = +b.dataset.n; if (n <= Progresso.d.fase) Telas.ir("jogo", { fase: n }); },
-      deck: function() { Telas.abrir("deck"); },
+      fase: function(b) { const n = +b.dataset.n; if (n <= Progresso.d.fase) Telas.abrir("ficha", { fase: n }); },   // a trilha abre a ficha da fase (o que vem, o deck, o prêmio)
       voltar: function() { Telas.ir("menu"); },
       comprar: function() { const p = Progresso.comprarCaixa(); if (!p) { Som.tocar("erro"); return; } ultimo = null; Telas.ir("caixa", { premios: p, comprada: true }); }
     },
     voltar: function() { Telas.ir("menu"); }
   });
-  Telas.registrar("deck", {
-    entrar: function() { TelasJogo.deck(); TelasJogo.infoDeck(); },
+  // FICHA DA FASE: aberta da trilha. Jogar começa a fase (o anúncio entre fases é o de sempre, na entrada da batalha).
+  let fichaFase = 1;
+  Telas.registrar("ficha", {
+    entrar: function(d) { if (d.fase) fichaFase = d.fase; TelasJogo.ficha(fichaFase); },   // voltando das Cartas: refaz (o deck pode ter mudado)
     acoes: {
-      carta: function(b) {
-        const id = b.dataset.id;
-        if (!Progresso.tem(id)) { TelasJogo.infoDeck(t("c_" + id) + " · " + t("carta_trancada")); Som.tocar("erro"); return; }
-        if (!Progresso.alternarDeck(id)) Som.tocar("erro");
-        TelasJogo.deck(); TelasJogo.infoDeck(t("c_" + id) + " · " + t("nivel_n", Progresso.nivel(id)));
+      jogar: function() { Telas.ir("jogo", { fase: fichaFase }); },
+      deck: function() { Telas.abrir("deck"); },
+      voltar: function() { Telas.voltar(); }
+    },
+    voltar: null
+  });
+  // CARTAS: deck de batalha em cima, coleção embaixo. Tocar abre a ficha da carta; com o deck cheio, "Usar" volta para cá esperando
+  // o jogador tocar na carta do deck que vai sair (trocaDeck = { id, tipo }).
+  let trocaDeck = null, cartaAberta = null;
+  function tocouNoDeck(tipo) {
+    return function(b) {
+      const id = b.dataset.id, sup = tipo === "suporte";
+      if (trocaDeck && trocaDeck.tipo === tipo && b.classList.contains("troca")) {   // escolheu quem sai
+        const ok = sup ? Progresso.trocarSuporte(id, trocaDeck.id) : Progresso.trocarDeck(id, trocaDeck.id);
+        Som.tocar(ok ? "carta" : "erro"); trocaDeck = null; TelasJogo.deck(); TelasJogo.infoDeck(); return;
+      }
+      trocaDeck = null; Telas.abrir("carta", { id: id, tipo: tipo });
+    };
+  }
+  Telas.registrar("deck", {
+    entrar: function() { TelasJogo.deck(trocaDeck); TelasJogo.infoDeck(trocaDeck ? t("trocar_dica") : ""); },
+    sair: function(para) { if (para !== "carta") trocaDeck = null; },
+    acoes: {
+      carta: tocouNoDeck("carta"),
+      suporte: tocouNoDeck("suporte"),
+      formacoes: function() { trocaDeck = null; Telas.abrir("forma"); },
+      voltar: function() { if (trocaDeck) { trocaDeck = null; TelasJogo.deck(); TelasJogo.infoDeck(); return; } Telas.voltar(); }
+    },
+    voltar: null
+  });
+  Telas.registrar("carta", {
+    entrar: function(d) { if (d.id) cartaAberta = { id: d.id, tipo: d.tipo }; TelasJogo.carta(cartaAberta.id, cartaAberta.tipo); },
+    acoes: {
+      usar: function() {
+        const c = cartaAberta, sup = c.tipo === "suporte", s = Progresso.d, lista = sup ? s.supDeck : s.deck, max = sup ? Progresso.SUP_MAX : Progresso.DECK_MAX;
+        if (lista.indexOf(c.id) < 0 && lista.length >= max) { trocaDeck = { id: c.id, tipo: c.tipo }; Som.tocar("clique"); Telas.voltar(); return; }   // deck cheio: escolher quem sai
+        if (!(sup ? Progresso.alternarSuporte(c.id) : Progresso.alternarDeck(c.id))) { Som.tocar("erro"); return; }
+        Som.tocar("carta"); Telas.voltar();
       },
-      suporte: function(b) {
-        const id = b.dataset.id;
-        if (Progresso.d.sups.indexOf(id) < 0) { TelasJogo.infoDeck(t("s_" + id) + " · " + t("carta_trancada")); Som.tocar("erro"); return; }
-        if (!Progresso.alternarSuporte(id)) Som.tocar("erro");
-        TelasJogo.deck(); TelasJogo.infoDeck(t("s_" + id));
-      },
-      formacoes: function() { Telas.abrir("forma"); },
       voltar: function() { Telas.voltar(); }
     },
     voltar: null
@@ -191,7 +218,7 @@
     },
     voltar: null
   });
-  Avisos.ao("redimensionou", function() { if (Telas.atual === "base") baseMostra(); });
+  Avisos.ao("redimensionou", function() { if (Telas.atual === "base") baseMostra(); else if (Telas.atual === "mapa") TelasJogo.linhaTrilha(true); });
   Telas.registrar("girar", {});
   Avisos.ao("fimBatalha", function(d) { rodando = false; Poki.jogando(false); Telas.ir("resultado", d); });
   Avisos.ao("progressoApagado", function() { Progresso.garantir(); Telas.ir("menu"); });

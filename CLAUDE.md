@@ -134,7 +134,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   escura). As camadas entram conforme a onda (`trilha()` no `jogo.js`). Timbres suaves e com sala (nada de onda quadrada crua nem eco); sai pelo
   canal de música do `Som`. **Ninguém aqui ouve**: `node ferramentas/som/medir.js [arquivo] [--wav pasta]` renderiza cada peça e dá pico, volume
   médio, estouros e brilho (alvo: médio entre -20 e -17 dB, pico < 0,9, zero estouros, menos da metade da energia abaixo de 200 Hz).
-- **Mapa**: cada fase é um quadrinho com o céu do clima dela (`TelasJogo.mapa`).
+- **Mapa**: virou a trilha das fases na v14 (ver "MENU, TRILHA, FICHA DA FASE..." mais abaixo).
 - **Humanos x Zumbis (versus)**: `js/jogo/dados/horda.js` (cartas da horda e números em `VERSUS`), robôs dos dois lados em `js/jogo/motor/ia.js`.
   Contra o computador ou 2 jogadores no mesmo aparelho. Falta o online (rede do Poki).
 - **Começo direto e peso do jogador** (v10): quem nunca venceu cai direto na batalha da fase 1 (`?menu` na URL abre o menu); a campanha já
@@ -196,6 +196,24 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   direto para a fase seguinte; o Jogar de lá já mostra a próxima fase. Avisos de novidade (`.btn.aviso`, bolinha que pisca): no botão Cartas
   quando a caixa trouxe carta/cópia (`novidade.deck` no `main.js`) e no botão Base quando as moedas dão para comprar algo.
 - **PAINEL EM PÉ** (v13): em pé os botões de comando (formação, Atacar/Recuar, Fogo total) ficam numa fileira DENTRO do painel (nada por cima do túnel) e a unidade do painel é `--u: min(1vmin, .55vh)`: no tablet em pé (820x1180) o painel passava da metade da tela e escondia o túnel; o teste exige campo >= 55% da tela e o cavador sem nada por cima em todos os aparelhos.
+- **MENU, TRILHA, FICHA DA FASE, CARTAS e FICHA DA CARTA** (v14, `telas_jogo.js` + `main.js` + bloco "v14" no fim do `estilo.css`):
+  - **Ícones em pixel sem arquivo**: `js/interface/pix.js` (`Pix.icone(nome)` desenha uma grade 11x11 de letras num canvas; `Pix.ameaca(id)`
+    é o selo colorido de cada tipo de ameaça). Para um ícone novo: mais uma grade em `pix.js` (as 11 linhas têm de ter 11 letras).
+  - **Menu**: barra de cima (moedas, estrelas, engrenagem), logo letra por letra (`#menuLogo`, refeito só quando o texto muda), botão Jogar
+    com o lugar da fase da vez (`#menuCena`), nome e ameaças, a trilha em miniatura (`#menuPips`), o prêmio garantido e a barra de baixo
+    (`#menuDoca`: Mapa, Cartas, Base, Versus). A cena do menu sobe para não ficar atrás da barra (`hp` no `desenhar` do `jogo.js`).
+  - **Trilha** (`#t-mapa`): 10 trechos (`.trecho`, fundo = céu do clima + cidade do cenário), cada um com o botão `.no` (feita / atual /
+    trancada; a trancada é `disabled`). A linha é um SVG (`linhaTrilha`) refeito ao redimensionar; deitado rola de lado, em pé rola de baixo
+    para cima. Tocar numa fase aberta abre a FICHA (`Telas.abrir("ficha", { fase })`), não a batalha; o Jogar do menu continua direto.
+  - **Ficha da fase** (`#t-ficha`): ameaças (`ameacasDaFase(f)`; moldura vermelha = o deck não tem resposta), quem vem (até 7 retratos),
+    o deck do jogador (tique verde na carta forte contra alguma ameaça da fase) e o prêmio. Botões: Voltar, Cartas, Jogar.
+  - **Cartas** (`#t-deck`): deck de batalha em cima (`Progresso.DECK_MAX` = 8 lugares + `SUP_MAX` = 3, vagos pontilhados), coleção embaixo
+    (o que não está no deck; trancadas por último), custo médio e a cobertura das 8 ameaças. Tocar em qualquer carta abre a FICHA DA CARTA
+    (`#t-carta`: nível, cópias, números, "forte contra", Usar / Tirar). Deck cheio + Usar = modo de troca (`trocaDeck` no `main.js`):
+    volta para as cartas e o toque numa carta do deck troca (`Progresso.trocarDeck/trocarSuporte`).
+  - As caixas são telas separadas (não janelas por cima) porque o foco de teclado/controle anda por todos os botões da tela ativa.
+  - `.caixa` tem `max-width: 90u`: caixa mais larga precisa do próprio `max-width` (a ficha e as cartas têm). No tablet em pé a tela de
+    cartas usa `--u: min(1vmin, .52vh)` para caber sem rolar. O teste exige as duas caixas sem rolagem nos 5 aparelhos.
 - **Fotos e GIFs** (`ferramentas/gravar/`, saída em `ferramentas/gravar/saida/`, fora do git): `node ferramentas/gravar/fotos.js <pc|pe> [dist]`
   tira foto de todas as telas; `node ferramentas/gravar/gif.js <defesa|ataque|fogo|ninho> <pc|pe> <seg> <fps> [dist]` (variável `FASE`)
   grava quadros com o relógio da página na mão (`page.clock`, instalado ANTES de abrir a página: cada quadro vale 1/fps de jogo, então o
