@@ -89,6 +89,7 @@ const TelasJogo = (function() {
       if (n > s.fase) b.appendChild(Pix.icone("cadeado")); else b.appendChild(novo("b", "", String(n)));
       b.appendChild(estrelinhas(s.estrelas[n] || 0));
       if (f.chefe) b.appendChild(novo("em", "ico-zumbi"));
+      if (n === Math.min(s.fase, FASES.length)) b.setAttribute("data-foco", "");   // o teclado/controle já começa na fase da vez
       if (n === s.fase) { const q = novo("span", "aqui"); q.appendChild(Jogo.icone("n_fuzileiros_m0", true)); b.appendChild(q); }
       tr.appendChild(b); tr.appendChild(novo("span", "placa", t("cen_" + f.cenario)));
       g.appendChild(tr);

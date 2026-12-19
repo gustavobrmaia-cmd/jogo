@@ -23,7 +23,7 @@ const Telas = (function() {
     elDe(id).classList.add("ativa");
     const nova = telas[id];
     if (nova && nova.entrar) nova.entrar(dados || {});
-    if (id !== "jogo" && (document.body.classList.contains("navegando") || !Visor.toque)) { const f = focaveis()[0]; if (f) f.focus({ preventScroll: true }); }
+    if (id !== "jogo" && (document.body.classList.contains("navegando") || !Visor.toque)) { const fs = focaveis(), f = fs.filter(function(e) { return e.hasAttribute("data-foco"); })[0] || fs[0]; if (f) f.focus({ preventScroll: true }); }   // data-foco = o botão principal da tela (ex.: Jogar)
     Avisos.avisar("tela", id);
   }
   function ir(id, dados) { pilha.length = 0; trocar(id, dados); }
