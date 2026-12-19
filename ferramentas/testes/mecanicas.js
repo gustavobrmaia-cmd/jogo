@@ -495,4 +495,20 @@ module.exports = async function mecanicas(pg, confere) {
   confere("carga do túnel: sem lugar vai no cavador mais perto; sem cavador não gasta; o abate enche o Fogo total", v13.auto && v13.semAlvo && v13.furia, JSON.stringify([v13.auto, v13.semAlvo, v13.furia]));
   confere("zumbi atrás da linha sem soldado por perto bate no muro pelas costas (não corre para sempre rumo à base)", v13.costas && v13.jogado, JSON.stringify([v13.costasTxt, v13.jogadoTxt]));
   confere("zumbi atrás da linha com soldado por perto vai atrás do soldado (e apanha dele)", v13.caca, v13.cacaTxt);
+  // no Humanos x Zumbis a defesa do túnel não existe: a toupeira é a arma da horda contra as fábricas
+  const v13vs = await pg.evaluate(() => {
+    Telas.ir("menu"); Telas.ir("jogo", { versus: { lado: "humanos", nivel: 1 } });
+    const Bt = Batalha, B = Bt.B, dt = 1 / 30, o = {}; if (B.estado === "preparando") Bt.comecar();
+    B.recursos = 5000; B.zumbis.length = 0;
+    const f0 = B.fabricas[0], z = Bt.criarZumbi("z_toupeira", f0.x + 110, 0), v0 = z.vida;
+    o.versus = !!B.versus; o.porta = Bt.portaGaleria(); o.custo = Bt.custoGuarda(); o.comprou = Bt.comprarGuarda(); o.pronta = Bt.galeriaPronta();
+    o.detonou = Bt.detonar(z.x); o.auto = Bt.detonar(); o.vida = z.vida === v0; o.guardas = B.guardas.length; o.gastou = 5000 - B.recursos;
+    const r = document.getElementById("cv").getBoundingClientRect(); o.toque = Cena.galeriaEm(r.left + r.width * 0.3, r.top + r.height * 0.9);
+    for (let i = 0; i < 30 * 8 && f0.vida === f0.max; i++) Bt.passo(dt);
+    o.bateu = f0.vida < f0.max; o.botao = getComputedStyle(document.getElementById("btnGuarda")).display;
+    Telas.ir("menu");
+    return o;
+  });
+  confere("Humanos x Zumbis: sem sentinela e sem carga do túnel (a toupeira chega na fábrica); o botão da sentinela não aparece",
+    v13vs.versus && v13vs.porta === null && v13vs.custo === null && !v13vs.comprou && !v13vs.pronta && !v13vs.detonou && !v13vs.auto && v13vs.vida && v13vs.guardas === 0 && v13vs.gastou === 0 && !v13vs.toque && v13vs.bateu && v13vs.botao === "none", JSON.stringify(v13vs));
 };

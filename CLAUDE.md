@@ -162,7 +162,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   De noite, zumbi e tropa abrem o véu do escuro em volta (`foco`) e o zumbi tem uma poça de luz verde. Clarões ao longe no fundo (`longe`).
   Na vitória a câmera fica onde o último ninho caiu e estouram fogos. Para gravar com o brilho ligado num navegador de teste (que é
   lento): `Cena.qualidade.fixo = true; Cena.qualidade.semBrilho = false`.
-- **DEFESA DAS FÁBRICAS** (v13; `MUNDO.guarda` e `MUNDO.galeria`): contra os cavadores há duas coisas. **Sentinela** (`Batalha.comprarGuarda()`,
+- **DEFESA DAS FÁBRICAS** (v13; `MUNDO.guarda` e `MUNDO.galeria`): contra os cavadores há duas coisas. **Sentinela** (`Batalha.comprarGuarda()`, SÓ NA CAMPANHA: no Humanos x Zumbis não há sentinela nem carga (`portaGaleria()` devolve null e some tudo: botão, luzes, toque). Motivo medido no simulador (`--versus`): com a defesa os humanos venciam 98% no difícil x difícil (antes 63%), porque a toupeira é a arma da horda contra as fábricas; sem ela voltou a 68% / 30% / 10% (nv2×nv2 / nv1×nv1 / nv1×nv2).
   botão `#btnGuarda`, tecla Z; 250/400/550, até 3): arma automática na boca do túnel, à frente da fábrica viva mais avançada
   (`portaGaleria()`; se a fábrica cai, recuam para a seguinte); atira só em quem está cavando e não pode ser destruída. **Carga do túnel**
   (`Batalha.detonar(x)`, toque no túnel = `Cena.galeriaEm`, tecla X ou botão 2 do controle sem lugar = no cavador mais perto): explosão só no

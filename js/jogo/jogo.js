@@ -180,7 +180,7 @@ const Jogo = (function() {
     if (j.espera) txt = t("toque_comecar");
     else if (j.tAviso > 0) txt = j.aviso;
     else if (j.vs && j.vivo) { if (B.estado === "preparando" || B.tBatalha < 9) txt = t(j.ctlH && j.ctlZ ? "vs_regra" : j.ctlH ? "vs_humanos_d" : "vs_zumbis_d"); }
-    else if (j.vivo && j.ctlH && B.estado === "batalha" && !j.sel && Progresso.d.vitorias < 6 && !B.guardas.length && B.zumbis.some(function(z) { return z.vivo && z.sub; }) && (B.galeria.tiros < 2 || Batalha.custoGuarda() !== null && B.recursos >= Batalha.custoGuarda()))
+    else if (j.vivo && j.ctlH && B.estado === "batalha" && !j.sel && Progresso.d.vitorias < 6 && Batalha.portaGaleria() !== null && !B.guardas.length && B.zumbis.some(function(z) { return z.vivo && z.sub; }) && (B.galeria.tiros < 2 || Batalha.custoGuarda() !== null && B.recursos >= Batalha.custoGuarda()))
       txt = t(B.galeria.tiros < 2 ? "guia_cavador" : "guia_sentinela");   // cavador no túnel: primeiro ensina o toque, depois a sentinela
     else if (Progresso.d.vitorias < 2 && j.vivo && B.estado === "batalha") {   // quem está chegando aprende jogando, uma coisa de cada vez
       if (j.sel) txt = t("guia_vaga");

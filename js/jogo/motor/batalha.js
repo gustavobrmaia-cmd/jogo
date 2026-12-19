@@ -343,9 +343,10 @@ const Batalha = (function() {
 
   // ---------- DEFESA DAS FÁBRICAS: sentinelas automáticas na boca do túnel e cargas que o jogador detona com um toque ----------
   // a boca do túnel fica logo à frente da fábrica viva mais avançada; se ela cai, as sentinelas recuam para a seguinte
-  function portaGaleria() { let x = null; B.fabricas.forEach(function(f) { if (f.viva && (x === null || f.x > x)) x = f.x; }); return x === null ? null : x + MUNDO.guarda.dx; }
+  function portaGaleria() { if (B.versus) return null;   // a defesa do túnel é só da campanha: no Humanos x Zumbis a toupeira é a arma da horda contra as fábricas (com a defesa, os humanos venciam quase sempre)
+    let x = null; B.fabricas.forEach(function(f) { if (f.viva && (x === null || f.x > x)) x = f.x; }); return x === null ? null : x + MUNDO.guarda.dx; }
   function guardaX(g) { const p = portaGaleria(); return p === null ? null : p + g.i * MUNDO.guarda.passo; }
-  function custoGuarda() { const c = MUNDO.guarda.custo; return B.guardas.length >= c.length ? null : c[B.guardas.length]; }
+  function custoGuarda() { const c = MUNDO.guarda.custo; return B.versus || B.guardas.length >= c.length ? null : c[B.guardas.length]; }
   function comprarGuarda() {
     const c = custoGuarda(); if (c === null || B.recursos < c || portaGaleria() === null || B.estado === "vitoria" || B.estado === "derrota") return false;
     const g = { i: B.guardas.length, cd: 0.4, tiro: 0, alvoX: null };
@@ -365,7 +366,7 @@ const Batalha = (function() {
       if (alvo && g.cd <= 0) { g.cd = 1 / d.cadencia; g.tiro = 0.09; ev({ t: "tiroGuarda", x: gx, x2: alvo.x, i: g.i }); dano(alvo, d.dano * k, true); }
     });
   }
-  function galeriaPronta() { return !!B && B.estado === "batalha" && B.galeria.cd <= 0; }
+  function galeriaPronta() { return !!B && !B.versus && B.estado === "batalha" && B.galeria.cd <= 0; }
   // carga do túnel: explode no ponto tocado e só pega quem está cavando (sem x: no cavador mais perto das fábricas)
   function detonar(x) {
     if (!galeriaPronta()) return false;
