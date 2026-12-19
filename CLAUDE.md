@@ -111,8 +111,11 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 - **Impacto**: explosão arremessa quem morreu (`lanca` no evento `morte`) e empurra quem sobrou (`MUNDO.tranco`), deixa o chão queimado; o minério
   do zumbi voa até o contador; **sequência de abates** (`B.combo`, marcos em `MUNDO.combo`) dá bônus de minério; câmera lenta (`B.lento`) quando
   cai um chefe e o último zumbi; faixa de VITÓRIA/DERROTA com confete.
-- **Música** (`js/jogo/musica.js`): feita na hora, sem arquivo — trilhas "menu", "batalha" e "chefe"; as camadas entram conforme a onda
-  (`trilha()` no `jogo.js`). Sai pelo canal de música do `Som` (volume das opções; cala nos anúncios).
+- **Música** (`js/jogo/musica.js`, refeita na v13): feita na hora, sem arquivo — três peças em ré menor escritas nota a nota ("menu" = cordas,
+  baixo e piano elétrico; "batalha" = marcha com staccato de cordas, tímpano, caixa e tema na trompa; "chefe" = a mesma orquestra mais rápida e
+  escura). As camadas entram conforme a onda (`trilha()` no `jogo.js`). Timbres suaves e com sala (nada de onda quadrada crua nem eco); sai pelo
+  canal de música do `Som`. **Ninguém aqui ouve**: `node ferramentas/som/medir.js [arquivo] [--wav pasta]` renderiza cada peça e dá pico, volume
+  médio, estouros e brilho (alvo: médio entre -20 e -17 dB, pico < 0,9, zero estouros, menos da metade da energia abaixo de 200 Hz).
 - **Mapa**: cada fase é um quadrinho com o céu do clima dela (`TelasJogo.mapa`).
 - **Humanos x Zumbis (versus)**: `js/jogo/dados/horda.js` (cartas da horda e números em `VERSUS`), robôs dos dois lados em `js/jogo/motor/ia.js`.
   Contra o computador ou 2 jogadores no mesmo aparelho. Falta o online (rede do Poki).
@@ -159,6 +162,21 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   De noite, zumbi e tropa abrem o véu do escuro em volta (`foco`) e o zumbi tem uma poça de luz verde. Clarões ao longe no fundo (`longe`).
   Na vitória a câmera fica onde o último ninho caiu e estouram fogos. Para gravar com o brilho ligado num navegador de teste (que é
   lento): `Cena.qualidade.fixo = true; Cena.qualidade.semBrilho = false`.
+- **DEFESA DAS FÁBRICAS** (v13; `MUNDO.guarda` e `MUNDO.galeria`): contra os cavadores há duas coisas. **Sentinela** (`Batalha.comprarGuarda()`,
+  botão `#btnGuarda`, tecla Z; 250/400/550, até 3): arma automática na boca do túnel, à frente da fábrica viva mais avançada
+  (`portaGaleria()`; se a fábrica cai, recuam para a seguinte); atira só em quem está cavando e não pode ser destruída. **Carga do túnel**
+  (`Batalha.detonar(x)`, toque no túnel = `Cena.galeriaEm`, tecla X ou botão 2 do controle sem lugar = no cavador mais perto): explosão só no
+  túnel, de graça, recarga própria (`B.galeria.cd`; as luzes âmbar do teto apagam enquanto recarrega); o abate conta como do jogador. As duas
+  crescem com a força da fase, como o morteiro. No celular em pé os botões Formação/Atacar/Fogo total ficam numa fileira DENTRO do painel
+  (antes cobriam o túnel). Dicas `guia_cavador` e `guia_sentinela`. Os robôs (simulador e computador) usam as duas; `--semtunel` desliga.
+- **ATRÁS DA LINHA** (v13): zumbi que vai parar atrás do muro da frente (saiu do túnel, foi arremessado pelo colosso ou jogado por explosão)
+  vira `costas`: caça os soldados que estiverem atrás do muro e, sem ninguém, bate no muro da frente pelas costas. Antes ele andava para
+  sempre rumo à base e a batalha nunca acabava (o simulador achou: fase 10 do robô fraco travava em 15 min).
+- **NINHOS E RITMO** (v13): `vidaNinho` caiu de 9000 para 5000 (o jogador achou os ninhos demorados). No simulador o robô fraco passou de
+  25/33/17% para 100/100/69% nas fases 5/7/9; o robô normal fecha as fases em 0m43 a 3m00.
+- **MENU NO CAMINHO** (v13): a 1ª visita ainda cai direto na batalha, mas depois de cada batalha a caixa volta para o MENU (`seguir`), nunca
+  direto para a fase seguinte; o Jogar de lá já mostra a próxima fase. Avisos de novidade (`.btn.aviso`, bolinha que pisca): no botão Cartas
+  quando a caixa trouxe carta/cópia (`novidade.deck` no `main.js`) e no botão Base quando as moedas dão para comprar algo.
 - **Fotos e GIFs** (`ferramentas/gravar/`, saída em `ferramentas/gravar/saida/`, fora do git): `node ferramentas/gravar/fotos.js <pc|pe> [dist]`
   tira foto de todas as telas; `node ferramentas/gravar/gif.js <defesa|ataque|fogo|ninho> <pc|pe> <seg> <fps> [dist]` (variável `FASE`)
   grava quadros com o relógio da página na mão (`page.clock`, instalado ANTES de abrir a página: cada quadro vale 1/fps de jogo, então o

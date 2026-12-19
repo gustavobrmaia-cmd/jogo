@@ -117,6 +117,8 @@ TEXTOS.pl = {
   fogo_total: "PEŁNY OGIEŃ!",
   guia_furia: "Pełny ogień gotowy! Naciśnij przycisk ognia!",
   guia_coleta: "Dotknij sztabki złota przy fabryce!",
+  guia_cavador: "Kopacze w tunelu! Dotknij ich, by ich wysadzić!",
+  guia_sentinela: "Kup działko strażnicze: samo chroni fabryki.",
   furia_dica: "Trafiaj zombie z moździerza, żeby naładować!",
   toque_comecar: "Dotknij, aby zacząć!",
   ordem_atacar: "DO ATAKU!",

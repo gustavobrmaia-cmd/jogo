@@ -27,8 +27,8 @@
         <button class="btn grande jogar" data-acao="jogar"><span data-t="jogar"></span><small id="menuFase"></small></button>
         <div class="linha">
           <button class="btn" data-acao="mapa" data-t="mapa"></button>
-          <button class="btn" data-acao="deck" data-t="deck"></button>
-          <button class="btn" data-acao="base" data-t="base"></button>
+          <button class="btn" id="menuDeck" data-acao="deck" data-t="deck"></button>
+          <button class="btn" id="menuBase" data-acao="base" data-t="base"></button>
           <button class="btn icone" data-acao="config" aria-label="settings"><i class="ico-config"></i></button>
         </div>
         <button class="btn versus" data-acao="versus"><i class="ico-zumbi"></i><span data-t="versus"></span></button>
@@ -63,6 +63,7 @@
           <button class="btn grande" id="btnIniciar" data-acao="iniciar" data-t="iniciar"></button>
           <div id="suportes"></div>
           <button class="sup fab" id="btnFabrica" data-acao="fabrica"><i class="ico-fabrica"></i><span class="custo" id="fabCusto"></span><span class="tecla">F</span></button>
+          <button class="sup fab guarda" id="btnGuarda" data-acao="guarda"><i class="ico-guarda"></i><span class="custo" id="guardaCusto"></span><span class="tecla">Z</span></button>
         </div>
         <div id="cartas"></div>
       </div>

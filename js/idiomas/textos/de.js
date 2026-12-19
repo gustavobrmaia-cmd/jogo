@@ -117,6 +117,8 @@ TEXTOS.de = {
   fogo_total: "DAUERFEUER!",
   guia_furia: "Dauerfeuer bereit! Drück den Feuerknopf!",
   guia_coleta: "Tippe auf den Goldbarren der Fabrik!",
+  guia_cavador: "Gräber im Tunnel! Tippe sie an, um sie zu sprengen!",
+  guia_sentinela: "Kauf das Wachgeschütz: Es schützt die Fabriken von allein.",
   furia_dica: "Triff Zombies mit dem Mörser, um es aufzuladen!",
   toque_comecar: "Tippen zum Starten!",
   ordem_atacar: "ANGRIFF!",

@@ -429,4 +429,70 @@ module.exports = async function mecanicas(pg, confere) {
   confere("formação: a salva vale desde o começo da batalha e cada carta marcha na sua fileira e faixa (médico por último)", v12.inicio && v12.def && v12.fileiras === "01231" && v12.faixas === "0010" && v12.marcha && v12.olho, JSON.stringify([v12.inicio, v12.def, v12.fileiras, v12.faixas, v12.onde, v12.olho]));
   confere("formação: trocar no meio da batalha reorganiza a tropa (quem foi para a frente avança, quem ficou para trás espera)", v12.troca && v12.faixa2 === 0 && v12.marcha2 && v12.semNinho, JSON.stringify([v12.troca, v12.faixa2, v12.onde2, v12.semNinho]));
   confere("formação: 3 formações salvas (mexer, escolher, voltar à de fábrica, consertar salvamento estragado)", v12.salvas && v12.escolhe && v12.move && v12.volta && v12.conserta, JSON.stringify([v12.salvas, v12.escolhe, v12.move, v12.volta, v12.conserta]));
+
+  // ===== v13: defesa das fábricas (sentinela automática e carga do túnel) e zumbi que cai atrás da linha =====
+  const v13 = await pg.evaluate(() => {
+    Telas.ir("menu"); Telas.ir("jogo", { fase: 3 });
+    const Bt = Batalha, B = Bt.B, dt = 1 / 30, o = {}, G = MUNDO.guarda, GA = MUNDO.galeria, k = 0.55 + 0.45 * B.fase.forca, meus = []; let evs = [];
+    B.esquadroes.length = 0; B.zumbis.length = 0; B.recursos = 5000; B.eventos.length = 0;
+    // adianta o motor só com os zumbis criados aqui (a horda da fase é apagada a cada passo)
+    const passo = (seg) => { const fim = B.tBatalha + seg; while (B.tBatalha < fim - 1e-6 && B.estado === "batalha") { B.zumbis = B.zumbis.filter((z) => meus.indexOf(z) >= 0 && z.vivo); Bt.passo(dt); B.eventos.forEach((e) => evs.push(e)); B.eventos.length = 0; } };
+    const n = (tipo, f) => evs.filter((e) => e.t === tipo && (!f || f(e))).length;
+    const cria = (id, x, forte) => { const z = Bt.criarZumbi(id, x, 0); if (forte) z.vida = z.max = 1e6; meus.push(z); return z; };
+    const limpa = () => { meus.forEach((z) => { z.vivo = false; }); meus.length = 0; B.zumbis.length = 0; evs = []; };
+    const f0 = B.fabricas[0], porta = f0.x + G.dx;
+    // ---- sem defesa o cavador chega e bate na fábrica ----
+    let z = cria("z_toupeira", f0.x + 120, true); passo(6);
+    o.semDefesa = z.sub && z.batendo && f0.vida < f0.max; o.semDefesaTxt = [z.sub, z.batendo, Math.round(f0.vida)].join(" "); limpa(); f0.vida = f0.max;
+    // ---- sentinela: preço, lugar (na boca do túnel), compra e limite ----
+    o.porta = Bt.portaGaleria() === porta; o.custo0 = Bt.custoGuarda() === G.custo[0];
+    B.recursos = G.custo[0] - 1; o.semDinheiro = Bt.comprarGuarda() === false && B.guardas.length === 0;
+    B.recursos = 5000; o.comprou = Bt.comprarGuarda() === true && B.guardas.length === 1 && B.recursos === 5000 - G.custo[0] && Bt.guardaX(B.guardas[0]) === porta && B.eventos.some((e) => e.t === "guarda");
+    B.eventos.length = 0;
+    // ---- ela atira sozinha em quem vem cavando (e só neles), com o dano certo, dentro do alcance ----
+    z = cria("z_toupeira", porta + 200, true); const civil = cria("z_civil", porta + 200, true); passo(0.6);
+    const tiros = n("tiroGuarda"); o.atira = tiros >= 1 && Math.abs((1e6 - z.vida) - tiros * G.dano * k) < 0.01 && civil.vida === 1e6; o.atiraTxt = tiros + " " + (1e6 - z.vida).toFixed(1) + " " + (tiros * G.dano * k).toFixed(1);
+    limpa(); z = cria("z_toupeira", porta + G.alcance + 80, true); z.d = Object.assign({}, z.d, { vel: 0 }); passo(1.5); o.longe = n("tiroGuarda") === 0; limpa();
+    // ---- com a sentinela, um cavador comum morre antes de encostar na fábrica ----
+    z = cria("z_toupeira", porta + G.alcance - 10, false); passo(14); o.protege = !z.vivo && f0.vida === f0.max; o.protegeTxt = [z.vivo, Math.round(z.x - f0.x), Math.round(f0.vida)].join(" "); limpa();
+    // ---- até 3 sentinelas, cada uma mais cara e mais adiante; depois o botão some (custo nulo) ----
+    o.custos = [Bt.custoGuarda()]; Bt.comprarGuarda(); o.custos.push(Bt.custoGuarda()); Bt.comprarGuarda(); o.custos.push(Bt.custoGuarda());
+    o.tres = B.guardas.length === 3 && o.custos.join() === [G.custo[1], G.custo[2], null].join() && Bt.comprarGuarda() === false && Bt.guardaX(B.guardas[2]) === porta + 2 * G.passo;
+    // ---- a fábrica da frente caiu: as sentinelas recuam para a boca da fábrica seguinte ----
+    Bt.construirFabrica(); const f1 = B.fabricas[1]; f0.viva = false; o.recua = f1.viva && Bt.portaGaleria() === f1.x + G.dx && Bt.guardaX(B.guardas[0]) === f1.x + G.dx; f0.viva = true; B.eventos.length = 0;
+    // ---- carga do túnel: explode no ponto tocado, só pega quem está cavando, tem recarga e nunca cai em cima da fábrica ----
+    B.guardas.length = 0; limpa();
+    z = cria("z_toupeira", porta + 150, true); z.d = Object.assign({}, z.d, { vel: 0 }); const civ2 = cria("z_civil", porta + 150, true), ninho = B.ninhos[0], vn = ninho.vida;
+    o.pronta = Bt.galeriaPronta(); o.detonou = Bt.detonar(porta + 150) === true; evs = B.eventos.slice(); B.eventos.length = 0;
+    o.dano = Math.abs((1e6 - z.vida) - GA.dano * k) < 0.01 && civ2.vida === 1e6 && ninho.vida === vn && n("explosao", (e) => e.y > 100 && e.x === porta + 150) === 1; o.danoTxt = (1e6 - z.vida).toFixed(1) + " / " + (GA.dano * k).toFixed(1);
+    o.recarga = Bt.detonar(porta + 150) === false && !Bt.galeriaPronta(); passo(GA.recarga + 0.1); o.voltou = Bt.galeriaPronta();
+    evs = []; Bt.detonar(f0.x - 200); evs = B.eventos.slice(); B.eventos.length = 0; o.naPorta = n("explosao", (e) => e.x === f0.x + 25) === 1;
+    // ---- sem dizer onde (tecla, controle): vai no cavador mais perto das fábricas; sem cavador não gasta a carga ----
+    passo(GA.recarga + 0.1); evs = []; o.auto = Bt.detonar() === true && B.eventos.some((e) => e.t === "explosao" && Math.abs(e.x - z.x) < 1); B.eventos.length = 0;
+    limpa(); passo(GA.recarga + 0.1); o.semAlvo = Bt.detonar() === false && Bt.galeriaPronta();
+    // ---- abate com a carga conta como do jogador: enche o Fogo total como o morteiro ----
+    z = cria("z_toupeira", porta + 150, false); z.vida = 1; const fu = B.furia.v; Bt.detonar(z.x); o.furia = !z.vivo && Math.abs(B.furia.v - fu - MUNDO.furia.morteiro) < 1e-6; limpa();
+    // ---- ATRÁS DA LINHA: zumbi que cai atrás do muro sem ninguém para morder bate no muro pelas costas (nunca some correndo para a base) ----
+    const mf = Bt.muroFrente(); mf.vida = mf.max;
+    z = cria("z_corredor", mf.x - 180, true); passo(7);
+    o.costas = z.costas === true && z.batendo && mf.vida < mf.max && Math.abs(z.x - (mf.x - 24)) <= 12; o.costasTxt = [z.costas, z.batendo, Math.round(z.x - mf.x), Math.round(mf.max - mf.vida)].join(" "); limpa();
+    // (arremessado pelo colosso por cima do muro: cai, vira "costas" e faz o mesmo)
+    z = Bt.criarZumbi("z_corredor", 0, 0, { x: mf.x - 60, y: -90, vx: -70, vy: 0, girov: -8 }); z.vida = z.max = 1e6; meus.push(z); const v0 = mf.vida; passo(8);
+    o.jogado = !z.voando && z.costas === true && mf.vida < v0 && z.x > mf.x - 60; o.jogadoTxt = [z.voando, z.costas, Math.round(z.x - mf.x)].join(" "); limpa();
+    // (com soldado atrás do muro ele vai atrás do soldado, e o soldado atira nele)
+    mf.vida = mf.max; B.recursos = 5000; const esq = Bt.jogarCarta("fuzileiros"); z = cria("z_corredor", mf.x - 30, false); z.vida = z.max = 400; const v1 = mf.vida; passo(5);
+    o.caca = typeof esq === "object" && (z.vida < 400 || !z.vivo) && mf.vida === v1; o.cacaTxt = [typeof esq, Math.round(z.vida), z.vivo, Math.round(esq.x - z.x)].join(" "); limpa();
+    o.k = k;
+    return o;
+  });
+  const GD = await pg.evaluate(() => [MUNDO.guarda, MUNDO.galeria]);
+  confere("fábricas: sem defesa o cavador chega e bate na fábrica", v13.semDefesa, v13.semDefesaTxt);
+  confere("sentinela: custa " + GD[0].custo[0] + ", fica na boca do túnel (à frente da fábrica mais avançada) e não sai sem minério", v13.porta && v13.custo0 && v13.semDinheiro && v13.comprou, JSON.stringify([v13.porta, v13.custo0, v13.semDinheiro, v13.comprou]));
+  confere("sentinela: atira sozinha só em quem está cavando, com o dano da fase, e não alcança além de " + GD[0].alcance, v13.atira && v13.longe, JSON.stringify([v13.atiraTxt, v13.longe]));
+  confere("sentinela: um cavador comum morre antes de encostar na fábrica", v13.protege, v13.protegeTxt);
+  confere("sentinela: até 3 (" + GD[0].custo.join(", ") + "), cada uma mais adiante; fábrica da frente caiu, elas recuam para a seguinte", v13.tres && v13.recua, JSON.stringify([v13.custos, v13.tres, v13.recua]));
+  confere("carga do túnel: explode onde o jogador toca, só pega cavador (nem rua nem ninho), recarrega em " + GD[1].recarga + " s e nunca cai em cima da fábrica", v13.pronta && v13.detonou && v13.dano && v13.recarga && v13.voltou && v13.naPorta, JSON.stringify([v13.pronta, v13.detonou, v13.danoTxt, v13.dano, v13.recarga, v13.voltou, v13.naPorta]));
+  confere("carga do túnel: sem lugar vai no cavador mais perto; sem cavador não gasta; o abate enche o Fogo total", v13.auto && v13.semAlvo && v13.furia, JSON.stringify([v13.auto, v13.semAlvo, v13.furia]));
+  confere("zumbi atrás da linha sem soldado por perto bate no muro pelas costas (não corre para sempre rumo à base)", v13.costas && v13.jogado, JSON.stringify([v13.costasTxt, v13.jogadoTxt]));
+  confere("zumbi atrás da linha com soldado por perto vai atrás do soldado (e apanha dele)", v13.caca, v13.cacaTxt);
 };

@@ -26,7 +26,7 @@ const Batalha = (function() {
     B = { fase: f, n: nFase, estado: "preparando", t: 0, tBatalha: 0, recursos: MUNDO.recursoInicial + (bn.recursos || 0), eventos: [], bonus: bz,
       muros: MUNDO.muros.map(function(x, i) { const v = Math.round(MUNDO.vidaMuro[i] * f.muro * bz.muro); return { x: x, vida: v, max: v, vivo: true, i: i }; }),
       camada: 0, fabricas: MUNDO.fabricasX.map(function(x, i) { return { x: x, y: FAB_Y, viva: i === 0, vida: 750, max: 750, i: i, anima: 0, carga: 0 }; }),
-      esquadroes: [], zumbis: [], voos: [], fila: [], suportes: [], aereos: [], seq: 1,
+      esquadroes: [], zumbis: [], voos: [], fila: [], suportes: [], aereos: [], seq: 1, guardas: [], galeria: { cd: 0, tiros: 0 },
       total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0, rec: MUNDO.morteiro.recarga * bz.morteiro }, combo: 0, comboT: -9, lento: 0, furia: { v: 0, t: 0, usos: 0 } };
     (suportes || []).forEach(function(id) { B.suportes.push({ id: id, cd: 0, usadoCamada: false }); });
     // agenda das ondas (cada onda começa "pausa" segundos depois da anterior terminar de sair)
@@ -341,6 +341,41 @@ const Batalha = (function() {
     return true;
   }
 
+  // ---------- DEFESA DAS FÁBRICAS: sentinelas automáticas na boca do túnel e cargas que o jogador detona com um toque ----------
+  // a boca do túnel fica logo à frente da fábrica viva mais avançada; se ela cai, as sentinelas recuam para a seguinte
+  function portaGaleria() { let x = null; B.fabricas.forEach(function(f) { if (f.viva && (x === null || f.x > x)) x = f.x; }); return x === null ? null : x + MUNDO.guarda.dx; }
+  function guardaX(g) { const p = portaGaleria(); return p === null ? null : p + g.i * MUNDO.guarda.passo; }
+  function custoGuarda() { const c = MUNDO.guarda.custo; return B.guardas.length >= c.length ? null : c[B.guardas.length]; }
+  function comprarGuarda() {
+    const c = custoGuarda(); if (c === null || B.recursos < c || portaGaleria() === null || B.estado === "vitoria" || B.estado === "derrota") return false;
+    const g = { i: B.guardas.length, cd: 0.4, tiro: 0, alvoX: null };
+    B.recursos -= c; B.gastou += c; B.guardas.push(g); ev({ t: "guarda", x: guardaX(g), i: g.i });
+    return true;
+  }
+  function passoGuardas(dt) {
+    if (B.galeria.cd > 0) B.galeria.cd -= dt;
+    const d = MUNDO.guarda, porta = portaGaleria(); if (porta === null || !B.guardas.length) return;
+    const k = 0.55 + 0.45 * B.fase.forca;
+    B.guardas.forEach(function(g) {
+      const gx = porta + g.i * d.passo; let alvo = null;
+      g.cd -= dt; if (g.tiro > 0) g.tiro -= dt;
+      // mira em quem está mais perto das fábricas (inclusive quem já está batendo nelas)
+      B.zumbis.forEach(function(z) { if (z.vivo && z.sub && z.x - gx <= d.alcance && z.x > porta - d.dx - 40 && (!alvo || z.x < alvo.x)) alvo = z; });
+      g.alvoX = alvo ? alvo.x : null;
+      if (alvo && g.cd <= 0) { g.cd = 1 / d.cadencia; g.tiro = 0.09; ev({ t: "tiroGuarda", x: gx, x2: alvo.x, i: g.i }); dano(alvo, d.dano * k, true); }
+    });
+  }
+  function galeriaPronta() { return !!B && B.estado === "batalha" && B.galeria.cd <= 0; }
+  // carga do túnel: explode no ponto tocado e só pega quem está cavando (sem x: no cavador mais perto das fábricas)
+  function detonar(x) {
+    if (!galeriaPronta()) return false;
+    if (x === undefined || x === null) { let z0 = null; B.zumbis.forEach(function(z) { if (z.vivo && z.sub && (!z0 || z.x < z0.x)) z0 = z; }); if (!z0) return false; x = z0.x; }
+    const d = MUNDO.galeria, porta = portaGaleria(); if (porta !== null) x = Math.max(x, porta - MUNDO.guarda.dx + 25);   // nunca em cima da própria fábrica: no máximo na porta dela
+    B.galeria.cd = d.recarga; B.galeria.tiros++;
+    autor = "morteiro"; explodir(x, ESC_Y, d.raio, d.dano * (0.55 + 0.45 * B.fase.forca), "zumbis"); autor = null;   // conta como abate do jogador (enche o Fogo total)
+    return true;
+  }
+
   // ---------- comandante da horda (modo versus) ----------
   // devolve true, ou o motivo: "estado", "trancada" (ainda não liberou), "recarga", "praga"
   function hordaPronta(id) {
@@ -524,10 +559,20 @@ const Batalha = (function() {
       }
     }
     // ----- anda até o obstáculo e bate nele
-    if (z.costas) {   // saiu do chão atrás da linha: vai atrás do soldado mais perto (para qualquer lado)
+    // ATRÁS DA LINHA: quem saiu do túnel, foi arremessado pelo colosso ou jogado por uma explosão para trás do muro da frente caça os
+    // soldados que estiverem lá; sem ninguém para morder, bate no muro da frente pelas costas (nunca fica andando para sempre rumo à base)
+    const mfz = muroFrente();
+    if (!z.costas && z.x < mfz.x - 8) z.costas = true;
+    else if (z.costas && z.x > mfz.x + 30) z.costas = false;   // o muro dele caiu: agora está na frente da linha nova e volta a ser um zumbi comum
+    if (z.costas) {
       let alvoC = null, dm = 1e9;
-      B.esquadroes.forEach(function(e) { if (!alvoValido(e)) return; e.membros.forEach(function(m) { const dd = Math.abs(e.x + m.dx - z.x); if (m.vivo && dd < dm) { dm = dd; alvoC = { esq: e, m: m, x: e.x + m.dx }; } }); });
-      if (!alvoC) { z.costas = false; return; }
+      B.esquadroes.forEach(function(e) { if (!alvoValido(e)) return; e.membros.forEach(function(m) { const xs = e.x + m.dx, dd = Math.abs(xs - z.x); if (m.vivo && xs < mfz.x + 30 && dd < dm) { dm = dd; alvoC = { esq: e, m: m, x: xs }; } }); });
+      if (!alvoC) {
+        const xa = mfz.x - 24;
+        if (Math.abs(z.x - xa) <= 10) { z.batendo = true; z.dir = 1; if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar({ muro: mfz }, d.dano * (d.muro || 1)); ev({ t: "golpe", x: mfz.x, muro: true, gigante: d.tam > 1.8 }); } return; }
+        z.batendo = false; z.dir = Math.sign(xa - z.x) || 1; z.x += z.dir * vel * dt;
+        return;
+      }
       if (dm <= 20) { z.batendo = true; if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar(alvoC, d.dano); ev({ t: "golpe", x: alvoC.x }); } return; }
       z.batendo = false; z.x += Math.sign(alvoC.x - z.x) * vel * dt; z.dir = Math.sign(alvoC.x - z.x);
       return;
@@ -732,6 +777,7 @@ const Batalha = (function() {
       if (f.anima > 0) f.anima -= dt;
       if (!B.versus && f.viva && f.carga < 1) { f.carga = Math.min(1, f.carga + dt / MUNDO.coleta.tempo); if (f.carga >= 1) ev({ t: "cargaPronta", x: f.x, i: f.i }); }
     });
+    passoGuardas(dt);
     if (B.furia.t > 0) { B.furia.t -= dt; if (B.furia.t <= 0) { B.furia.t = 0; ev({ t: "furiaFim" }); } }
     // suportes recarregando
     B.suportes.forEach(function(s) { if (s.cd > 0) s.cd -= dt; });
@@ -773,7 +819,7 @@ const Batalha = (function() {
   function estrelas() { return B && B.estado === "vitoria" ? 3 - B.camada : 0; }
 
   return { iniciar: iniciar, comecar: comecar, guarnecer: guarnecer, furiaPronta: furiaPronta, usarFuria: usarFuria, coletar: coletar, coletarProntas: coletarProntas, passo: passo, jogarCarta: jogarCarta, mover: mover, usarSuporte: usarSuporte,
-    construirFabrica: construirFabrica, custoFabrica: custoFabrica, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
+    construirFabrica: construirFabrica, custoFabrica: custoFabrica, custoGuarda: custoGuarda, comprarGuarda: comprarGuarda, guardaX: guardaX, portaGaleria: portaGaleria, detonar: detonar, galeriaPronta: galeriaPronta, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
     vagasAtras: vagasAtras, vagasFrente: vagasFrente, ocupada: ocupada, vagaLivre: vagaLivre, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
     atirarMorteiro: atirarMorteiro, morteiroPronto: morteiroPronto, MORT_X: MORT_X, jogarHorda: jogarHorda, hordaPronta: hordaPronta, criarZumbi: criarZumbi,
     ordenar: ordenar, mudarPostura: mudarPostura, definirFormacao: definirFormacao, fileiraDe: fileiraDe, movel: movel, limiteAvanco: limiteAvanco, ninhoFrente: ninhoFrente, alcanceMorteiro: alcanceMorteiro,

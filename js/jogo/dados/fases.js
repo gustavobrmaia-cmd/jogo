@@ -18,6 +18,11 @@ const MUNDO = {
   bonusCamada: 1500,          // quando um muro cai
   bonusFabricaCamada: 200,    // + isto por fábrica viva quando um muro cai
   recursoInicial: 1500,
+  // DEFESA DAS FÁBRICAS (contra os cavadores). SENTINELA: arma automática comprada na batalha; fica na boca do túnel, à frente da fábrica
+  // mais avançada (dx; cada uma a mais fica "passo" adiante) e atira em quem vem cavando. CARGA DO TÚNEL: o jogador toca no túnel e a
+  // carga daquele ponto explode (de graça, com recarga). As duas crescem com a força da fase, como o morteiro.
+  guarda: { custo: [250, 400, 550], dano: 9, cadencia: 3.2, alcance: 300, dx: 70, passo: 46 },
+  galeria: { recarga: 2.5, dano: 50, raio: 62 },
   entrada: [440, 620, 800],   // os zumbis entram a esta distância do muro da frente (1º muro: logo fora da tela; depois, mais fôlego)
   vista: 340,                 // ninguém atira em zumbi que ainda não chegou a esta distância do muro (tudo acontece na tela)
   vidaZumbi: 0.7,             // HORDAS: mais zumbis, cada um mais fraco (ver o fim deste arquivo)
@@ -32,7 +37,7 @@ const MUNDO = {
     ninhos: [570, 900, 1230],    // o 1º fica logo depois de onde o morteiro alcança sem tropa na frente; os outros, perto (marcha curta)
     postos: [300, 740, 1070],    // um posto antes de cada ninho
     porFase: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],   // quantos ninhos em cada fase
-    vidaNinho: 9000, comForca: 0, cresce: 0.1,   // vida = vidaNinho x vidaFase[fase] x (1 + comForca x (força da fase - 1)) x (1 + cresce x i)
+    vidaNinho: 5000, comForca: 0, cresce: 0.1,   // vida = vidaNinho x vidaFase[fase] x (1 + comForca x (força da fase - 1)) x (1 + cresce x i)
     vidaFase: [1.2, 1.25, 1.25, 0.8, 1.7, 0.8, 0.65, 0.8, 0.5, 0.6],   // ajuste fino por fase (simulador): nas fases finais a horda já é o desafio, o ninho pede menos
     premio: 600,                 // minério por ninho destruído
     furia: 0.3,                  // quanto o ninho destruído enche o Fogo total

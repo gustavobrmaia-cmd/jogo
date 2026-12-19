@@ -117,6 +117,8 @@ TEXTOS.tr = {
   fogo_total: "TAM ATEŞ!",
   guia_furia: "Tam ateş hazır! Ateş düğmesine bas!",
   guia_coleta: "Fabrikadaki altın külçeye dokun!",
+  guia_cavador: "Tünelde kazıcılar var! Patlatmak için onlara dokun!",
+  guia_sentinela: "Nöbetçi tareti al: fabrikaları kendi kendine korur.",
   furia_dica: "Doldurmak için zombileri havanla vur!",
   toque_comecar: "Başlamak için dokun!",
   ordem_atacar: "SALDIRI!",

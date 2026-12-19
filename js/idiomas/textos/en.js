@@ -92,6 +92,8 @@ TEXTOS.en = {
   fogo_total: "ALL-OUT FIRE!",
   guia_furia: "All-out fire is ready! Hit the fire button!",
   guia_coleta: "Tap the gold bar on the factory!",
+  guia_cavador: "Diggers in the tunnel! Tap them to blast them!",
+  guia_sentinela: "Buy a sentry: it guards the factories on its own.",
   furia_dica: "Hit zombies with the mortar to charge it!",
   toque_comecar: "Tap to start!",
   ordem_atacar: "ATTACK!",

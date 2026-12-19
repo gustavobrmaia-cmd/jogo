@@ -117,6 +117,8 @@ TEXTOS.id = {
   fogo_total: "TEMBAKAN PENUH!",
   guia_furia: "Tembakan penuh siap! Tekan tombol api!",
   guia_coleta: "Ketuk batangan emas di pabrik!",
+  guia_cavador: "Penggali di terowongan! Ketuk mereka untuk meledakkannya!",
+  guia_sentinela: "Beli senapan penjaga: ia menjaga pabrik secara otomatis.",
   furia_dica: "Kenai zombi dengan mortir untuk mengisinya!",
   toque_comecar: "Ketuk untuk mulai!",
   ordem_atacar: "SERANG!",

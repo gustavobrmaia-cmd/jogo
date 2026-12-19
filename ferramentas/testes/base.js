@@ -227,6 +227,30 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     if (tipo === "pc") { await pg.keyboard.press("y"); await espera(150); const k2 = await B(pg, "B.formaN"); confere("teclado: Y troca de formação", k2 === bf2.forma % 3 + 1, String(k2)); }
     await pg.ev(() => { Progresso.escolherForma(0); Jogo.formaMudou(); });
     await pg.ev(() => { Cena.cam.livre = 0; }); await espera(500);
+    // ---- defesa das fábricas: botão da sentinela, toque no túnel (sem botão por cima dele) e teclas ----
+    await pg.ev(() => { const Bb = Batalha.B; Bb.recursos = 3000; Bb.zumbis.forEach((z) => { z.vivo = false; }); Bb.fila.forEach((f) => { f.t += 90; }); Bb.galeria.cd = 0; Cena.cam.livre = 0; }); await espera(400);
+    const gd = await pg.ev(() => { const b = el("btnGuarda"), r = b.getBoundingClientRect(), f = el("btnFabrica").getBoundingClientRect(); return { vis: b.offsetParent !== null, l: r.left, r: r.right, b: r.bottom, w: Math.round(r.width), h: Math.round(r.height), fr: f.right, W: innerWidth, H: innerHeight, custo: el("guardaCusto").textContent, precos: MUNDO.guarda.custo, n: Batalha.B.guardas.length }; });
+    confere("sentinela: botão ao lado da fábrica, cabe na tela, tem tamanho de dedo e mostra o preço", gd.vis && gd.l >= gd.fr - 1 && gd.r <= gd.W && gd.b <= gd.H && Math.min(gd.w, gd.h) >= (tipo === "toque" ? 44 : 40) && gd.custo === String(gd.precos[0]) && gd.n === 0, JSON.stringify(gd));
+    c = await centro(pg, "#btnGuarda"); await toca(pg, tipo, c[0], c[1]); await espera(250);
+    const gd2 = await pg.ev(() => ({ n: Batalha.B.guardas.length, custo: el("guardaCusto").textContent, rec: Batalha.B.recursos }));
+    confere("sentinela: um toque compra, desconta o minério e o botão passa ao preço da próxima", gd2.n === 1 && gd2.custo === String(gd.precos[1]) && gd2.rec < 3000 - gd.precos[0] + 60, JSON.stringify(gd2));
+    const tn = await pg.ev(() => { const Bb = Batalha.B, wx = Batalha.portaGaleria() + 105, z = Batalha.criarZumbi("z_toupeira", wx, 0); z.vida = z.max = 9000; z.d = Object.assign({}, z.d, { vel: 0 }); window.__cav = z; Bb.guardas.length = 0;
+      const r = el("cv").getBoundingClientRect(), lx = Cena.telaX(wx), ly = Cena.telaY(Cena.pisoSub() - 16), x = r.left + lx * Visor.escala, y = r.top + ly * Visor.escala, e = document.elementFromPoint(x, y);
+      return { x: x, y: y, livre: !e || !e.closest("button, .carta, .sup"), em: Cena.galeriaEm(lx, ly), rua: Cena.galeriaEm(lx, Cena.telaY(Cena.faixaY(0) - 20)), tiros: Bb.galeria.tiros }; });
+    await espera(250);
+    confere("túnel: cavador a caminho mostra a dica de tocar nele", await pg.ev(() => el("dica").textContent === t("guia_cavador")), await pg.ev(() => el("dica").textContent));
+    await toca(pg, tipo, tn.x, tn.y); await espera(250);
+    const tn2 = await pg.ev(() => ({ tiros: Batalha.B.galeria.tiros, vida: window.__cav.vida, pronta: Batalha.galeriaPronta() }));
+    confere("túnel: o cavador aparece sem botão por cima e um toque nele detona a carga (só no túnel, não na rua)", tn.livre && tn.em && !tn.rua && tn2.tiros === tn.tiros + 1 && tn2.vida < 9000 && !tn2.pronta, JSON.stringify([tn, tn2]));
+    if (tipo === "pc") {
+      await pg.ev(() => { Batalha.B.galeria.cd = 0; Batalha.B.recursos = 3000; }); const v0 = await pg.ev(() => window.__cav.vida);
+      await pg.keyboard.press("x"); await espera(150); await pg.keyboard.press("z"); await espera(150);
+      const tk = await pg.ev(() => ({ vida: window.__cav.vida, n: Batalha.B.guardas.length }));
+      confere("teclado: X detona a carga no cavador mais perto e Z compra a sentinela", tk.vida < v0 && tk.n === 1, JSON.stringify(tk));
+    }
+    await pg.ev(() => { const Bb = Batalha.B; window.__cav.vivo = false; Bb.recursos = 3000; while (Batalha.comprarGuarda()) { /* compra todas */ } }); await espera(250);
+    confere("sentinela: com as 3 compradas o botão some", await pg.ev(() => Batalha.B.guardas.length === 3 && el("btnGuarda").offsetParent === null));
+    await pg.ev(() => { Batalha.B.guardas.length = 0; Cena.cam.livre = 0; }); await espera(300);
     // ---- clima (céu, luz, chuva: um por fase) e música da batalha ----
     const amb = await pg.ev(() => ({ climas: FASES.every((f) => !!Cena.CLIMAS[f.clima]), ceus: Object.keys(Cena.CLIMAS).every((k) => !!Cena.IMG[Cena.CLIMAS[k].ceu]), musica: Musica.nome, nivel: Musica.nivel }));
     confere("toda fase tem clima e o céu de cada clima carregou", amb.climas && amb.ceus, JSON.stringify(amb));
@@ -281,9 +305,17 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let k = 0; k < 30; k++) { await espera(200); log = await pg.log(); if (log[log.length - 1] === "adEnd") break; }   // espera o vídeo de mentira acabar (aparelho lento demora mais)
     await espera(300); log = await pg.log();
     confere("caixa extra: rewardedBreak sem gameplayStart, mais 3 prêmios e o botão some", log.slice(-3).join(",") === "rewardedBreak,adStart,adEnd" && (await telaAtual(pg)) === "caixa" && await pg.ev(() => el("caixaPremios").children.length === 3 && el("caixaMais").classList.contains("escondido")), log.slice(-3).join(","));
-    await pg.ev(() => Telas.acao("seguir")); await espera(1000);
+    // o menu é a passagem entre as batalhas: a caixa volta para ele (sem anúncio), com o Jogar já na fase seguinte e o aviso de carta nova
+    const nLog = (await pg.log()).length;
+    c = await centro(pg, '#t-caixa [data-acao="seguir"]'); await toca(pg, tipo, c[0], c[1]); await espera(600);
+    const mnC = await pg.ev(() => ({ tela: Telas.atual, fase: el("menuFase").textContent, aviso: el("menuDeck").classList.contains("aviso"), botao: el("caixaSeguir").textContent === t("continuar") }));
+    confere("depois da caixa vem o menu (sem anúncio): Jogar na fase 2 e aviso de novidade no botão Cartas", mnC.tela === "menu" && /2/.test(mnC.fase) && mnC.aviso && mnC.botao && (await pg.log()).length === nLog, JSON.stringify(mnC));
+    c = await centro(pg, '#t-menu [data-acao="deck"]'); await toca(pg, tipo, c[0], c[1]); await espera(300);
+    await pg.ev(() => Telas.voltar()); await espera(300);
+    confere("abrir as cartas apaga o aviso do botão", await pg.ev(() => Telas.atual === "menu" && !el("menuDeck").classList.contains("aviso")));
+    c = await centro(pg, '#t-menu [data-acao="jogar"]'); await toca(pg, tipo, c[0], c[1]); await espera(1000);
     log = await pg.log();
-    confere("próxima fase: commercialBreak -> gameplayStart na fase 2", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 2, log.slice(-4).join(","));
+    confere("Jogar no menu: commercialBreak -> gameplayStart na fase 2", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 2, log.slice(-4).join(","));
     // ---- mapa e cartas ----
     await pad(pg, 9); await pg.ev(() => Telas.acao("menu")); await espera(150);
     confere("pausa -> menu (sem anúncio)", (await telaAtual(pg)) === "menu" && (await pg.log()).slice(-1)[0] === "gameplayStop");

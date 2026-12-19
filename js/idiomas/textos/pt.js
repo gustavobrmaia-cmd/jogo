@@ -92,6 +92,8 @@ TEXTOS.pt = {
   fogo_total: "FOGO TOTAL!",
   guia_furia: "Fogo total pronto! Aperte o botão de fogo!",
   guia_coleta: "Toque na barra de ouro da fábrica!",
+  guia_cavador: "Cavadores no túnel! Toque neles para explodir!",
+  guia_sentinela: "Compre a sentinela: ela protege as fábricas sozinha.",
   furia_dica: "Acerte zumbis com o morteiro para encher!",
   toque_comecar: "Toque para começar!",
   ordem_atacar: "ATACAR!",

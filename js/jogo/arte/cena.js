@@ -379,6 +379,27 @@ const Cena = (function() {
         if (da) { luz(x, y - 38, 40, "79,216,255", 0.25 + Math.sin(tempo * 5) * 0.12); const sy = y - 76 - Math.abs(Math.sin(tempo * 5)) * 5; px(x - 2, sy - 7, 4, 14, "#ffe066"); px(x - 7, sy - 2, 14, 4, "#ffe066"); }
       }
     });
+    defesaTunel(B, y);
+  }
+  // defesa das fábricas: CARGAS (luzes âmbar no teto do túnel; apagam enquanto recarregam) e SENTINELAS (a torreta de tripé, na boca do túnel)
+  function defesaTunel(B, y) {
+    const porta = Batalha.portaGaleria(); if (porta === null) return;
+    if (B.estado === "batalha") {
+      const pronta = B.galeria.cd <= 0, yT = C.topo + A.rua + 15;
+      for (let k = 0; k < 10; k++) {
+        const lx = porta + 34 + k * 64 - C.x; if (lx < -8 || lx > C.vw + 8) continue;
+        px(lx - 2, yT - 1, 5, 5, "#1a1030"); px(lx - 1, yT, 3, 3, pronta ? ((Math.floor(tempo * 4) + k) % 5 ? "#ffb020" : "#fff3a8") : "#4a3f55");
+        if (pronta) luz(lx, yT + 1, 11, "255,190,80", 0.4);
+      }
+    }
+    const V = VEIC.torreta;
+    B.guardas.forEach(function(gd) {
+      const wx = Batalha.guardaX(gd); if (wx === null) return; const x = wx - C.x; if (x < -70 || x > C.vw + 70) return;
+      const atira = gd.tiro > 0, mira = gd.alvoX !== null;
+      g.save(); g.translate(R(x), R(y)); g.scale(0.74, 0.74); spr("nd_torreta_b", 0, 2); spr("nd_torreta_a0", atira ? -2 : 0, 2); g.restore();
+      if (V && atira) { fogoBoca(x + V.boca[0] * 0.74, y + V.boca[1] * 0.74, 1, 0.5); luz(x + V.boca[0] * 0.74, y + V.boca[1] * 0.74, 22, "255,190,100", 0.8); }
+      px(x - 3, y - 30, 3, 3, "#1a1030"); px(x - 2, y - 29, 1, 1, mira ? "#ff6a5a" : "#5dffb0"); luz(x - 2, y - 29, 10, mira ? "255,90,70" : "90,255,170", 0.5);   // sensor: verde parado, vermelho com alvo
+    });
   }
 
   // ---------- esquadrões ----------
@@ -962,6 +983,9 @@ const Cena = (function() {
         case "suprimentos": fx.push({ k: "caixa", x: e.x, y: faixaY(6), t: 0, vida: 3 }); texto(e.x, C.topo - 70, "+" + e.valor, "#ffe066", 40, 1.6); Som.tocar("moeda"); break;
         case "carta": poeira(e.x, yRua, 8); Som.tocar("carta"); break;
         case "fabrica": texto(e.x, pisoSub() - 110, "+", "#ffe066", 44); poeira(e.x, pisoSub(), 12); faiscas(e.x, pisoSub() - 50, 10, true); Som.tocar("reforco"); break;
+        case "guarda": texto(e.x, pisoSub() - 70, "+", "#5dffb0", 40); poeira(e.x, pisoSub(), 8); faiscas(e.x, pisoSub() - 22, 10, true); Som.tocar("reforco"); break;
+        case "tiroGuarda": { const V = VEIC.torreta, bx = e.x + (V ? V.boca[0] : 30) * 0.74, by = pisoSub() + (V ? V.boca[1] : -24) * 0.74, y2 = pisoSub() - aleatorio(8, 22);
+          bala(bx, by, e.x2 + aleatorio(-4, 4), y2, 1); impacto(e.x2, y2, false); if (Math.random() < 0.5) capsula(e.x - 8, by, pisoSub(), -aleatorio(30, 70)); Som.tocar("metralha"); break; }
         case "fabricaCaiu": { const f = B.fabricas.filter(function(ff) { return ff.x === e.x; })[0]; if (f) f.caiu = true; explodir(e.x, pisoSub(), 2); pedacos(e.x, pisoSub(), 14, ["#96484a", "#7c88a8", "#f8c832"]); C.tremor = 0.5; Som.tocar("explosaoGrande"); break; }
         case "fala": falas.push({ uid: e.uid, k: e.k, texto: t(e.chave), t: 0 }); break;
         case "suporte": Som.tocar(e.id === "helicoptero" ? "heli" : e.id === "bombardeio" ? "aviao" : "apito"); break;
@@ -1208,10 +1232,12 @@ const Cena = (function() {
     const dy = pisoSub() - ay; if (dy < -10) return null;
     return B.fabricas.filter(function(f) { return Math.abs(f.x - wx) < 72 && dy <= (f.viva && f.carga >= 1 ? 130 : 96); })[0] || null;
   }
+  // o toque está no túnel (abaixo da rua, da boca do túnel para a frente)? É onde a carga do túnel explode.
+  function galeriaEm(sx, sy) { const p = Batalha.B ? Batalha.portaGaleria() : null, ay = arteY(sy); return p !== null && ay > C.topo + A.rua + 4 && ay < pisoSub() + 16 && mundoX(sx) > p - MUNDO.guarda.dx - 10; }
   // o toque está no campo dos zumbis (na frente do muro e acima do subsolo)? É onde o morteiro pode cair.
   function campoDeTiro(sx, sy) { return !!Batalha.B && mundoX(sx) > Batalha.muroFrente().x + 14 && arteY(sy) < C.topo + A.rua + 4 && arteY(sy) > 30; }
   return { carregar: carregar, desenhar: desenhar, montarBase: montarBase, olhar: olhar, rolar: rolar, esquadraoEm: esquadraoEm, vagaPerto: vagaPerto, fabricaEm: fabricaEm,
-    mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, ordemEm: null, mira: null, campoDeTiro: campoDeTiro, mapaEm: mapaEm, verMapa: verMapa,
+    mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, ordemEm: null, mira: null, campoDeTiro: campoDeTiro, galeriaEm: galeriaEm, mapaEm: mapaEm, verMapa: verMapa,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,
     limparEfeitos: function() { faixaOnda = null; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },

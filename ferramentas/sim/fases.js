@@ -61,16 +61,19 @@ function jogar(nFase, burro, nivel) {
   if (!burro && Bt.custoFabrica() !== null && B.recursos >= Bt.custoFabrica() + 600) Bt.construirFabrica();
   let g = 0; while (tentaCarta() && g++ < 20) {}
   Bt.comecar();
-  let t = 0, prox = 0, tm = 0, idas = 0, baixas = 0, tAtq = 0;
+  let t = 0, prox = 0, tm = 0, tg = 0, idas = 0, baixas = 0, tAtq = 0, fabCaiu = 0;
+  const SEM_TUNEL = !!arg("semtunel", false);   // --semtunel: joga como antes da defesa das fábricas (nem carga, nem sentinela)
   const dt = 1 / 30, SAI = +arg("sai", 3), SAI_Z = +arg("saiz", 8), VOLTA_Z = +arg("voltaz", 18);
   while (B.estado === "batalha" && t < 900) {
-    Bt.passo(dt); for (let i = 0; i < B.eventos.length; i++) if (B.eventos[i].t === "baixa") baixas++; B.eventos.length = 0; t += dt; prox -= dt; tm -= dt; if (B.postura === "atacar") tAtq += dt;
+    Bt.passo(dt); for (let i = 0; i < B.eventos.length; i++) { if (B.eventos[i].t === "baixa") baixas++; else if (B.eventos[i].t === "fabricaCaiu") fabCaiu++; } B.eventos.length = 0; t += dt; prox -= dt; tm -= dt; if (B.postura === "atacar") tAtq += dt;
     if (arg("rastro", false) && Math.floor(t / 10) !== Math.floor((t - dt) / 10)) console.log("  t" + Math.round(t) + " " + B.postura.slice(0, 3) + " rec " + Math.round(B.recursos) + " | " + B.esquadroes.filter(Bt.movel).map(function(e) { return e.id.slice(0, 4) + "@" + Math.round(e.x) + "(" + e.membros.filter(function(m) { return m.vivo; }).length + ")"; }).join(" ") + " | z " + B.zumbis.filter(function(z) { return z.vivo; }).length + " frente " + Math.round(Math.min.apply(null, B.zumbis.filter(function(z) { return z.vivo && !z.sub; }).map(function(z) { return z.x; }).concat([9999]))) + " | ninhos " + B.ninhos.map(function(n) { return Math.round(n.x) + ":" + Math.round(n.vida / n.max * 100); }).join(" ") + " muro " + Math.round(Bt.muroFrente().x));
-    if (tm <= 0 && B.zumbis.length) { Bt.atirarMorteiro(); tm = burro ? 4 : 1.6; }   // o esperto atira quase sempre; o burro, de vez em quando
+    if (tm <= 0 && B.zumbis.length) { Bt.atirarMorteiro(); tm = burro ? 4 : 1.6; }
+    tg -= dt; if (tg <= 0 && !SEM_TUNEL && B.zumbis.some(function(z) { return z.vivo && z.sub; })) { Bt.detonar(); tg = burro ? 7 : 2.8; }   // carga do túnel: o esperto usa quase sempre que recarrega   // o esperto atira quase sempre; o burro, de vez em quando
     if (prox <= 0) {
       prox = burro ? 4 : 1;
       if (!burro && Bt.custoFabrica() !== null && B.fabricas.filter(function(f) { return f.viva; }).length < 3 && B.tBatalha < 70 && B.recursos >= Bt.custoFabrica() + 200) Bt.construirFabrica();
       else tentaCarta();
+      if (!burro && !SEM_TUNEL && Bt.custoGuarda() !== null && B.recursos >= Bt.custoGuarda() + 150 && B.zumbis.some(function(z) { return z.vivo && z.sub; })) Bt.comprarGuarda();   // sentinela quando aparece cavador
       if (!burro) B.suportes.forEach(function(s, i) { if (Bt.suportePronto(s)) Bt.usarSuporte(i); });
       if (ATACA) {   // RTS: "sempre" = manda atacar desde o começo; sem valor = ataca com 3+ esquadrões de pé e recua com 1
         const mv = B.esquadroes.filter(Bt.movel).length, nz = B.zumbis.filter(function(z) { return z.vivo && !z.sub; }).length;
@@ -82,7 +85,7 @@ function jogar(nFase, burro, nivel) {
       if (!burro && !arg("semfuria", false)) { Bt.coletarProntas(); if (Bt.furiaPronta() && B.zumbis.length >= 6) Bt.usarFuria(); }   // o esperto recolhe as barras e solta o Fogo total
     }
   }
-  return { venceu: B.estado === "vitoria", t: t, muros: B.camada + (B.estado === "derrota" ? 1 : 0), sobra: B.recursos, total: B.total, mortos: B.mortos, furias: B.furia.usos, coletas: B.coletas || 0, ninhos: B.ninhosMortos, nNinhos: B.ninhos.length, idas: idas, baixas: baixas, vidaN: B.ninhos.map(function(n) { return Math.round(n.vida / n.max * 100); }).join("/"), tAtq: tAtq, postos: B.postos.filter(function(p) { return p.dono; }).length };
+  return { venceu: B.estado === "vitoria", t: t, muros: B.camada + (B.estado === "derrota" ? 1 : 0), sobra: B.recursos, total: B.total, mortos: B.mortos, furias: B.furia.usos, coletas: B.coletas || 0, ninhos: B.ninhosMortos, nNinhos: B.ninhos.length, idas: idas, baixas: baixas, fabCaiu: fabCaiu, guardas: B.guardas.length, vidaN: B.ninhos.map(function(n) { return Math.round(n.vida / n.max * 100); }).join("/"), tAtq: tAtq, postos: B.postos.filter(function(p) { return p.dono; }).length };
 }
 // ---------- modo Humanos x Zumbis: robô humano contra robô da horda ----------
 //   node ferramentas/sim/fases.js --versus [--n 40] [--h 2] [--z 2]   (h, z = nível do robô de cada lado: 0, 1, 2)
@@ -117,8 +120,8 @@ if (arg("versus", false)) {
 const fases = String(arg("fases", "1,2,3,4,5,6,7,8,9,10")).split(",").map(Number), N = +arg("n", 8), nivel = +arg("nivel", 1), burro = !!arg("burro", false);
 // nível médio das cartas: 1 até a fase 4, depois 2 (cópias das caixas)
 fases.forEach(function(nf) {
-  let v = 0, t = 0, muros = 0, sobra = 0, tot = 0, fu = 0, co = 0, ni = 0, nn = 0, ba = 0;
-  for (let i = 0; i < N; i++) { const r = jogar(nf, burro, nf <= 4 ? nivel : nivel + 1); if (r.venceu) v++; t += r.t; muros += r.muros; sobra += r.sobra; tot = r.total; fu += r.furias; co += r.coletas; ni += r.ninhos; nn = r.nNinhos; ba += r.baixas; if (arg("detalhe", false)) console.log("   idas " + r.idas + " · atacando " + Math.round(r.tAtq) + "s de " + Math.round(r.t) + "s · vida dos ninhos % " + r.vidaN + " · baixas " + r.baixas + " · muros " + r.muros); }
-  console.log("fase " + nf + ": vence " + Math.round(v / N * 100) + "% · " + Math.floor(t / N / 60) + "m" + String(Math.round(t / N % 60)).padStart(2, "0") + "s · muros caídos " + (muros / N).toFixed(1) + " · sobra " + Math.round(sobra / N) + " · zumbis " + tot + " · fogo total " + (fu / N).toFixed(1) + " · coletas " + Math.round(co / N) + " · ninhos " + (ni / N).toFixed(1) + "/" + nn + " · baixas " + Math.round(ba / N));
+  let v = 0, t = 0, muros = 0, sobra = 0, tot = 0, fu = 0, co = 0, ni = 0, nn = 0, ba = 0, fc = 0, gu = 0;
+  for (let i = 0; i < N; i++) { const r = jogar(nf, burro, nf <= 4 ? nivel : nivel + 1); if (r.venceu) v++; t += r.t; muros += r.muros; sobra += r.sobra; tot = r.total; fu += r.furias; co += r.coletas; ni += r.ninhos; nn = r.nNinhos; ba += r.baixas; fc += r.fabCaiu; gu += r.guardas; if (arg("detalhe", false)) console.log("   idas " + r.idas + " · atacando " + Math.round(r.tAtq) + "s de " + Math.round(r.t) + "s · vida dos ninhos % " + r.vidaN + " · baixas " + r.baixas + " · muros " + r.muros); }
+  console.log("fase " + nf + ": vence " + Math.round(v / N * 100) + "% · " + Math.floor(t / N / 60) + "m" + String(Math.round(t / N % 60)).padStart(2, "0") + "s · muros caídos " + (muros / N).toFixed(1) + " · sobra " + Math.round(sobra / N) + " · zumbis " + tot + " · fogo total " + (fu / N).toFixed(1) + " · coletas " + Math.round(co / N) + " · ninhos " + (ni / N).toFixed(1) + "/" + nn + " · baixas " + Math.round(ba / N) + " · fábricas perdidas " + (fc / N).toFixed(1) + " · sentinelas " + (gu / N).toFixed(1));
 });
 if (arg("debug", false)) { const B = ctx.Batalha.B; console.log("restam", B.zumbis.map(function(z) { return z.id + "@" + Math.round(z.x) + (z.sub ? "s" : "") + " hp" + Math.round(z.vida) + (z.batendo ? " batendo" : ""); }).join(", "), "| fila", B.fila.length, "| fabricas", B.fabricas.map(function(f) { return f.viva ? Math.round(f.vida) : "-"; }).join(","), "| esq", B.esquadroes.map(function(e) { return e.id + "@" + Math.round(e.x); }).join(" ")); }

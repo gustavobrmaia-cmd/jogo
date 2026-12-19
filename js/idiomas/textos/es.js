@@ -117,6 +117,8 @@ TEXTOS.es = {
   fogo_total: "¡FUEGO TOTAL!",
   guia_furia: "¡Fuego total listo! ¡Pulsa el botón de fuego!",
   guia_coleta: "¡Toca el lingote de oro de la fábrica!",
+  guia_cavador: "¡Excavadores en el túnel! ¡Tócalos para volarlos!",
+  guia_sentinela: "Compra el centinela: protege las fábricas solo.",
   furia_dica: "¡Dale a los zombis con el mortero para cargarlo!",
   toque_comecar: "¡Toca para empezar!",
   ordem_atacar: "¡AL ATAQUE!",

@@ -45,7 +45,7 @@ const TelasJogo = (function() {
       lista.appendChild(c);
     });
     const prox = d.proxima;
-    el("caixaSeguir").textContent = d.comprada ? t("voltar") : prox ? t("proxima_fase") : t("menu");
+    el("caixaSeguir").textContent = d.comprada ? t("voltar") : t("continuar");   // segue para o menu (o Jogar de lá já é a fase seguinte)
     el("caixaMais").classList.toggle("escondido", !!d.comprada || !!d.jaGanhou || !Poki.premiadoDisponivel());
     Som.tocar("caixa");
   }
@@ -147,8 +147,12 @@ const TelasJogo = (function() {
     if (!rh.firstChild) { rh.appendChild(Jogo.icone("n_fuzileiros_m0")); rz.appendChild(Jogo.icone("z_civil_a0")); }
     const bs = el("vsNiveis").children; for (let i = 0; i < bs.length; i++) bs[i].classList.toggle("marcado", +bs[i].dataset.n === Progresso.d.vsNivel);
   }
-  function menu() {
-    const s = Progresso.d;
+  // nov (opcional) = o que há de novo: acende o aviso no botão Cartas (carta ou cópia nova) e no Base (dá para comprar alguma coisa)
+  function menu(nov) {
+    const s = Progresso.d, bd = el("menuDeck"), bb = el("menuBase");
+    if (bd && nov) bd.classList.toggle("aviso", !!nov.deck);
+    if (bb) { const b = s.base, falta = function(lista, tem) { return lista.some(function(o) { return o.preco > 0 && o.preco <= s.moedas && !tem[o.id]; }); };
+      bb.classList.toggle("aviso", !!b && (falta(OBRAS, b.obras || {}) || falta(PINTURAS, b.pinturas || {}) || falta(LUZES_BASE, b.luzes || {}))); }
     el("menuFase").textContent = t("fase_n", Math.min(s.fase, FASES.length)); el("menuMoedas").textContent = fmt(s.moedas);
     el("menuEstrelas").textContent = Progresso.totalEstrelas() + "/" + FASES.length * 3;
   }

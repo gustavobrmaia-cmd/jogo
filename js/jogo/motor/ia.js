@@ -32,10 +32,13 @@ const IA = (function() {
     const B = Batalha.B; if (!B || B.estado !== "batalha") return;
     st.t -= dt; st.tm -= dt;
     if (st.tm <= 0 && B.zumbis.length) { Batalha.atirarMorteiro(); st.tm = [4, 2.4, 1.6][st.nivel]; }
+    const cavando = B.zumbis.some(function(z) { return z.vivo && z.sub; });
+    st.tg = (st.tg || 0) - dt; if (cavando && st.tg <= 0) { Batalha.detonar(); st.tg = [8, 4, 2.6][st.nivel]; }   // carga do túnel
     if (st.t > 0) return;
     st.t = [3.2, 1.6, 1][st.nivel];
     if (st.nivel > 0 && Batalha.custoFabrica() !== null && vivas(B) < 3 && B.tBatalha < 70 && B.recursos >= Batalha.custoFabrica() + 200) Batalha.construirFabrica();
     else cartaHumano(B);
+    if (st.nivel > 0 && cavando && Batalha.custoGuarda() !== null && B.guardas.length < st.nivel && B.recursos >= Batalha.custoGuarda() + 150) Batalha.comprarGuarda();   // sentinela: normal compra 1, difícil até 2
     if (st.nivel > 0) B.suportes.forEach(function(s, i) { if (Batalha.suportePronto(s)) Batalha.usarSuporte(i); });
   }
 

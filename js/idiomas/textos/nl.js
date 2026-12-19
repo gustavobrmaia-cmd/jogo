@@ -117,6 +117,8 @@ TEXTOS.nl = {
   fogo_total: "VOL VUUR!",
   guia_furia: "Vol vuur is klaar! Druk op de vuurknop!",
   guia_coleta: "Tik op de goudstaaf bij de fabriek!",
+  guia_cavador: "Gravers in de tunnel! Tik erop om ze op te blazen!",
+  guia_sentinela: "Koop de wachtpost: die beschermt de fabrieken vanzelf.",
   furia_dica: "Raak zombies met de mortier om het op te laden!",
   toque_comecar: "Tik om te beginnen!",
   ordem_atacar: "AANVALLEN!",

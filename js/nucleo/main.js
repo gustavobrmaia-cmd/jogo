@@ -15,14 +15,15 @@
   function faseAtual() { return Math.min(Progresso.d.fase, FASES.length); }
 
   // ---------- telas ----------
+  const novidade = { deck: false };   // o que há de novo para ver no menu (acende um aviso no botão)
   Telas.registrar("carregando", {});
   Telas.registrar("menu", {
-    entrar: function(d) { if (!d.voltou) Jogo.vitrine(); TelasJogo.menu(); },
+    entrar: function(d) { if (!d.voltou) Jogo.vitrine(); TelasJogo.menu(novidade); },
     acoes: {
       jogar: function() { Telas.ir("jogo", { fase: faseAtual() }); },
       versus: function() { Telas.ir("versus"); },
       mapa: function() { Telas.ir("mapa"); },
-      deck: function() { Telas.abrir("deck"); },
+      deck: function() { novidade.deck = false; Telas.abrir("deck"); },
       base: function() { Telas.abrir("base"); },
       config: function() { Telas.abrir("config"); }
     }
@@ -41,7 +42,7 @@
     },
     sair: function() { rodando = false; },
     passo: function() { if (Entrada.apertou("pausa")) pausar(); },
-    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), furia: noJogo("furia"), postura: noJogo("postura"), forma: noJogo("forma"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
+    acoes: { pausar: function() { pausar(); }, carta: noJogo("carta"), suporte: noJogo("suporte"), iniciar: noJogo("iniciar"), fabrica: noJogo("fabrica"), guarda: noJogo("guarda"), furia: noJogo("furia"), postura: noJogo("postura"), forma: noJogo("forma"), velocidade: noJogo("velocidade"), horda: noJogo("horda") },
     voltar: function() { pausar(); }
   });
   function pausar() {
@@ -81,15 +82,16 @@
       if (d.voltou) return;
       this.comprada = !!d.comprada;
       TelasJogo.caixa(d.premios, { comprada: d.comprada, proxima: proximaFase(), jaGanhou: ganhouExtra });
+      if ((d.premios || []).some(function(p) { return p.tipo !== "moedas"; })) novidade.deck = true;   // carta nova ou cópia: o botão Cartas do menu avisa
       Poki.medir("caixa", d.comprada ? "comprada" : "vitoria", "aberta");
     },
     acoes: {
-      seguir: function() { const p = proximaFase(); if (this.comprada) Telas.ir("mapa"); else if (!p) Telas.ir("menu"); else Telas.ir("jogo", { fase: p }); },
+      seguir: function() { Telas.ir(this.comprada ? "mapa" : "menu"); },   // depois de cada batalha passa-se pelo menu (cartas, base, mapa); o botão Jogar já mostra a fase seguinte
       maisUma: function(b) {
         if (b) b.disabled = true;
         Poki.premiado().then(function(assistiu) {
           if (b) b.disabled = false;
-          if (assistiu && Telas.atual === "caixa") { ganhouExtra = true; Poki.medir("premiado", "caixa", "aberta"); TelasJogo.caixa(Progresso.abrirCaixa(), { proxima: proximaFase(), jaGanhou: true }); }
+          if (assistiu && Telas.atual === "caixa") { ganhouExtra = true; novidade.deck = true; Poki.medir("premiado", "caixa", "aberta"); TelasJogo.caixa(Progresso.abrirCaixa(), { proxima: proximaFase(), jaGanhou: true }); }
         });
       }
     },

@@ -117,6 +117,8 @@ TEXTOS.ja = {
   fogo_total: "一斉射撃!",
   guia_furia: "一斉射撃の準備完了!炎のボタンを押そう!",
   guia_coleta: "工場の金の延べ棒をタップ!",
+  guia_cavador: "トンネルに穴掘りゾンビ!タップして爆破しよう!",
+  guia_sentinela: "セントリーガンを買おう。工場を自動で守ってくれる。",
   furia_dica: "迫撃砲でゾンビを倒してチャージ!",
   toque_comecar: "タップしてスタート!",
   ordem_atacar: "突撃!",

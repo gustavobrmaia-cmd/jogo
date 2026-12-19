@@ -117,6 +117,8 @@ TEXTOS.it = {
   fogo_total: "FUOCO A VOLONTÀ!",
   guia_furia: "Fuoco a volontà pronto! Premi il pulsante del fuoco!",
   guia_coleta: "Tocca il lingotto d'oro della fabbrica!",
+  guia_cavador: "Scavatori nel tunnel! Toccali per farli saltare!",
+  guia_sentinela: "Compra la sentinella: protegge le fabbriche da sola.",
   furia_dica: "Colpisci gli zombi con il mortaio per caricarlo!",
   toque_comecar: "Tocca per iniziare!",
   ordem_atacar: "ALL'ATTACCO!",

@@ -100,7 +100,7 @@ const Jogo = (function() {
       ss.appendChild(b);
     });
     // a largura das cartas depende de quantas cartas e quantos botões de apoio dividem a faixa de baixo
-    const pn = el("painel"); pn.style.setProperty("--nc", Math.max(1, B.deck.length)); pn.style.setProperty("--ns", B.suportes.length + 1);
+    const pn = el("painel"); pn.style.setProperty("--nc", Math.max(1, B.deck.length)); pn.style.setProperty("--ns", B.suportes.length + 2);   // suportes + fábrica + sentinela: a largura das cartas desconta todos
     el("hudFase").textContent = j.vs ? t("versus") : t("fase_n", j.fase);
     // modo versus: quem comanda a horda ganha a barra de cartas de zumbi; quem não defende perde as cartas de soldado
     const tela = el("t-jogo"), hz = el("horda"); hz.textContent = "";
@@ -162,6 +162,10 @@ const Jogo = (function() {
     classe(el("t-jogo"), "com-mapa", temCampo && B.estado === "batalha", "mapa");
     const custoF = Batalha.custoFabrica(), bf = el("btnFabrica");
     classe(bf, "escondido", custoF === null, "fab"); if (custoF !== null) { poe("fabCusto", "textContent", String(custoF)); classe(bf, "cara", B.recursos < custoF, "fab"); }
+    // sentinela do túnel: some quando já comprou todas (ou não sobrou fábrica); pisca quando há cavador a caminho e ainda não tem nenhuma
+    const custoG = Batalha.portaGaleria() === null ? null : Batalha.custoGuarda(), bg = el("btnGuarda"), cavando = B.estado === "batalha" && B.zumbis.some(function(z) { return z.vivo && z.sub; });
+    classe(bg, "escondido", custoG === null, "gu");
+    if (custoG !== null) { poe("guardaCusto", "textContent", String(custoG)); classe(bg, "cara", B.recursos < custoG, "gu"); classe(bg, "chama", cavando && !B.guardas.length && B.recursos >= custoG, "gu"); }
     const cs = el("cartas").children;
     for (let i = 0; i < cs.length; i++) { const id = cs[i].dataset.id; classe(cs[i], "cara", B.recursos < CARTA[id].custo, "c" + i); classe(cs[i], "sel", j.sel === id, "c" + i); }
     const ss = el("suportes").children;
@@ -176,6 +180,8 @@ const Jogo = (function() {
     if (j.espera) txt = t("toque_comecar");
     else if (j.tAviso > 0) txt = j.aviso;
     else if (j.vs && j.vivo) { if (B.estado === "preparando" || B.tBatalha < 9) txt = t(j.ctlH && j.ctlZ ? "vs_regra" : j.ctlH ? "vs_humanos_d" : "vs_zumbis_d"); }
+    else if (j.vivo && j.ctlH && B.estado === "batalha" && !j.sel && Progresso.d.vitorias < 6 && !B.guardas.length && B.zumbis.some(function(z) { return z.vivo && z.sub; }) && (B.galeria.tiros < 2 || Batalha.custoGuarda() !== null && B.recursos >= Batalha.custoGuarda()))
+      txt = t(B.galeria.tiros < 2 ? "guia_cavador" : "guia_sentinela");   // cavador no túnel: primeiro ensina o toque, depois a sentinela
     else if (Progresso.d.vitorias < 2 && j.vivo && B.estado === "batalha") {   // quem está chegando aprende jogando, uma coisa de cada vez
       if (j.sel) txt = t("guia_vaga");
       else if (Batalha.furiaPronta()) txt = t("guia_furia");
@@ -240,6 +246,8 @@ const Jogo = (function() {
       const i = +origem.dataset.i;
       if (!Batalha.usarSuporte(i)) { Som.tocar("erro"); if (B.estado === "preparando") aviso(t("guia_iniciar")); }
     } else if (nome === "fabrica") { if (!Batalha.construirFabrica()) { aviso(t("sem_recurso")); Som.tocar("erro"); } }
+    else if (nome === "guarda") { if (!Batalha.comprarGuarda()) { aviso(t("sem_recurso")); Som.tocar("erro"); } }
+    else if (nome === "detonar") { if (!Batalha.detonar()) Som.tocar("erro"); }   // carga do túnel no cavador mais perto das fábricas
     else if (nome === "velocidade") { if (!j.vs) j.vel = j.vel === 1 ? 2 : 1; }
   }
   window.addEventListener("keydown", function(e) {
@@ -250,7 +258,7 @@ const Jogo = (function() {
     if (j.ctlZ && hz >= 0) { const b = el("horda").children[hz]; if (b) acao("horda", b); return; }
     if (n >= 0) { const b = el(j.ctlH ? "cartas" : "horda").children[n === 0 ? 9 : n - 1]; if (b) acao(j.ctlH ? "carta" : "horda", b); }
     else if (c === "KeyQ" || c === "KeyE" || c === "KeyR") { const b = el("suportes").children["QER".indexOf(c.slice(3))]; if (b) acao("suporte", b); }
-    else if (c === "KeyF") acao("fabrica"); else if (c === "KeyV") acao("velocidade");
+    else if (c === "KeyF") acao("fabrica"); else if (c === "KeyV") acao("velocidade"); else if (c === "KeyZ") acao("guarda"); else if (c === "KeyX") acao("detonar");
     else if (c === "KeyG") acao("furia"); else if (c === "KeyC") acao("coletar"); else if (c === "KeyT") acao("postura"); else if (c === "KeyY") acao("forma");
   });
 
@@ -283,7 +291,7 @@ const Jogo = (function() {
           }
         }
         else if (j.moveu) Cena.rolar(j.pxAnt - p.x);
-        else { j.tSeg += dt; if (j.ctlH && j.tSeg > 0.18 && !j.sel && Cena.campoDeTiro(p.x, p.y)) Batalha.atirarMorteiro(Cena.mundoX(p.x)); }   // segurando: continua atirando
+        else { j.tSeg += dt; if (j.ctlH && j.tSeg > 0.18 && !j.sel) { if (Cena.campoDeTiro(p.x, p.y)) Batalha.atirarMorteiro(Cena.mundoX(p.x)); else if (Cena.galeriaEm(p.x, p.y)) Batalha.detonar(Cena.mundoX(p.x)); } }   // segurando: continua atirando
         j.pxAnt = p.x;
       } else if (j.pressionado) {
         j.pressionado = false;
@@ -300,6 +308,7 @@ const Jogo = (function() {
             if (f && !f.viva) acao("fabrica");
             else if (f && Batalha.coletar(f)) { /* recolheu a barra pronta */ }
             else if (Cena.campoDeTiro(j.px0, j.py0)) Batalha.atirarMorteiro(Cena.mundoX(j.px0));
+            else if (Cena.galeriaEm(j.px0, j.py0)) Batalha.detonar(Cena.mundoX(j.px0));   // toque no túnel: a carga daquele ponto explode
           }
         }
         j.pego = null; j.arrastando = false;
@@ -311,7 +320,7 @@ const Jogo = (function() {
       }
       if (Entrada.apertou("confirmar")) { if (j.sel) jogar(j.sel); else if (B.estado === "preparando" && (B.esquadroes.length || !j.ctlH)) acao("iniciar"); else if (B.estado === "batalha" && j.ctlH) Batalha.atirarMorteiro(); }
       Cena.mira = j.ctlH && B.estado === "batalha" && !j.sel && !j.pego && Entrada.dispositivo === "mouse" && Telas.atual === "jogo" && Cena.campoDeTiro(p.x, p.y) ? { x: p.x, y: p.y } : null;
-      if (j.ctlH && Entrada.apertou("acao2")) { if (Batalha.coletarProntas() || Batalha.usarFuria()) return hud();
+      if (j.ctlH && Entrada.apertou("acao2")) { if (Batalha.coletarProntas() || Batalha.usarFuria() || Batalha.detonar()) return hud();
         const i = B.suportes.findIndex(function(s) { return Batalha.suportePronto(s); }); if (i >= 0) Batalha.usarSuporte(i); else if (j.sel) selecionar(null); }
     }
     if (!j.vivo) Cena.mira = null;

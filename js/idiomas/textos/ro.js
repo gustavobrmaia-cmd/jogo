@@ -117,6 +117,8 @@ TEXTOS.ro = {
   fogo_total: "FOC TOTAL!",
   guia_furia: "Focul total e gata! Apasă butonul de foc!",
   guia_coleta: "Atinge lingoul de aur de la fabrică!",
+  guia_cavador: "Săpători în tunel! Atinge-i ca să-i arunci în aer!",
+  guia_sentinela: "Cumpără santinela: apără singură fabricile.",
   furia_dica: "Lovește zombii cu mortierul ca să-l încarci!",
   toque_comecar: "Atinge pentru a începe!",
   ordem_atacar: "LA ATAC!",

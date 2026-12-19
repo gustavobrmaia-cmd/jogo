@@ -117,6 +117,8 @@ TEXTOS.vi = {
   fogo_total: "TỔNG HỎA LỰC!",
   guia_furia: "Tổng hỏa lực đã sẵn sàng! Nhấn nút lửa!",
   guia_coleta: "Chạm vào thỏi vàng ở nhà máy!",
+  guia_cavador: "Lũ đào hầm trong đường hầm! Chạm vào chúng để cho nổ!",
+  guia_sentinela: "Mua súng canh gác: nó tự bảo vệ nhà máy.",
   furia_dica: "Bắn trúng zombie bằng súng cối để nạp!",
   toque_comecar: "Chạm để bắt đầu!",
   ordem_atacar: "TẤN CÔNG!",
