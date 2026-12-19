@@ -310,8 +310,10 @@ module.exports = async function mecanicas(pg, confere) {
     o.naMira = n0.x - 50 - tq.x <= MUNDO.vista && n0.vida < v1 - 100; o.ondeTq = Math.round(tq.x - mx) + " " + Math.round(at.x - mx) + " " + Math.round(fz.x - mx) + " ninho " + Math.round(v1 - n0.vida);
     // ---- o ninho se defende: cospe em quem chega e solta um enxame a cada terço de vida perdido ----
     o.cuspiu = n("cospe") >= 2;
-    evs = []; const tot0 = B.total; n0.vida = n0.max * 0.6; passo(0.1); const e1 = n("enxame"), z1 = B.zumbis.length; n0.vida = n0.max * 0.3; passo(0.1);
+    evs = []; B.zumbis.length = 0; const tot0 = B.total; n0.vida = n0.max * 0.6; passo(0.1); const e1 = n("enxame"), z1 = B.zumbis.length; n0.vida = n0.max * 0.3; passo(0.1);
+    const ninhada = evs.filter((e) => e.t === "enxame"), idN = ninhadaDaFase(B.fase);
     o.enxame = e1 + " " + z1 + " " + n("enxame") + " " + B.zumbis.length + " " + (B.total - tot0);
+    o.ninhadaOk = e1 === 1 && z1 >= 2 && ninhada.length === 2 && ninhada.every((e) => e.id === idN && e.n >= 2) && B.total - tot0 === ninhada[0].n + ninhada[1].n;
     B.zumbis.length = 0;
     // ---- RECUAR: cada um volta para uma vaga própria atrás do muro; zumbi sozinho no posto retoma ele ----
     evs = []; o.recuar = Bt.mudarPostura("defender");
@@ -322,7 +324,7 @@ module.exports = async function mecanicas(pg, confere) {
     // ---- ninho derrubado: cancela a parte dele da horda, paga, enche o Fogo total, e a horda passa a sair do próximo ----
     n0.vida = n0.max; Bt.mudarPostura("atacar"); passo(11); evs = []; B.zumbis.length = 0;   // (vida cheia: o ninho só cai quando o teste mandar)
     const fila0 = B.fila.length, tot1 = B.total, rec0 = B.recursos; B.furia.v = 0;
-    n0.vida = 5; B.morteiro.cd = 0; Bt.atirarMorteiro(n0.x - 30); passo(1.6);
+    n0.marcos = 0; n0.vida = 5; B.morteiro.cd = 0; Bt.atirarMorteiro(n0.x - 30); passo(1.6);   // marcos = 0: a ninhada já saiu (o teste olha só o cancelamento)
     const ev = evs.filter((e) => e.t === "ninhoCaiu")[0] || {};
     o.caiu = !n0.vivo && B.ninhosMortos === 1 && ev.restam === 1 && ev.premio === C.premio;
     o.cancelou = ev.cancelou + " de " + fila0 + " -> " + B.fila.length + " total " + (tot1 - B.total); o.cancelouCerto = ev.cancelou === Math.floor(fila0 / 2) && B.fila.length === fila0 - ev.cancelou && tot1 - B.total === ev.cancelou;
@@ -342,7 +344,7 @@ module.exports = async function mecanicas(pg, confere) {
   confere("RTS: ordem manda o esquadrão para o ponto do campo (metralhadora do muro não sai; ninguém passa do ninho)", rts.movel === "true true false" && rts.ordenou && rts.topoNao === false && rts.ordem === "ponto 240 1 1 1" && rts.chegou && rts.limite, JSON.stringify([rts.movel, rts.ordenou, rts.topoNao, rts.ordem, rts.chegou, rts.limite]));
   confere("RTS: posto avançado é tomado com tropa em cima (" + CAMPO.posto.tempo + " s) e o morteiro passa a alcançar o ninho", rts.alcTropa && rts.tomando && rts.tomou && rts.atirou && rts.caiOnde === 0 && rts.morteiroNoNinho, JSON.stringify([rts.alcTropa, rts.tomando, rts.tomou, rts.atirou, rts.caiOnde, rts.morteiroNoNinho]));
   confere("RTS: ATACAR leva a tropa até o ninho (infantaria atrás do blindado, tropa nova já sai atacando) e o ninho apanha", rts.atacar && rts.postura === "atacar atacar atacar - 1" && rts.novo === "atacar" && rts.formacao && rts.naMira, JSON.stringify([rts.postura, rts.novo, rts.formacao, rts.naMira, rts.ondeTq]));
-  confere("RTS: o ninho se defende: cospe em quem chega e solta um enxame de " + CAMPO.enxame + " a cada terço de vida", rts.cuspiu && rts.enxame === "1 " + CAMPO.enxame + " 2 " + CAMPO.enxame * 2 + " " + CAMPO.enxame * 2, rts.enxame + " cuspiu " + rts.cuspiu);
+  confere("RTS: o ninho se defende: cospe em quem chega e, a cada 1/" + CAMPO.enxame.partes + " da vida perdida, solta a ninhada da fase", rts.cuspiu && rts.ninhadaOk, rts.enxame + " cuspiu " + rts.cuspiu);
   confere("RTS: RECUAR traz cada esquadrão para uma vaga própria atrás do muro; zumbi sozinho retoma o posto", rts.recuar && rts.vagas && rts.emCasa && rts.postoFica && rts.perdeu, JSON.stringify([rts.recuar, rts.vagas, rts.vagasTxt, rts.emCasa, rts.postoFica, rts.perdeu]));
   confere("RTS: ninho derrubado cancela a parte dele da horda, paga " + CAMPO.premio + ", enche o Fogo total e a horda passa a sair do próximo", rts.caiu && rts.cancelouCerto && rts.pagou && rts.furia === CAMPO.furia && rts.proximo && rts.saida2, JSON.stringify([rts.caiu, rts.cancelou, rts.pagou, rts.furia, rts.proximo, rts.saida2]));
   confere("RTS: derrubar o último ninho acaba com a horda e vence a fase", rts.alcanca2 && rts.fim && rts.estado === "vitoria 3", JSON.stringify([rts.alcanca2, rts.fim, rts.estado]));

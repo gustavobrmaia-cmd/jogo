@@ -267,3 +267,24 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.
 - **Toque e arrasto**: `Entrada.ponteiro.px/py` guardam o ponto onde o dedo ENCOSTOU; `x/y` já podem ter andado quando o quadro do `apertou` roda. Para pegar coisa na tela (esquadrão, minimapa) use `px/py`.
 - **Testes que avançam o motor na mão** (`passo(seg)` em `mecanicas.js`): o relógio `B.tBatalha` para quando a batalha acaba; o laço precisa sair se `B.estado !== "batalha"`, senão trava a suíte. Medir câmera só depois de ela chegar (`cam.x` perto de `cam.alvoX`), nunca com espera fixa.
+
+## v14 — estratégia e Humanos x Zumbis
+- **Tipos de ameaça**: `AMEACAS` (enxame, rapido, blindado, cuspidor, bruto, explosivo, cavador, chefe); cada zumbi tem `ameaca`
+  (`AMEACA_COMP` em `zumbis.js`) e cada carta/suporte tem `forte` (tabela `FORTE` em `cartas.js`).
+- **Forte contra** (`MUNDO.contra` em `fases.js`): tudo que uma carta ou suporte causa vale `forte` (1,6) no zumbi da ameaça dela e
+  `fraco` (0,3) nos outros; a tropa apanha `guarda` (0,6) de quem ela enfrenta bem e `exposto` (1,3) dos outros. Morteiro, sentinela e
+  carga do túnel são do comandante: dano normal. No motor: `dano(z, v, explosao, forte)` e `machucar(alvo, v, ameaca)`.
+- **Cada fase tem a sua cara**: `f.ameacas` escrito à mão (o que a ficha da fase mostra); `ninhadaDaFase(f)` = o zumbi que o ninho solta
+  a cada 1/4 de vida perdida (`MUNDO.campo.enxame`). **Ninho protegido**: com zumbi vivo em cima da terra ele leva só `campo.cobre.casca`
+  (0,45) do dano (`n.coberto`; a tela desenha casca e cadeado). Com 0,1 a fase 8 não acabava (o chefe dela levanta zumbi sem parar).
+- `MUNDO.danoZumbi` (1,3) multiplica o golpe de todos os zumbis no fim de `fases.js`; o morteiro caiu de 55 para 38. Antes disso o
+  morteiro fazia 30-50% do dano e o deck não decidia nada.
+- **Humanos x Zumbis** (`VERSUS` em `horda.js`): praga acima de `auto.teto` sai sozinha em zumbis (`Batalha.hordaAuto`); o modo tem
+  `contra`, `golpe` (desfaz o danoZumbi) e `morteiro` próprios, porque a horda mistura todas as ameaças e com o forte/fraco da campanha os
+  humanos nunca venciam. `tempoMuro` = segundos a mais no relógio por muro caído (hoje 0: com 5 s ou mais os humanos quase nunca vencem).
+- **Simulador**: `--tabela` (deck certo x errado x robô burro), `--deck certo|errado|padrao`, `--decks` (mostra os decks), `--fontes`
+  (de onde vem o dano). Medição da v14 (n=10): deck certo vence 100% em todas (0m33 a 6m); deck errado vence 100% de 1 a 6 mas 2 a 3x
+  mais devagar, 50% na 7, 0% na 8 e 9, 30% na 10; robô burro 100% nas fases 1-2, 40% na 3, 20% na 4. Versus (n=40, níveis iguais):
+  humanos 85% (nv2), 55% (nv1), 50% (nv0); muros caídos 2 a 2,5; ~3m15.
+- O robô burro perde nas fases 3-4 porque não ataca os ninhos (diminuir a força da fase não muda isso): é o tutorial que tem de ensinar
+  a mandar a tropa atacar.
