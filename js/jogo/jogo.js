@@ -175,6 +175,14 @@ const Jogo = (function() {
       const h = B.estado !== "batalha" || usado ? 100 : Math.round(limitar(s.cd / d.recarga, 0, 1) * 100);
       if (cache["sh" + i] !== h) { cache["sh" + i] = h; ss[i].querySelector(".recarga").style.height = h + "%"; }
     }
+    // RESPOSTA CERTA: a carta ou o suporte forte contra o que está em campo agora ganha uma seta verde (o enxame comum não conta: todo mundo dá conta dele)
+    if (!(j.tAm-- > 0)) {
+      j.tAm = 15; const em = {};
+      if (B.estado === "batalha") B.zumbis.forEach(function(z) { const a = z.vivo && z.d.ameaca; if (a && a !== "enxame") em[a] = 1; });
+      const boa = function(f) { return (f || []).some(function(a) { return em[a]; }); };
+      for (let i = 0; i < cs.length; i++) classe(cs[i], "boa", boa(CARTA[cs[i].dataset.id].forte), "cb" + i);
+      for (let i = 0; i < ss.length; i++) classe(ss[i], "boa", boa(SUPORTE[B.suportes[i].id].forte), "sb" + i);
+    }
     // dica / aviso
     let txt = "";
     if (j.espera) txt = t("toque_comecar");

@@ -407,6 +407,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     c = await centro(pg, '#t-ficha [data-acao="jogar"]'); await toca(pg, tipo, c[0], c[1]); await espera(1000);
     log = await pg.log();
     confere("mapa -> fase 1: commercialBreak -> gameplayStart (o mapa não mostra anúncio sozinho)", log.slice(-5).join(",") === "gameplayStop,commercialBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Jogo.fase)) === 1, log.slice(-5).join(","));
+    // ---- RESPOSTA CERTA: carta forte contra o que está em campo ganha a seta verde (o enxame comum não acende nada) ----
+    const sb = await pg.ev(async () => { const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms)), B = Batalha.B, acesas = () => [...document.querySelectorAll("#cartas .carta.boa")].map((b) => b.dataset.id).sort().join(",");
+      B.zumbis.length = 0; B.fila.forEach((f) => { f.t += 999; }); const comum = Batalha.criarZumbi(ZUMBIS.filter((z) => z.ameaca === "enxame")[0].id, Batalha.muroFrente().x + 420, 0); comum.vida = comum.max = 99999; await pausa(500);
+      const r = { soEnxame: acesas() }; const z = Batalha.criarZumbi(ZUMBIS.filter((q) => q.ameaca === "rapido")[0].id, Batalha.muroFrente().x + 460, 0); z.vida = z.max = 99999; await pausa(500);
+      r.esperado = B.deck.filter((id) => (CARTA[id].forte || []).indexOf("rapido") >= 0).sort().join(","); r.aceso = acesas();
+      B.zumbis.length = 0; await pausa(500); r.depois = acesas(); B.fila.forEach((f) => { f.t -= 999; }); return r; });
+    confere("resposta certa: com zumbi rápido em campo acendem só as cartas fortes contra ele; só com enxame, nenhuma", sb.soEnxame === "" && sb.esperado.length > 0 && sb.aceso === sb.esperado && sb.depois === "", JSON.stringify(sb));
     // ---- Humanos x Zumbis ----
     const foraDe = (sel) => pg.ev((s) => [...document.querySelectorAll(s)].filter((e) => { const r = e.getBoundingClientRect(); return r.width < 1 || r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).length, sel);
     await pad(pg, 9); await pg.ev(() => Telas.acao("menu")); await espera(150);

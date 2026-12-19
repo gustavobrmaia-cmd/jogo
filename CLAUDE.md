@@ -211,6 +211,8 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     (o que não está no deck; trancadas por último), custo médio e a cobertura das 8 ameaças. Tocar em qualquer carta abre a FICHA DA CARTA
     (`#t-carta`: nível, cópias, números, "forte contra", Usar / Tirar). Deck cheio + Usar = modo de troca (`trocaDeck` no `main.js`):
     volta para as cartas e o toque numa carta do deck troca (`Progresso.trocarDeck/trocarSuporte`).
+  - **Resposta certa na batalha**: a carta/suporte forte contra o que está em campo agora ganha a classe `.boa` (seta verde); o enxame
+    comum não conta. Fica no HUD do `jogo.js` (3 vezes por segundo), só lê `z.d.ameaca` e `CARTA[id].forte`.
   - As caixas são telas separadas (não janelas por cima) porque o foco de teclado/controle anda por todos os botões da tela ativa.
   - `.caixa` tem `max-width: 90u`: caixa mais larga precisa do próprio `max-width` (a ficha e as cartas têm). No tablet em pé a tela de
     cartas usa `--u: min(1vmin, .52vh)` para caber sem rolar. O teste exige as duas caixas sem rolagem nos 5 aparelhos.
