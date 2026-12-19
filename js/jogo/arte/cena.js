@@ -586,7 +586,7 @@ const Cena = (function() {
   const RAIO_EXP = [38, 54, 78], QUEDA = 0.42;   // QUEDA: segundos que o zumbi leva para cair (os 5 quadros)
   function explodir(x, y, tam, atraso) {
     const r = RAIO_EXP[tam], at = atraso || 0;
-    fx.push({ k: "flash", x: x, y: y - r * 0.45, r: r * 1.8, t: -at, vida: 0.16 });   // 1) o clarão branco
+    fx.push({ k: "flash", x: x, y: y - r * 0.45, r: r * 1.45, t: -at, vida: 0.13 });   // 1) o clarão branco
     anim(tam >= 2 ? "expg_" : tam >= 1 ? "exp_" : "exps_", x, y, 0.55 + tam * 0.08, { t: -at, brilha: true, luz: r * 1.4, vira: Math.random() < 0.5 });   // 2) a bola de fogo
     fx.push({ k: "anel", x: x, y: y - 2, r: r * 2, cor: "#ffe2b0", t: -at, vida: 0.26 + tam * 0.05 });   // 3) a onda de choque rente ao chão
     fx.push({ k: "gat", t: -at, vida: 0.03, f: function() {   // 4) brasas com rastro e estilhaços soltando fumaça
@@ -632,10 +632,10 @@ const Cena = (function() {
       if (e.k === "gat") { if (!e.feito) { e.feito = true; e.f(); } }
       else if (e.k === "flash") {   // clarão: um disco de luz que encolhe em dois ou três quadros
         const r = e.r * (1 - k * 0.5), m = manchaImg(e.cor || "255,246,214");
-        g.globalCompositeOperation = "lighter"; g.imageSmoothingEnabled = true; g.globalAlpha = 1 - k;
-        g.drawImage(m, x - r, e.y - r, r * 2, r * 2); g.drawImage(m, x - r * 0.5, e.y - r * 0.5, r, r);
+        g.globalCompositeOperation = "lighter"; g.imageSmoothingEnabled = true; g.globalAlpha = (1 - k) * 0.8;
+        g.drawImage(m, x - r, e.y - r, r * 2, r * 2); g.drawImage(m, x - r * 0.45, e.y - r * 0.45, r * 0.9, r * 0.9);
         g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = "source-over";
-        luz(x, e.y, e.r * 1.1, "255,200,120", 1 - k);
+        luz(x, e.y, e.r * 0.9, "255,200,120", (1 - k) * 0.8);
       } else if (e.k === "arde") {   // o chão ardendo depois da explosão: labaredas, brasas subindo e a luz tremendo
         if (Math.random() < dt * (e.forte ? 15 : 9)) fogo(e.x + aleatorio(-e.r, e.r), e.y - aleatorio(0, 5), e.forte && Math.random() < 0.35);
         if (Math.random() < dt * 5) grao(e.x + aleatorio(-e.r, e.r), e.y - 6, aleatorio(-10, 10), -aleatorio(30, 70), CORES_FOGO[1 + Math.floor(Math.random() * 3)], aleatorio(0.5, 1), 1, -30, true);
@@ -1175,10 +1175,10 @@ const Cena = (function() {
     gb.drawImage(telaF, 0, 0, w, h); gb.drawImage(tela, 0, 0, w, h);
     gb.globalCompositeOperation = "multiply"; gb.drawImage(brCv, 0, 0); gb.drawImage(brCv, 0, 0);
     gb2.globalCompositeOperation = "copy"; gb2.imageSmoothingEnabled = true; gb2.drawImage(brCv, 0, 0, w2, h2);
-    const f = 0.34 + 0.3 * cl.e, dw = C.vw * C.esc, dh = C.vh * C.esc;
+    const f = 0.3 + 0.2 * cl.e, dw = C.vw * C.esc, dh = C.vh * C.esc;
     gt.globalCompositeOperation = "lighter"; gt.imageSmoothingEnabled = true;
     gt.globalAlpha = f; gt.drawImage(brCv, 0, 0, w, h, C.rx, C.ry, dw, dh);
-    gt.globalAlpha = Math.min(1, f * 1.5); gt.drawImage(brCv2, 0, 0, w2, h2, C.rx, C.ry, dw, dh);
+    gt.globalAlpha = Math.min(1, f * 1.25); gt.drawImage(brCv2, 0, 0, w2, h2, C.rx, C.ry, dw, dh);
     gt.globalAlpha = 1; gt.globalCompositeOperation = "source-over";
   }
 

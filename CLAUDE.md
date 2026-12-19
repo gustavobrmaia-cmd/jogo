@@ -159,6 +159,10 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   De noite, zumbi e tropa abrem o véu do escuro em volta (`foco`) e o zumbi tem uma poça de luz verde. Clarões ao longe no fundo (`longe`).
   Na vitória a câmera fica onde o último ninho caiu e estouram fogos. Para gravar com o brilho ligado num navegador de teste (que é
   lento): `Cena.qualidade.fixo = true; Cena.qualidade.semBrilho = false`.
+- **Fotos e GIFs** (`ferramentas/gravar/`, saída em `ferramentas/gravar/saida/`, fora do git): `node ferramentas/gravar/fotos.js <pc|pe> [dist]`
+  tira foto de todas as telas; `node ferramentas/gravar/gif.js <defesa|ataque|fogo|ninho> <pc|pe> <seg> <fps> [dist]` (variável `FASE`)
+  grava quadros com o relógio da página na mão (`page.clock`, instalado ANTES de abrir a página: cada quadro vale 1/fps de jogo, então o
+  GIF sai no ritmo real); `python3 ferramentas/gravar/gif.py <pasta> <saida.gif> <largura> <fps>` monta o GIF e uma folha de quadros.
 - **Mecânicas de detalhe** (pedido do dono; testes em `ferramentas/testes/mecanicas.js`):
   - **Metralhadora** = defesa automática **no alto do muro** (`lugar: "topo"`, 2 por muro, sem soldado): não recarrega, o cano esquenta
     (`calor/esfria/superaquece`), a ponta fica em brasa e ela para até esfriar. Zumbi não alcança; cai junto com o muro. Um toque na carta já monta.
