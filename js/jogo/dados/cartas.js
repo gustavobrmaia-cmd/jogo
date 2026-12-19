@@ -58,6 +58,16 @@ const SUPORTES = [
 ];
 const SUPORTE = {}; SUPORTES.forEach(function(s) { SUPORTE[s.id] = s; });
 
+// FORTE CONTRA: as ameaças (AMEACAS em zumbis.js) contra as quais cada carta e cada suporte rende mais. Aparece na carta (tela de
+// cartas) e na ficha da fase; o motor usa a mesma lista (carta.forte / suporte.forte).
+const FORTE = {
+  fuzileiros: ["enxame", "rapido"], metralhadora: ["enxame", "rapido"], atiradores: ["cuspidor", "bruto", "chefe"], lancachamas: ["enxame", "rapido"],
+  bazuca: ["blindado", "bruto"], medicos: [], granadeiros: ["enxame", "explosivo"], jipe: ["rapido", "enxame"], tanque: ["blindado", "bruto", "chefe"],
+  misseis: ["cuspidor", "enxame"], blindado: ["bruto", "explosivo"], arame: ["rapido"], torreta: ["enxame"], minas: ["blindado", "bruto"], reforco: ["explosivo"],
+  artilharia: ["enxame", "cuspidor"], missil: ["bruto", "chefe", "cavador"], helicoptero: ["rapido", "enxame"], bombardeio: ["blindado", "enxame"], suprimentos: []
+};
+CARTAS.forEach(function(c) { c.forte = FORTE[c.id] || []; }); SUPORTES.forEach(function(x) { x.forte = FORTE[x.id] || []; });
+
 // cartas e suportes que a pessoa já tem no começo (o resto vem das caixas)
 const CARTAS_INICIAIS = ["fuzileiros", "metralhadora", "atiradores", "arame", "torreta", "reforco"];
 const SUPORTES_INICIAIS = ["artilharia", "suprimentos"];

@@ -137,4 +137,17 @@ const CENARIO_FASE = ["suburbio", "centro", "industria", "porto", "parque", "via
 const CENARIOS = { colmeia: { poste: "150,255,170" } };
 FASES.forEach(function(f, i) { f.cenario = CENARIO_FASE[i] || ""; });
 FASES.forEach(function(f, i) { f.n = i + 1; f.chefe = f.ondas.some(function(o) { return o.grupos.some(function(g) { return /^b_/.test(g[0]); }); }); });
+// AMEAÇAS DA FASE (1 a 3, da maior para a menor): o que mais pesa na horda dela (quantos x vida), com o chefe sempre na frente e os
+// cavadores lembrados quando vêm em bom número. É o que a ficha da fase mostra para o jogador montar o deck.
+function ameacasDaFase(f) {
+  if (f.ameacas) return f.ameacas;
+  const peso = {}, n = {}; let tot = 0;
+  f.ondas.forEach(function(o) { o.grupos.forEach(function(g) { const z = ZUMBI[g[0]]; if (!z) return; const p = g[1] * z.vida; peso[z.ameaca] = (peso[z.ameaca] || 0) + p; n[z.ameaca] = (n[z.ameaca] || 0) + g[1]; tot += p; }); });
+  let ids = Object.keys(peso).filter(function(a) { return a !== "chefe" && a !== "cavador"; }).sort(function(a, b) { return peso[b] - peso[a]; });
+  ids = ids.filter(function(a, i) { return i === 0 || peso[a] >= tot * 0.14; });
+  const r = []; if (peso.chefe) r.push("chefe");
+  ids.forEach(function(a) { if (r.length < 3) r.push(a); });
+  if ((n.cavador || 0) >= 6) { if (r.length >= 3) r.pop(); r.push("cavador"); }
+  f.ameacas = r; return r;
+}
 function totalZumbis(f) { return f.ondas.reduce(function(s, o) { return s + o.grupos.reduce(function(a, g) { return a + g[1]; }, 0); }, 0); }

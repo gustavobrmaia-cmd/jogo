@@ -8,7 +8,7 @@
 //   ou comprada com moedas. Cada caixa dá 3 prêmios: carta nova, cópias (sobem o nível sozinhas) ou moedas.
 // =========================
 const Progresso = (function() {
-  const DECK_MAX = 10, SUP_MAX = 3, NIVEL_MAX = 5, PRECO_CAIXA = 300;
+  const DECK_MAX = 8, SUP_MAX = 3, NIVEL_MAX = 5, PRECO_CAIXA = 300;
   function d() { return Save.dados; }
   function garantir() {
     const s = d();
@@ -20,7 +20,7 @@ const Progresso = (function() {
     SUPORTES_INICIAIS.forEach(function(id) { if (s.sups.indexOf(id) < 0) s.sups.push(id); });
     if (!s.deck || !s.deck.length) s.deck = CARTAS_INICIAIS.slice(0, DECK_MAX);
     if (!s.supDeck || !s.supDeck.length) s.supDeck = SUPORTES_INICIAIS.slice(0, SUP_MAX);
-    s.deck = s.deck.filter(function(id) { return CARTA[id] && s.cartas[id]; });
+    s.deck = s.deck.filter(function(id) { return CARTA[id] && s.cartas[id]; }).slice(0, DECK_MAX);   // deck de 8 (v14): quem tinha 10 fica com as 8 primeiras
     s.supDeck = s.supDeck.filter(function(id) { return SUPORTE[id] && s.sups.indexOf(id) >= 0; });
     // base: construção de cada lugar, pintura e luz em uso, e o que já foi comprado (o que não tem preço já vem liberado)
     const b = s.base = s.base || {};

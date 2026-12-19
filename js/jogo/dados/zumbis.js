@@ -58,3 +58,10 @@ const ZUMBIS = [
   { id: "b_colosso", comp: "chefe", poder: "colosso", vida: 12000, vel: 13, dano: 150, ritmo: 0.45, muro: 3, premio: 500, tam: 3.3, pele: "#6fae52", roupa: "#8a3a3a", calca: "#3a2a2a", extra: "corrente", bala: 0.8 }
 ];
 const ZUMBI = {}; ZUMBIS.forEach(function(z) { ZUMBI[z.id] = z; });
+
+// AMEAÇAS: o "tipo de problema" que cada zumbi é para a defesa. As cartas dizem contra quais são FORTES (campo "forte" em cartas.js):
+// é o que o jogador olha na ficha da fase (trilha) para montar o deck. z.ameaca = uma destas 8.
+const AMEACAS = ["enxame", "rapido", "blindado", "cuspidor", "bruto", "explosivo", "cavador", "chefe"];
+const AMEACA_COMP = { andador: "enxame", rastejante: "enxame", gritador: "enxame", corredor: "rapido", cao: "rapido", escudo: "blindado", blindado: "blindado",
+  cuspidor: "cuspidor", bruto: "bruto", gigante: "bruto", explosivo: "explosivo", escavador: "cavador", chefe: "chefe" };
+ZUMBIS.forEach(function(z) { z.ameaca = AMEACA_COMP[z.comp] || "enxame"; });
