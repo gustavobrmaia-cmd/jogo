@@ -16,6 +16,7 @@ const Progresso = (function() {
     s.estrelas = s.estrelas || {}; s.cartas = s.cartas || {}; s.sups = s.sups || []; s.moedas = s.moedas || 0; s.caixas = s.caixas || 0;
     s.vitorias = s.vitorias || 0; s.tut = s.tut || 0; s.premios = s.premios || {};
     if (s.vsNivel === undefined) s.vsNivel = 1;   // dificuldade do computador no modo Humanos x Zumbis (0, 1, 2)
+    while (s.fase < FASES.length && s.estrelas[s.fase]) s.fase++;   // quem já tinha vencido a última fase de uma versão antiga (10 fases) ganha a seguinte
     CARTAS_INICIAIS.forEach(function(id) { if (!s.cartas[id]) s.cartas[id] = { n: 1, c: 0 }; });
     SUPORTES_INICIAIS.forEach(function(id) { if (s.sups.indexOf(id) < 0) s.sups.push(id); });
     if (!s.deck || !s.deck.length) s.deck = CARTAS_INICIAIS.slice(0, DECK_MAX);
@@ -126,7 +127,7 @@ const Progresso = (function() {
     s.moedas += moedas; s.estrelas[n] = Math.max(antes, estrelas); s.vitorias++; s.caixas++;
     if (n >= s.fase && n < FASES.length) s.fase = n + 1;
     let garantido;
-    if (primeira && PREMIO_FASE[n] && !s.premios[n]) { garantido = PREMIO_FASE[n]; s.premios[n] = 1; s.garantido = garantido; }
+    if (PREMIO_FASE[n] && !s.premios[n]) { garantido = PREMIO_FASE[n]; s.premios[n] = 1; s.garantido = garantido; }
     Save.salvar();
     return { moedas: moedas, primeira: primeira, garantido: garantido };
   }

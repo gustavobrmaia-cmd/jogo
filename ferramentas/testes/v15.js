@@ -92,6 +92,8 @@ module.exports = async function v15(abrir, opt, tipo, confere) {
     Telas.acao("melhorar"); o.sem = Progresso.nivel("fuzileiros"); s.moedas = o.custo + 5; Telas.acao("melhorar"); o.com = Progresso.nivel("fuzileiros"); o.sobra = s.moedas; s.cartas.fuzileiros = { n: 5, c: 0 }; o.topo = Progresso.custoMelhorar("fuzileiros"); return o; });
   confere("v15 melhorar carta: sem moeda não sobe; com moeda sobe 1 nível e cobra o preço; no máximo não cobra", ml.custo > 0 && ml.cinza && ml.sem === 1 && ml.com === 2 && ml.sobra === 5 && ml.topo === 0, JSON.stringify(ml));
   confere("v15 carta: os botões cabem na tela", (await fora("#t-carta .btn")).length === 0, JSON.stringify(await fora("#t-carta .btn")));
+  const mg = await pg.ev(() => { const s = Progresso.d, g = [s.fase, s.estrelas]; s.fase = 10; s.estrelas = { 9: 2, 10: 3 }; Progresso.garantir(); const f = s.fase; s.fase = g[0]; s.estrelas = g[1]; return f; });
+  confere("v15 progresso antigo: quem terminou as 10 fases da v14 entra com a 11 aberta", mg === 11, String(mg));
   const lg = await pg.log(), g = lg.filter((n) => n === "gameplayStart" || n === "gameplayStop");
   confere("v15 Poki: gameplayStart e gameplayStop sempre alternados", g.every((n, i) => i === 0 || n !== g[i - 1]), g.join(","));
   confere("v15 sem erro de JavaScript", pg.erros.length === 0, pg.erros.join(" | "));
