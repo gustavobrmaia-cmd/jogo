@@ -21,7 +21,8 @@ const SDK = `window.PokiSDK={init:()=>Promise.resolve(),gameLoadingFinished:()=>
     Progresso.d.deck = ["fuzileiros", "atiradores", "metralhadora", "tanque", "bazuca", "granadeiros", "lancachamas", "misseis", "medicos", "blindado"]; Progresso.garantir(); Telas.ir("menu"); });
   await t(1500); await foto("menu");
   await pg.evaluate(() => Telas.acao("mapa")); await t(500); await foto("mapa");
-  await pg.evaluate(() => Telas.acao("deck")); await t(500); await foto("cartas");
+  await pg.evaluate(() => Telas.abrir("ficha", { fase: 7 })); await t(500); await foto("ficha_fase");
+  await pg.evaluate(() => { Telas.ir("menu"); Telas.acao("deck"); }); await t(500); await foto("cartas");
   await pg.click('#t-deck [data-acao="formacoes"]'); await t(400); await pg.click('.formaPeca[data-id="atiradores"]').catch(() => {}); await t(250); await foto("formacoes");
   await pg.evaluate(() => { Telas.ir("menu"); Telas.ir("base"); }); await t(900); await foto("base");
   await pg.evaluate(() => { Telas.ir("menu"); Telas.ir("versus"); }); await t(500); await foto("versus_escolha");

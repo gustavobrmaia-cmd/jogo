@@ -72,7 +72,7 @@ CARTAS.forEach(function(c) { c.forte = FORTE[c.id] || []; }); SUPORTES.forEach(f
 const CARTAS_INICIAIS = ["fuzileiros", "metralhadora", "atiradores", "arame", "torreta", "reforco"];
 const SUPORTES_INICIAIS = ["artilharia", "suprimentos"];
 // caixa garantida depois de vencer pela 1ª vez a fase N (o resto é sorteado)
-const PREMIO_FASE = { 1: "tanque", 2: "bazuca", 3: "s:missil", 4: "granadeiros", 5: "s:helicoptero", 6: "lancachamas", 7: "s:bombardeio" };
+const PREMIO_FASE = { 1: "tanque", 2: "bazuca", 3: "s:missil", 4: "granadeiros", 5: "s:helicoptero", 6: "lancachamas", 7: "s:bombardeio", 8: "blindado", 9: "jipe", 10: "misseis", 11: "medicos", 12: "minas" };
 // cópias para subir de nível: nível 2 com 2 cópias, 3 com +4, 4 com +8...
 function copiasParaNivel(n) { return Math.pow(2, n - 1); }
 function fatorNivel(n) { return 1 + 0.15 * ((n || 1) - 1); }

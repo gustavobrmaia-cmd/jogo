@@ -1,7 +1,7 @@
 "use strict";
 
 // =========================
-// FASES (mundo 1: Campo, 10 fases). Cada fase = ondas; cada onda = grupos [zumbi, quantos, segundos entre um e outro]
+// FASES (20: a Cidade, 1 a 10, e a ZONA VERMELHA, 11 a 20, em que cada fase muda uma regra: f.regra, ver REGRAS em reforcos.js). Cada fase = ondas; cada onda = grupos [zumbi, quantos, segundos entre um e outro]
 // e "pausa" = segundos antes da onda começar (a 1ª conta a partir do Iniciar). Os grupos de uma onda saem juntos.
 // forca: multiplica a vida dos zumbis. muro: multiplica a vida dos 3 muros. moedas: prêmio da vitória (+ estrelas).
 // Ajustado com ferramentas/sim/fases.js (cada fase ~3 a 4 min, vencível com o deck da época).
@@ -42,15 +42,15 @@ const MUNDO = {
   campo: {
     ninhos: [570, 900, 1230],    // o 1º fica logo depois de onde o morteiro alcança sem tropa na frente; os outros, perto (marcha curta)
     postos: [300, 740, 1070],    // um posto antes de cada ninho
-    porFase: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],   // quantos ninhos em cada fase
+    porFase: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 2, 3, 2, 2, 3, 3, 2, 3, 3, 3],   // quantos ninhos em cada fase
     vidaNinho: 5000, comForca: 0, cresce: 0.1,   // vida = vidaNinho x vidaFase[fase] x (1 + comForca x (força da fase - 1)) x (1 + cresce x i)
-    vidaFase: [1.2, 1.25, 1.25, 0.8, 1.7, 0.8, 0.65, 0.8, 0.5, 0.6],   // ajuste fino por fase (simulador): nas fases finais a horda já é o desafio, o ninho pede menos
+    vidaFase: [1.2, 1.25, 1.25, 0.8, 1.7, 0.8, 0.65, 0.8, 0.5, 0.6, 1, 0.8, 1, 1, 0.8, 0.8, 1, 0.8, 0.8, 0.9],   // ajuste fino por fase (simulador): nas fases finais a horda já é o desafio, o ninho pede menos
     premio: 600,                 // minério por ninho destruído
     furia: 0.3,                  // quanto o ninho destruído enche o Fogo total
     cuspe: { cada: 2.4, dano: 10, raio: 30, alcance: 340 },   // o ninho se defende cuspindo em quem chega perto
     // A NINHADA: cada vez que o ninho perde 1/"partes" da vida ele solta de uma vez um grupo do zumbi que manda na fase (ninhadaDaFase):
     // quantos = "vida" x fase[n] / vida do zumbi (entre min e max). É a tropa certa (FORTE contra a 1ª ameaça) que derruba esse grupo depressa.
-    enxame: { partes: 4, vida: 800, min: 2, max: 9, fase: [0.5, 0.6, 0.7, 1, 1, 1, 1, 1, 1, 1] },
+    enxame: { partes: 4, vida: 800, min: 2, max: 9, fase: [0.5, 0.6, 0.7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
     // A HORDA PROTEGE O NINHO: enquanto houver zumbi vivo em cima da terra (cavador não conta), o ninho fecha a casca e leva só "casca" do dano.
     // Campo limpo = ninho aberto. Por isso a ordem é: limpar a onda (com a tropa FORTE contra ela), bater no ninho, limpar a ninhada, bater de novo.
     cobre: { casca: 0.45 },   // 0,1 travava a fase 8 (o chefe dela levanta zumbi sem parar e o ninho nunca abria)
@@ -135,7 +135,58 @@ const FASES = [
     { pausa: 6, grupos: [["z_soldado", 12, 1.6], ["z_lutador", 3, 5]] },
     { pausa: 14, grupos: [["z_gigante", 2, 9], ["z_soldado", 12, 1.6], ["z_lenhador", 4, 4], ["z_gritador", 3, 6]] },
     { pausa: 15, grupos: [["z_pedra", 2, 10], ["z_lutador", 6, 3.5], ["z_soldado", 14, 1.4], ["z_banshee", 3, 6], ["z_minerador", 5, 4]] },
-    { pausa: 20, grupos: [["b_colosso", 1, 1], ["z_gigante", 3, 10], ["z_soldado", 16, 1.3], ["z_lutador", 5, 4], ["z_banshee", 3, 6]] }] }
+    { pausa: 20, grupos: [["b_colosso", 1, 1], ["z_gigante", 3, 10], ["z_soldado", 16, 1.3], ["z_lutador", 5, 4], ["z_banshee", 3, 6]] }] },
+  // ---------- ZONA VERMELHA (11 a 20): os mesmos lugares em outro tempo, cada fase com uma regra especial ----------
+  { regra: "veloz", forca: 2.7, muro: 1.45, moedas: 480, ameacas: ["rapido", "enxame"], ondas: [
+    { pausa: 6, grupos: [["z_corredor", 10, 1.8], ["z_cao", 8, 2]] },
+    { pausa: 14, grupos: [["z_atleta", 12, 1.4], ["z_lobo", 6, 2.4], ["z_soldado", 6, 2.6]] },
+    { pausa: 15, grupos: [["z_lobo", 12, 1.4], ["z_carteiro", 12, 1.5], ["z_banshee", 2, 7]] },
+    { pausa: 16, grupos: [["z_atleta", 16, 1.1], ["z_lobo", 12, 1.3], ["z_soldado", 10, 1.8], ["z_carteiro", 10, 1.6]] }] },
+  { regra: "dobro", forca: 1.5, muro: 1.5, moedas: 510, ameacas: ["enxame", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_civil", 20, 0.9], ["z_fazendeiro", 12, 1.4]] },
+    { pausa: 14, grupos: [["z_operario", 20, 0.9], ["z_rastejante", 16, 1.1]] },
+    { pausa: 15, grupos: [["z_policial", 20, 0.9], ["z_bombeiro", 14, 1.2], ["z_gritador", 3, 6]] },
+    { pausa: 18, grupos: [["b_rainha", 1, 1], ["z_civil", 26, 0.7], ["z_operario", 18, 1], ["z_gosmento", 14, 1.3]] }] },
+  { regra: "explode", forca: 2.8, muro: 1.55, moedas: 540, ameacas: ["explosivo", "enxame"], ondas: [
+    { pausa: 6, grupos: [["z_inchado", 6, 3], ["z_gosmento", 8, 2.2]] },
+    { pausa: 14, grupos: [["z_barril", 6, 3], ["z_policial", 12, 1.6]] },
+    { pausa: 15, grupos: [["z_inchado", 9, 2.4], ["z_soldado", 12, 1.6], ["z_gritador", 2, 8]] },
+    { pausa: 16, grupos: [["z_barril", 10, 2.2], ["z_inchado", 8, 2.6], ["z_gosmento", 16, 1.2]] }] },
+  { regra: "muros", forca: 2.8, muro: 0.8, moedas: 580, ameacas: ["bruto", "chefe"], ondas: [
+    { pausa: 8, grupos: [["z_bruto", 5, 3.6], ["z_operario", 8, 2]] },
+    { pausa: 14, grupos: [["z_lenhador", 6, 3.4], ["z_lutador", 4, 4]] },
+    { pausa: 15, grupos: [["z_gigante", 2, 9], ["z_bruto", 7, 3], ["z_policial", 10, 1.8]] },
+    { pausa: 18, grupos: [["b_acougueiro", 2, 12], ["z_lutador", 7, 3], ["z_lenhador", 5, 3.8]] }] },
+  { regra: "regenera", forca: 2.9, muro: 1.6, moedas: 620, ameacas: ["cuspidor", "enxame", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_cuspidor", 8, 2.4], ["z_gosmento", 8, 2.2]] },
+    { pausa: 14, grupos: [["z_acido", 8, 2.4], ["z_rastejante", 14, 1.4]] },
+    { pausa: 15, grupos: [["z_acido", 10, 2.1], ["z_soldado", 12, 1.6], ["z_cuspidor", 6, 3]] },
+    { pausa: 18, grupos: [["b_rainha", 1, 1], ["z_acido", 12, 1.9], ["z_gosmento", 14, 1.4]] }] },
+  { regra: "chefes", forca: 2.4, muro: 1.65, moedas: 700, ameacas: ["chefe", "bruto"], ondas: [
+    { pausa: 6, grupos: [["b_acougueiro", 1, 1], ["z_bruto", 4, 4]] },
+    { pausa: 16, grupos: [["b_rainha", 1, 1], ["z_lenhador", 5, 3.6]] },
+    { pausa: 18, grupos: [["b_tanque", 1, 1], ["z_lutador", 5, 3.8]] },
+    { pausa: 20, grupos: [["b_necro", 1, 1], ["z_gigante", 2, 10], ["z_bruto", 6, 3.4]] }] },
+  { regra: "cavadores", forca: 2.9, muro: 1.7, moedas: 720, ameacas: ["cavador", "explosivo", "rapido"], ninhada: "z_lobo", ondas: [
+    { pausa: 6, grupos: [["z_toupeira", 6, 3.2], ["z_corredor", 8, 2.2]] },
+    { pausa: 14, grupos: [["z_minerador", 6, 3], ["z_barril", 5, 3.6], ["z_cao", 8, 2]] },
+    { pausa: 15, grupos: [["z_minerador", 8, 2.6], ["z_toupeira", 6, 3], ["z_atleta", 12, 1.6]] },
+    { pausa: 16, grupos: [["z_minerador", 10, 2.4], ["z_barril", 8, 2.8], ["z_lobo", 12, 1.5]] }] },
+  { regra: "morteiro", forca: 3.1, muro: 1.75, moedas: 760, ameacas: ["blindado", "bruto", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_choque", 8, 2.4], ["z_porta", 8, 2.2]] },
+    { pausa: 14, grupos: [["z_cavaleiro", 8, 2.6], ["z_bruto", 5, 4]] },
+    { pausa: 15, grupos: [["z_mergulhador", 7, 3], ["z_choque", 10, 2], ["z_gigante", 1, 1]] },
+    { pausa: 18, grupos: [["b_tanque", 1, 1], ["z_cavaleiro", 10, 2.2], ["z_mergulhador", 6, 3], ["z_lutador", 5, 4]] }] },
+  { regra: "levanta", forca: 2.7, muro: 1.8, moedas: 820, ameacas: ["enxame", "blindado", "chefe"], ondas: [
+    { pausa: 6, grupos: [["z_soldado", 14, 1.5], ["z_policial", 8, 2.2]] },
+    { pausa: 14, grupos: [["z_soldado", 14, 1.4], ["z_cavaleiro", 6, 3], ["z_banshee", 2, 7]] },
+    { pausa: 15, grupos: [["z_bombeiro", 18, 1.2], ["z_choque", 8, 2.4], ["z_gosmento", 10, 1.8]] },
+    { pausa: 18, grupos: [["b_necro", 1, 1], ["z_soldado", 20, 1.1], ["z_cavaleiro", 8, 2.6], ["z_banshee", 3, 6]] }] },
+  { regra: "final", forca: 3.0, muro: 1.9, moedas: 1200, ameacas: ["chefe", "bruto", "blindado"], ondas: [
+    { pausa: 6, grupos: [["z_lutador", 6, 3], ["z_choque", 8, 2.2]] },
+    { pausa: 14, grupos: [["z_pedra", 2, 9], ["z_cavaleiro", 8, 2.4], ["z_atleta", 10, 1.8]] },
+    { pausa: 16, grupos: [["b_tanque", 1, 1], ["z_gigante", 3, 8], ["z_mergulhador", 6, 3], ["z_soldado", 14, 1.5]] },
+    { pausa: 22, grupos: [["b_colosso", 1, 1], ["b_necro", 1, 1], ["z_pedra", 2, 10], ["z_lutador", 8, 3], ["z_banshee", 3, 6]] }] }
 ];
 // HORDAS: 1,5x mais zumbis saindo 1,5x mais juntos, e menos espera entre as ondas (a 1ª onda chega em 3 s)
 FASES.forEach(function(f) { f.ondas.forEach(function(o, k) {
@@ -143,14 +194,17 @@ FASES.forEach(function(f) { f.ondas.forEach(function(o, k) {
   o.grupos.forEach(function(g) { if (!/^b_/.test(g[0]) && g[1] > 1) { g[1] = Math.round(g[1] * 1.5); g[2] = +(g[2] / 1.5).toFixed(2); } });
 }); });
 // CLIMA de cada fase (o céu, a luz e o tempo mudam: ver CLIMAS em js/jogo/arte/cena.js)
-const CLIMA_FASE = ["tarde", "ocaso", "noite", "chuva", "nevoa", "tempestade", "breu", "toxico", "garoa", "sangue"];
+const CLIMA_FASE = ["tarde", "ocaso", "noite", "chuva", "nevoa", "tempestade", "breu", "toxico", "garoa", "sangue",
+  "sangue", "breu", "noite", "tempestade", "toxico", "sangue", "breu", "nevoa", "noite", "tempestade"];
 FASES.forEach(function(f, i) { f.clima = CLIMA_FASE[i] || "tarde"; });
 // CENÁRIO de cada fase: o fundo (cidade de longe, do meio, de perto e a rua). Cada id é uma pasta img/cena/<id>/, desenhada por
 // ferramentas/arte/cenarios.py. Só o da fase da vez é baixado; se faltar, vale a cidade padrão (ver "CENÁRIO DA FASE" em js/jogo/arte/cena.js).
 // CENARIOS[id].poste = cor (r,g,b) da luz dos postes nesse cenário; sem ela, a luz amarela de sempre.
-const CENARIO_FASE = ["suburbio", "centro", "industria", "porto", "parque", "viaduto", "estacao", "usina", "hospital", "colmeia"];
+const CENARIO_FASE = ["suburbio", "centro", "industria", "porto", "parque", "viaduto", "estacao", "usina", "hospital", "colmeia",
+  "porto", "suburbio", "usina", "centro", "parque", "estacao", "industria", "viaduto", "hospital", "colmeia"];
 const CENARIOS = { colmeia: { poste: "150,255,170" } };
 FASES.forEach(function(f, i) { f.cenario = CENARIO_FASE[i] || ""; });
+const ZONA2 = 10;   // daqui para a frente é a Zona Vermelha (fases com regra especial)
 FASES.forEach(function(f, i) { f.n = i + 1; f.chefe = f.ondas.some(function(o) { return o.grupos.some(function(g) { return /^b_/.test(g[0]); }); }); });
 // AMEAÇAS DA FASE (1 a 3, da maior para a menor): o que mais pesa na horda dela (quantos x vida), com o chefe sempre na frente e os
 // cavadores lembrados quando vêm em bom número. É o que a ficha da fase mostra para o jogador montar o deck.

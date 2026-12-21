@@ -19,15 +19,18 @@ const Batalha = (function() {
 
   // ---------- começo ----------
   // bonus (opcional) = soma dos bônus das construções da base do jogador (bonusDaBase, em dados/base.js); só a campanha passa
-  function iniciar(nFase, deck, suportes, niveis, versus, bonus) {
+  function iniciar(nFase, deck, suportes, niveis, versus, bonus, sobrev) {
     const bn = bonus || {}, bz = { muro: 1 + (bn.muro || 0), apoio: 1 - (bn.apoio || 0), morteiro: 1 - (bn.morteiro || 0), renda: 1 + (bn.renda || 0), cura: bn.cura || 0 };
     // versus: não é fase da campanha: sem ondas marcadas; quem manda os zumbis é o comandante da horda (jogarHorda)
-    const f = versus ? { forca: VERSUS.forca, muro: VERSUS.muro, moedas: 0, ondas: [], clima: VERSUS.clima } : FASES[nFase - 1];
-    B = { fase: f, n: nFase, estado: "preparando", t: 0, tBatalha: 0, recursos: MUNDO.recursoInicial + (bn.recursos || 0), eventos: [], bonus: bz,
+    const f = versus ? { forca: VERSUS.forca, muro: VERSUS.muro, moedas: 0, ondas: [], clima: VERSUS.clima } : sobrev ? { forca: SOBREV.forca, muro: SOBREV.muro, moedas: 0, ondas: [], clima: sobrev.clima || SOBREV.climas[0], cenario: sobrev.cenario || "", ameacas: ["enxame"] } : FASES[nFase - 1];
+    const RG = f.regra ? REGRAS[f.regra] || {} : {};
+    B = { fase: f, n: nFase, estado: "preparando", t: 0, tBatalha: 0, recursos: MUNDO.recursoInicial + (bn.recursos || 0) + (RG.recursos || 0), eventos: [], bonus: bz,
       muros: MUNDO.muros.map(function(x, i) { const v = Math.round(MUNDO.vidaMuro[i] * f.muro * bz.muro); return { x: x, vida: v, max: v, vivo: true, i: i }; }),
       camada: 0, fabricas: MUNDO.fabricasX.map(function(x, i) { return { x: x, y: FAB_Y, viva: i === 0, vida: 750, max: 750, i: i, anima: 0, carga: 0 }; }),
       esquadroes: [], zumbis: [], voos: [], fila: [], suportes: [], aereos: [], seq: 1, guardas: [], galeria: { cd: 0, tiros: 0 },
-      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0, rec: MUNDO.morteiro.recarga * bz.morteiro }, combo: 0, comboT: -9, lento: 0, furia: { v: 0, t: 0, usos: 0 } };
+      total: 0, mortos: 0, cartasJogadas: 0, niveis: niveis || {}, deck: deck.slice(), velocidade: 1, gastou: 0, onda: -1, morteiro: { cd: 0, tiros: 0, rec: MUNDO.morteiro.recarga * bz.morteiro * (RG.rec || 1), mortos: 0 }, combo: 0, comboT: -9, lento: 0, furia: { v: 0, t: 0, usos: 0 }, maiorCombo: 0,
+      regra: f.regra || "", RG: RG, xp: 0, xpAlvo: REFORCO_CFG.xp, pendentes: 0, opcoes: null, reforcos: {}, nReforcos: 0,
+      ref: { dano: 1, cad: 1, vida: 1, critico: 0, mort: 1, gelo: 0, raio: 1, espinhos: 0, desconto: 1, chuva: 0, cadeia: 0, tempestade: 0, tTemp: REFORCO_CFG.raioCada } };
     (suportes || []).forEach(function(id) { B.suportes.push({ id: id, cd: 0, usadoCamada: false }); });
     // agenda das ondas (cada onda começa "pausa" segundos depois da anterior terminar de sair)
     let t = 0;
@@ -39,7 +42,8 @@ const Batalha = (function() {
     B.fila.sort(function(a, b) { return a.t - b.t; });
     B.total = B.fila.length;
     B.ninhos = []; B.postos = []; B.postura = "defender"; B.ninhosMortos = 0; B.ordens = 0; B.extra = 0; B.limpo = false; B.proxima = 0; B.aperto = 0; B.forma = null; B.olho = -1;
-    if (!versus && MUNDO.campo) montarCampo(nFase);
+    if (!versus && !sobrev && MUNDO.campo) montarCampo(nFase);
+    if (sobrev) { B.sobrev = { onda: 0, vencidas: 0, t: 0 }; proximaOndaSobrev(2.5); }
     if (versus) B.versus = { praga: VERSUS.pragaInicial, tempo: VERSUS.tempo, cartas: HORDA.map(function(c) { return { id: c.id, cd: 0 }; }), enviados: 0, jogadas: 0, autoT: 0, autos: 0, extra: 0 };
     return B;
   }
@@ -79,6 +83,68 @@ const Batalha = (function() {
     return true;
   }
   function coletarProntas() { let n = 0; if (B) B.fabricas.forEach(function(f) { if (coletar(f)) n++; }); return n; }
+
+  // ---------- REFORÇOS DE CAMPO (dados/reforcos.js): abates enchem a barra; cheia, o jogador escolhe 1 de 3 ----------
+  function ganhaXp(z) {
+    if (B.versus) return;
+    B.xp += REFORCO_CFG.peso[z.d.comp] || 1;
+    while (B.xp >= B.xpAlvo) { B.xp -= B.xpAlvo; B.pendentes++; B.xpAlvo += REFORCO_CFG.cresce; ev({ t: "reforcoPronto" }); }
+  }
+  function podeReforco(r) { return (B.reforcos[r.id] || 0) < r.max && !(r.id === "apoio" && !B.suportes.length); }
+  // as 3 opções da vez (ficam guardadas até escolher). primeira = o 1º reforço da vida do jogador: as três mais simples
+  function opcoesReforco(primeira) {
+    if (!B || !B.pendentes) return null;
+    if (B.opcoes) return B.opcoes;
+    if (primeira) { B.opcoes = REFORCO_CFG.primeiras.slice(); return B.opcoes; }
+    const comuns = REFORCOS.filter(function(r) { return !r.raro && podeReforco(r); }), raros = REFORCOS.filter(function(r) { return r.raro && podeReforco(r); }), l = [];
+    if (raros.length && Math.random() < REFORCO_CFG.chanceRaro) l.push(raros[Math.floor(Math.random() * raros.length)].id);
+    while (l.length < 3 && comuns.length) l.push(comuns.splice(Math.floor(Math.random() * comuns.length), 1)[0].id);
+    B.opcoes = l.sort(function() { return Math.random() - 0.5; }); return B.opcoes;
+  }
+  function escolherReforco(id) {
+    const r = REFORCO[id]; if (!B || !r || !B.pendentes || !B.opcoes || B.opcoes.indexOf(id) < 0) return false;
+    B.pendentes--; B.opcoes = null; B.reforcos[id] = (B.reforcos[id] || 0) + 1; B.nReforcos++;
+    const R = B.ref, k = r.v / 100;
+    if (id === "dano") R.dano += k; else if (id === "cadencia") R.cad += k; else if (id === "critico") R.critico += k; else if (id === "morteiro") R.mort += k;
+    else if (id === "recarga") B.morteiro.rec *= 1 - k; else if (id === "gelo") R.gelo += r.v; else if (id === "raio") R.raio += k; else if (id === "espinhos") R.espinhos += k;
+    else if (id === "renda") B.bonus.renda += k; else if (id === "desconto") R.desconto -= k; else if (id === "cura") B.bonus.cura += k;
+    else if (id === "chuva") R.chuva += r.v; else if (id === "cadeia") R.cadeia += k; else if (id === "tempestade") { R.tempestade += r.v; R.tTemp = 0.6; }
+    else if (id === "apoio") { B.bonus.apoio *= 1 - k; B.suportes.forEach(function(s) { s.cd *= 1 - k; }); }
+    else if (id === "vida") { const a = R.vida; R.vida += k; B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { if (!m.vivo || m.max <= 1) return; m.max *= R.vida / a; m.vida = m.max; }); }); }
+    else if (id === "muro") B.muros.forEach(function(m) { if (!m.vivo) return; const mais = m.max * k; m.max += mais; m.vida = Math.min(m.max, m.vida + mais + m.max * 0.2); });
+    else if (id === "tropa") reforcoTropa();
+    ev({ t: "reforcoEscolhido", id: id, n: B.reforcos[id] });
+    return true;
+  }
+  function reforcoTropa() {   // um esquadrão do deck chega de graça (sem vaga: vira minério)
+    const l = B.deck.filter(function(c) { return CARTA[c] && (CARTA[c].tipo === "soldado" || CARTA[c].tipo === "veiculo"); }), id = l[Math.floor(Math.random() * l.length)] || "fuzileiros", c = custoCarta(id);
+    B.recursos += c; const e = jogarCarta(id);
+    if (typeof e === "object") { B.gastou -= c; B.cartasJogadas--; }   // sem vaga, o minério dela fica com o jogador
+  }
+  function custoCarta(id) { const c = CARTA[id].custo; return B && B.ref && B.ref.desconto < 1 ? Math.round(c * B.ref.desconto / 10) * 10 : c; }
+  // força da fase para as armas do comandante (morteiro, sentinela, raio...). Na Sobrevivência ela para de crescer num ponto: aí a horda passa o jogador
+  function forcaCmd() { return B.sobrev ? Math.min(B.fase.forca, SOBREV.forcaMax) : B.fase.forca; }
+  function passoReforcos(dt) {   // tempestade: de tempos em tempos um raio cai em alguns zumbis à vista
+    const R = B.ref; if (!R.tempestade) return;
+    R.tTemp -= dt; if (R.tTemp > 0) return;
+    const alc = alcanceMorteiro(), l = B.zumbis.filter(function(z) { return z.vivo && !z.sub && z.x <= alc; }); if (!l.length) { R.tTemp = 0.5; return; }
+    R.tTemp = REFORCO_CFG.raioCada;
+    for (let i = 0; i < R.tempestade && l.length; i++) { const z = l.splice(Math.floor(Math.random() * l.length), 1)[0]; ev({ t: "raio", x: z.x, p: z.p, tam: z.d.tam }); dano(z, REFORCO_CFG.raioDano * (0.6 + 0.4 * forcaCmd()), true); }
+  }
+
+  // ---------- SOBREVIVÊNCIA: uma onda atrás da outra, cada vez maior (dados em SOBREV) ----------
+  function proximaOndaSobrev(espera) {
+    const S = B.sobrev, k = ++S.onda; S.t = 0; B.fase.forca = SOBREV.forca * Math.pow(1 + SOBREV.cresce, k - 1);
+    if (k > 1 && (k - 1) % 5 === 0) B.fase.clima = SOBREV.climas[((k - 1) / 5) % SOBREV.climas.length];
+    const t0 = (B.tBatalha || 0) + espera, l = ondaSobrev(k); l.forEach(function(o) { B.fila.push({ t: t0 + o.dt, id: o.id, onda: k - 1 }); });
+    B.total += l.length;
+  }
+  function passoSobrev(dt, vivos) {
+    const S = B.sobrev; if (B.fila.length) { S.t = 0; return; }
+    S.t += dt;
+    if (!vivos) { S.vencidas = S.onda; const m = muroFrente(); m.vida = Math.max(m.vida, Math.min(m.max, m.vida + m.max * SOBREV.conserta)); ev({ t: "ondaVencida", n: S.onda }); B.limpo = true; proximaOndaSobrev(SOBREV.tregua); }
+    else if (S.t > SOBREV.aperto) { S.vencidas = Math.max(S.vencidas, S.onda - 1); proximaOndaSobrev(1); }
+  }
 
   // ---------- RTS DE LADO: ninhos (de onde a horda sai), postos avançados e ordens à tropa ----------
   const SITIO = { canhao: 1, foguete: 1, granada: 1, salva: 1 };
@@ -252,11 +318,11 @@ const Batalha = (function() {
   function jogarCarta(id, xPedido, faixaPedida) {
     if (!B || (B.estado !== "preparando" && B.estado !== "batalha")) return "estado";
     const c = CARTA[id]; if (!c) return "estado";
-    if (B.recursos < c.custo) return "recurso";
+    const custo = custoCarta(id); if (B.recursos < custo) return "recurso";
     const nivel = B.niveis[id] || 1, fn = fatorNivel(nivel);
     if (c.lugar === "muro") {   // reforço: conserta e engrossa o muro da frente
       const m = muroFrente(); m.vida = Math.min(m.max * 1.3, m.vida + c.arma.dano * fn);
-      B.recursos -= c.custo; B.gastou += c.custo; B.cartasJogadas++; ev({ t: "reforco", x: m.x }); return { carta: c, reforco: true };
+      B.recursos -= custo; B.gastou += custo; B.cartasJogadas++; ev({ t: "reforco", x: m.x }); return { carta: c, reforco: true };
     }
     let vaga = null;
     if (xPedido !== undefined && xPedido !== null && validaVaga(c.lugar, xPedido)) {
@@ -266,14 +332,14 @@ const Batalha = (function() {
     if (!vaga) vaga = vagaLivre(c.lugar);
     if (!vaga) return "vaga";
     const x = vaga.x;
-    B.recursos -= c.custo; B.gastou += c.custo; B.cartasJogadas++;
-    const e = { uid: B.seq++, carta: c, id: id, nivel: nivel, lugar: c.lugar, tipo: c.tipo, x: x, alvoX: x, faixa: vaga.faixa, membros: [], virado: 1 };
+    B.recursos -= custo; B.gastou += custo; B.cartasJogadas++;
+    const fv = fn * (c.vida > 1 ? B.ref.vida : 1), e = { uid: B.seq++, carta: c, id: id, nivel: nivel, lugar: c.lugar, tipo: c.tipo, x: x, alvoX: x, faixa: vaga.faixa, membros: [], virado: 1 };
     if (c.lugar === "topo") e.muro = muroFrente();
     const n = c.membros;
     for (let k = 0; k < n; k++) {
       const dx0 = c.tipo === "veiculo" ? 0 : (k - (n - 1) / 2) * (c.arma.tipo === "mina" ? 95 : 26);
       const m = { dx0: dx0, dx: dx0 + desloc(c.tipo, vaga.faixa), p: profundidade(vaga.faixa, k, c.tipo === "veiculo"),
-        vida: c.vida * fn, max: c.vida * fn, cd: rnd(0, 0.5), pente: c.arma.pente || 0, recarga: 0, calor: 0, quente: 0, anima: 0, recuo: 0, mira: 0, vivo: true, abaixa: 0, comemora: 0, k: k,
+        vida: c.vida * fv, max: c.vida * fv, cd: rnd(0, 0.5), pente: c.arma.pente || 0, recarga: 0, calor: 0, quente: 0, anima: 0, recuo: 0, mira: 0, vivo: true, abaixa: 0, comemora: 0, k: k,
         uid: B.seq++, gran: c.arma.granada ? rnd(3, c.arma.granada.cada) : 0, lanca: 0, fumaca: 0 };
       e.membros.push(m);
     }
@@ -334,12 +400,13 @@ const Batalha = (function() {
   function morteiroPronto() { return !!B && B.estado === "batalha" && B.morteiro.cd <= 0; }
   function atirarMorteiro(x) {
     if (!morteiroPronto()) return false;
-    const m = muroFrente(), d = MUNDO.morteiro, k = (1 + d.comForca * (B.fase.forca - 1)) * (B.versus && VERSUS.morteiro || 1);   // o versus tem a força própria do morteiro
+    const m = muroFrente(), d = MUNDO.morteiro, k = (1 + d.comForca * (forcaCmd() - 1)) * (B.versus && VERSUS.morteiro || 1);   // o versus tem a força própria do morteiro
     if (x === undefined || x === null) x = alvoAutomatico();
     x = Math.max(m.x + 30, Math.min(alcanceMorteiro(), x));
     B.morteiro.cd = B.morteiro.rec; B.morteiro.tiros++;
     const dur = 0.5 + (x - m.x) / 1500;
-    B.voos.push({ tipo: "morteiro", de: { x: m.x - MORT_X + 14, y: -52 }, para: { x: x, y: 0 }, t: 0, dur: dur, arco: 150, dano: d.dano * k, raio: d.raio });
+    B.voos.push({ tipo: "morteiro", de: { x: m.x - MORT_X + 14, y: -52 }, para: { x: x, y: 0 }, t: 0, dur: dur, arco: 150, dano: d.dano * k * B.ref.mort, raio: d.raio });
+    for (let i = 0; i < B.ref.chuva; i++) B.voos.push({ tipo: "morteiro", de: { x: m.x - MORT_X + 14, y: -52 }, para: { x: x + (i % 2 ? -1 : 1) * (48 + 40 * Math.floor(i / 2)) + rnd(-10, 10), y: 0 }, t: -0.1 * (i + 1), dur: dur, arco: 150, dano: d.dano * k * B.ref.mort * 0.6, raio: d.raio * 0.85 });   // reforço "chuva"
     ev({ t: "morteiro", x: m.x - MORT_X, x2: x, dur: dur });
     return true;
   }
@@ -359,7 +426,7 @@ const Batalha = (function() {
   function passoGuardas(dt) {
     if (B.galeria.cd > 0) B.galeria.cd -= dt;
     const d = MUNDO.guarda, porta = portaGaleria(); if (porta === null || !B.guardas.length) return;
-    const k = 0.55 + 0.45 * B.fase.forca;
+    const k = 0.55 + 0.45 * forcaCmd();
     B.guardas.forEach(function(g) {
       const gx = porta + g.i * d.passo; let alvo = null;
       g.cd -= dt; if (g.tiro > 0) g.tiro -= dt;
@@ -376,7 +443,7 @@ const Batalha = (function() {
     if (x === undefined || x === null) { let z0 = null; B.zumbis.forEach(function(z) { if (z.vivo && z.sub && (!z0 || z.x < z0.x)) z0 = z; }); if (!z0) return false; x = z0.x; }
     const d = MUNDO.galeria, porta = portaGaleria(); if (porta !== null) x = Math.max(x, porta - MUNDO.guarda.dx + 25);   // nunca em cima da própria fábrica: no máximo na porta dela
     B.galeria.cd = d.recarga; B.galeria.tiros++;
-    autor = "morteiro"; explodir(x, ESC_Y, d.raio, d.dano * (0.55 + 0.45 * B.fase.forca), "zumbis"); autor = null;   // conta como abate do jogador (enche o Fogo total)
+    autor = "morteiro"; explodir(x, ESC_Y, d.raio, d.dano * (0.55 + 0.45 * forcaCmd()), "zumbis"); autor = null;   // conta como abate do jogador (enche o Fogo total)
     return true;
   }
 
@@ -433,14 +500,21 @@ const Batalha = (function() {
     if (!explosao && d.bala) k = d.bala;
     if (forte && d.ameaca) { const ct = (B.versus && VERSUS.contra) || MUNDO.contra; k *= forte.indexOf(d.ameaca) >= 0 ? ct.forte : ct.fraco; }   // no versus a horda mistura tudo: forte/fraco mais suave
     if (z.ninho && z.coberto) k *= MUNDO.campo.cobre.casca;   // a ninhada protege o ninho (passoCampo)
+    if (forte) { k *= B.ref.dano; if (v >= 3 && B.ref.critico && Math.random() < B.ref.critico) { k *= 3; ev({ t: "critico", x: z.x, y: z.y, p: z.p, tam: z.d.tam, v: Math.round(v * k) }); } }   // reforços da tropa
     z.vida -= v * k; z.pisca = 0.08;
     if (z.vida <= 0) matar(z);
   }
   function matar(z) {
     if (z.ninho) { ninhoCaiu(z); return; }
-    z.vivo = false; B.mortos++;
+    if (B.regra === "levanta" && !z.levantou && !z.chefe && !z.sub && !z.voando && Math.random() < B.RG.chance) {   // regra da fase: levanta uma vez
+      z.levantou = true; z.vida = z.max * B.RG.vida; z.lento = 1.2; ev({ t: "levantou", x: z.x, p: z.p, tam: z.d.tam }); return;
+    }
+    z.vivo = false; B.mortos++; if (autor === "morteiro") B.morteiro.mortos++;
+    ganhaXp(z);
+    if (B.ref.cadeia && !z.sub && Math.random() < B.ref.cadeia) B.voos.push({ tipo: "cadeia", de: { x: z.x, y: 0 }, para: { x: z.x, y: 0 }, t: 0, dur: 0.14, arco: 0, dano: REFORCO_CFG.cadeiaDano * (0.6 + 0.4 * forcaCmd()), raio: REFORCO_CFG.cadeiaRaio });
+    if (B.regra === "explode" && !z.sub) { ev({ t: "gosmaCaiu", x: z.x }); B.esquadroes.forEach(function(e) { if (e.lugar === "topo") return; e.membros.forEach(function(m) { if (m.vivo && Math.abs(e.x + m.dx - z.x) < B.RG.raio) machucar({ esq: e, m: m }, B.RG.dano * Math.min(2, z.d.tam), z.d.ameaca); }); }); }
     // SEQUÊNCIA: abates seguidos (menos de MUNDO.combo.tempo s entre um e outro) contam; a cada marco vem um bônus de minério
-    B.combo = B.tBatalha - B.comboT < MUNDO.combo.tempo ? B.combo + 1 : 1; B.comboT = B.tBatalha;
+    B.combo = B.tBatalha - B.comboT < MUNDO.combo.tempo ? B.combo + 1 : 1; B.comboT = B.tBatalha; if (B.combo > B.maiorCombo) B.maiorCombo = B.combo;
     if (MUNDO.combo.marcos.indexOf(B.combo) >= 0) { const bonus = B.combo * MUNDO.combo.bonus; B.recursos += bonus; ev({ t: "combo", n: B.combo, bonus: bonus }); }
     B.recursos += premio(z); ganhaFuria(autor === "morteiro" ? MUNDO.furia.morteiro : MUNDO.furia.tropa);
     ev({ t: "morte", x: z.x, y: z.y, p: z.p, id: z.id, tam: z.d.tam, voando: z.voando, chefe: z.chefe, lanca: z.lanca || 0, premio: Math.round(premio(z)) });
@@ -450,6 +524,7 @@ const Batalha = (function() {
   }
   // explosão: machuca zumbis (e, se alvo = "tudo", também quem estiver perto: usada pelos explosivos)
   function explodir(x, y, raio, v, quem, extra) {
+    if (B.ref.raio > 1) raio *= B.ref.raio;   // reforço "raio"
     ev({ t: "explosao", x: x, y: y, raio: raio });
     B.zumbis.forEach(function(z) {
       if (!z.vivo) return;
@@ -459,6 +534,7 @@ const Batalha = (function() {
       if (dist <= raio) {
         const k = 1 - dist / raio * 0.5;
         z.lanca = z.x >= x - 6 ? 1 : -1; dano(z, v * k, true, extra && extra.forte); z.lanca = 0;
+        if (autor === "morteiro" && B.ref.gelo && z.vivo && !z.sub) { z.lento = Math.max(z.lento, B.ref.gelo); z.gelado = z.lento; }
         if (z.vivo && !z.chefe && z.d.comp !== "gigante" && !z.sub && !z.voando && !(extra && extra.empurra)) z.tranco = Math.max(z.tranco || 0, (MUNDO.tranco || 0) * k / z.d.tam);
         if (extra && extra.empurra && z.vivo && !z.chefe && z.d.comp !== "gigante" && !z.sub) {
           const kE = extra.empurra / Math.max(1, z.d.tam), lado = extra.empurra >= 1 || z.x >= x - 10 ? 1 : -0.4;   // o canhão joga todos para trás; granada e mina espalham
@@ -544,7 +620,9 @@ const Batalha = (function() {
     if (z.tranco > 0) { const t = Math.min(z.tranco, 130 * dt); z.x += t; z.tranco -= t; }
     if (z.queima > 0) { z.queima -= dt; dano(z, 9 * dt, true); }
     if (z.buff > 0) z.buff -= dt;
-    let vel = d.vel * (z.buff > 0 ? 1.5 : 1) * (z.lento > 0 ? 0.5 : 1);
+    let vel = d.vel * (z.buff > 0 ? 1.5 : 1) * (z.lento > 0 ? 0.5 : 1) * (B.RG.vel || 1);
+    if (z.gelado > 0) z.gelado -= dt;
+    if (B.RG.porSeg && z.vida < z.max && !z.chefe) z.vida = Math.min(z.max, z.vida + z.max * B.RG.porSeg * dt);   // regra da fase: regenera
     z.lento = Math.max(0, z.lento - dt);
     z.cd -= dt;
     // ----- escavador: anda no subsolo até uma fábrica; sem fábrica, sai atrás do muro da frente
@@ -607,7 +685,8 @@ const Batalha = (function() {
     if (ob && z.x - ob.x <= alcanceGolpe) {
       z.batendo = true;
       if (d.comp === "explosivo") { machucar(ob, d.dano * (ob.muro ? (d.muro || 1) : 1), d.ameaca); explodirPerto(z); return; }
-      if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar(ob, d.dano * (ob.muro ? (d.muro || 1) : 1) * (z.buff > 0 && d.poder === "investida" ? 2 : 1), d.ameaca); ev({ t: "golpe", x: ob.x, muro: !!ob.muro, gigante: d.tam > 1.8 }); }
+      if (z.cd <= 0) { z.cd = 1 / d.ritmo; machucar(ob, d.dano * (ob.muro ? (d.muro || 1) : 1) * (z.buff > 0 && d.poder === "investida" ? 2 : 1), d.ameaca); ev({ t: "golpe", x: ob.x, muro: !!ob.muro, gigante: d.tam > 1.8 });
+        if (ob.muro && B.ref.espinhos) dano(z, Math.min(z.max, d.vida * 0.7 * forcaCmd()) * B.ref.espinhos * (z.chefe ? 0.1 : d.comp === "gigante" ? 0.3 : 1), true); }
       return;
     }
     z.batendo = false;
@@ -615,7 +694,7 @@ const Batalha = (function() {
     if (B.camada > 0) atropelar(z);
   }
   function explodirPerto(z) {   // explosivo chegou: estoura no muro/soldado e machuca quem estiver em volta
-    z.vivo = false; B.mortos++; B.recursos += premio(z);
+    z.vivo = false; B.mortos++; B.recursos += premio(z); ganhaXp(z);
     ev({ t: "explosao", x: z.x, y: 0, raio: z.d.raio, grande: true });
     B.esquadroes.forEach(function(e) { if (e.lugar === "topo") return; e.membros.forEach(function(m) { if (m.vivo && Math.abs(e.x + m.dx - z.x) < z.d.raio) machucar({ esq: e, m: m }, z.d.dano * 0.4, z.d.ameaca); }); });
     ev({ t: "morte", x: z.x, y: 0, p: z.p, id: z.id, tam: z.d.tam, estourou: true });
@@ -640,7 +719,7 @@ const Batalha = (function() {
     return melhor;
   }
   function passoEsquadrao(e, dt) {
-    const a = e.carta.arma, fn = fatorNivel(e.nivel);
+    const a = e.carta.arma, fn = fatorNivel(e.nivel), ritmo = (B.furia.t > 0 ? MUNDO.furia.ritmo : 1) * B.ref.cad;
     // andar até a vaga (arrastado ou recuando)
     if (e.ordem === "atacar" && B.estado === "batalha" && !B.versus) marchar(e, a);
     if (Math.abs(e.alvoX - e.x) > 1) {
@@ -658,9 +737,9 @@ const Batalha = (function() {
       m.calor = Math.max(0, m.calor - (a.esfria || 0) * dt);
       if (m.fumaca > 0) m.fumaca -= dt; if (m.pisado > 0) m.pisado -= dt;
       if (m.quente > 0) { m.quente -= dt; if (m.quente <= 0) m.calor = 0.3; return; }
-      if (m.recarga > 0) { m.recarga -= dt * (B.furia.t > 0 ? MUNDO.furia.ritmo : 1); if (m.recarga <= 0) m.pente = a.pente; return; }   // Fogo total: troca o pente mais rápido também
+      if (m.recarga > 0) { m.recarga -= dt * ritmo; if (m.recarga <= 0) m.pente = a.pente; return; }   // Fogo total: troca o pente mais rápido também
       if (m.carregar && m.cd <= 1) { m.carregar = false; ev({ t: "recargaTanque", x: e.x + m.dx, p: m.p }); }   // canhão: o estojo sai e a culatra fecha um segundo antes do próximo tiro
-      m.cd -= dt * (B.furia.t > 0 ? MUNDO.furia.ritmo : 1);   // Fogo total: a tropa atira mais rápido
+      m.cd -= dt * ritmo;   // Fogo total: a tropa atira mais rápido
       const x0 = e.x + m.dx;
       if (a.granada) {   // fuzileiro: quando junta zumbi no alcance, larga o fuzil numa mão e joga uma granada
         const g = a.granada;
@@ -803,7 +882,7 @@ const Batalha = (function() {
       if (f.anima > 0) f.anima -= dt;
       if (!B.versus && f.viva && f.carga < 1) { f.carga = Math.min(1, f.carga + dt / MUNDO.coleta.tempo); if (f.carga >= 1) ev({ t: "cargaPronta", x: f.x, i: f.i }); }
     });
-    passoGuardas(dt);
+    passoGuardas(dt); passoReforcos(dt);
     if (B.furia.t > 0) { B.furia.t -= dt; if (B.furia.t <= 0) { B.furia.t = 0; ev({ t: "furiaFim" }); } }
     // suportes recarregando
     B.suportes.forEach(function(s) { if (s.cd > 0) s.cd -= dt; });
@@ -817,6 +896,7 @@ const Batalha = (function() {
       B.onda = Math.min(3, Math.floor(B.tBatalha / 50));
     }
     const comNinho = !B.versus && !!ninhoFrente();
+    if (B.sobrev) { passoSobrev(dt, vivos); if (B.limpo && vivos) B.limpo = false; B.proxima = B.limpo && B.fila.length ? Math.max(0, B.fila[0].t - B.tBatalha) : 0; } else
     if (comNinho && !B.fila.some(function(f) { return !/^b_/.test(f.id); })) ondaSemFim();   // enquanto houver ninho, sempre há uma próxima onda
     if (!comNinho) {
       if (!B.versus && !vivos && B.fila.length && B.fila[0].t - B.tBatalha > 4) { const adianta = B.fila[0].t - B.tBatalha - 4; B.fila.forEach(function(f) { f.t -= adianta; }); }
@@ -832,13 +912,14 @@ const Batalha = (function() {
     } else { B.limpo = false; B.proxima = 0; B.aperto = 0; }
     if (B.morteiro.cd > 0) B.morteiro.cd -= dt * (B.furia.t > 0 ? MUNDO.furia.morteiroRitmo : 1);
     while (B.fila.length && B.fila[0].t <= B.tBatalha) { const f = B.fila.shift();
+      if (B.sobrev && f.onda > B.onda) { B.onda = f.onda; ev({ t: "onda", n: f.onda + 1, total: 0, extra: false, chefe: (f.onda + 1) % 5 === 0 }); }
       if (!B.versus && f.onda > B.onda) { B.onda = f.onda; const od = B.fase.ondas[f.onda]; ev({ t: "onda", n: f.onda + 1, total: B.fase.ondas.length, extra: !od, chefe: !!od && od.grupos.some(function(g) { return /^b_/.test(g[0]); }) }); }
-      const zn = criarZumbi(f.id, saidaX(), 0); if (zn && !B.versus && f.onda >= B.fase.ondas.length) zn.extra = true; }
+      const zn = criarZumbi(f.id, saidaX(), 0); if (zn && !B.versus && !B.sobrev && f.onda >= B.fase.ondas.length) zn.extra = true; }
     if (B.ninhos.length) passoCampo(dt);
     B.zumbis.forEach(function(z) { if (z.vivo) passoZumbi(z, dt); });
     B.zumbis = B.zumbis.filter(function(z) { return z.vivo; });
     passoVoos(dt); passoAereos(dt);
-    if (B.estado === "batalha" && (B.versus ? B.versus.tempo <= 0 : !B.fila.length && !B.zumbis.length)) {
+    if (B.estado === "batalha" && !B.sobrev && (B.versus ? B.versus.tempo <= 0 : !B.fila.length && !B.zumbis.length)) {
       if (B.versus) B.versus.tempo = 0;
       B.estado = "vitoria"; ev({ t: "vitoria" }); B.lento = Math.max(B.lento || 0, 0.7);
       B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { m.comemora = 3; }); }); fala(null, "fala_vitoria");
@@ -849,7 +930,7 @@ const Batalha = (function() {
   return { iniciar: iniciar, comecar: comecar, guarnecer: guarnecer, furiaPronta: furiaPronta, usarFuria: usarFuria, coletar: coletar, coletarProntas: coletarProntas, passo: passo, jogarCarta: jogarCarta, mover: mover, usarSuporte: usarSuporte,
     construirFabrica: construirFabrica, custoFabrica: custoFabrica, custoGuarda: custoGuarda, comprarGuarda: comprarGuarda, guardaX: guardaX, portaGaleria: portaGaleria, detonar: detonar, galeriaPronta: galeriaPronta, hordaAuto: hordaAuto, dano: dano, suportePronto: suportePronto, alvoAutomatico: alvoAutomatico,
     vagasAtras: vagasAtras, vagasFrente: vagasFrente, ocupada: ocupada, vagaLivre: vagaLivre, posVoo: posVoo, estrelas: estrelas, muroFrente: muroFrente,
-    atirarMorteiro: atirarMorteiro, morteiroPronto: morteiroPronto, MORT_X: MORT_X, jogarHorda: jogarHorda, hordaPronta: hordaPronta, criarZumbi: criarZumbi,
+    atirarMorteiro: atirarMorteiro, opcoesReforco: opcoesReforco, escolherReforco: escolherReforco, custoCarta: custoCarta, morteiroPronto: morteiroPronto, MORT_X: MORT_X, jogarHorda: jogarHorda, hordaPronta: hordaPronta, criarZumbi: criarZumbi,
     ordenar: ordenar, mudarPostura: mudarPostura, definirFormacao: definirFormacao, fileiraDe: fileiraDe, movel: movel, limiteAvanco: limiteAvanco, ninhoFrente: ninhoFrente, alcanceMorteiro: alcanceMorteiro,
     get B() { return B; }, FAB_Y: FAB_Y, ESC_Y: ESC_Y };
 })();
