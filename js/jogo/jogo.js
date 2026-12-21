@@ -244,6 +244,7 @@ const Jogo = (function() {
     else if (temCampo && j.vivo && B.estado === "batalha" && Progresso.d.ataques < 3 && !B.ordens && !atac && B.limpo && B.tBatalha > 15 && B.esquadroes.some(Batalha.movel)) { txt = t("guia_atacar"); mao = "postura"; }
     if (j.vivo && !txt && B.regra && B.tBatalha < 7) txt = t("regra_" + B.regra);   // Zona Vermelha: a batalha abre lembrando a regra da fase
     apontar(j.espera ? "zumbi" : mao);
+    if (Cena.entrando) { txt = ""; mao = ""; apontar(""); }   // a entrada do chefe fica com a tela só para ela
     poe("dica", "textContent", txt); classe(el("dica"), "chama", !!j.espera, "dica");
   }
   // MÃO DO TUTORIAL: um dedo em pixel que aponta para o botão ou para o ponto do campo que a dica está pedindo

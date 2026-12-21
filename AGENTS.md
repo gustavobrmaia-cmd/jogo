@@ -45,29 +45,33 @@ As lições desses jogos (números de PFT/Web Fit, o que o Poki pede) estão no 
 | v12 | 18-19/12 | Horda sem fim enquanto houver ninho, trégua com campo limpo, formações personalizadas, efeitos novos, ferramentas de fotos e GIFs. |
 | v13 | 19/12 | Defesa das fábricas (sentinela e carga do túnel, só na campanha), ninhos com menos vida, menu depois de cada batalha, música nova, um cenário para cada uma das 10 fases. |
 | v14 | 19/12 | Menu novo, trilha das fases com ficha de cada fase, deck de batalha (8 + 3) com coleção e ficha da carta, tipos de ameaça e "forte contra", dica da carta certa na batalha, estratégia (deck certo x errado) e Humanos x Zumbis reequilibrado. Testada e entregue (`entregas/last-wall-v14.zip`). |
+| v15 | 21/12 | Reforços de campo (1 de 3 durante a batalha), Zona Vermelha (fases 11 a 20, cada uma com uma regra), Sobrevivência com recorde, tela Modos, missões com moedas, melhorar carta com moedas, barra e entrada do chefe, mão do tutorial, menu com batalha acontecendo atrás, resultado e caixa com cerimônia. Testada e entregue (`entregas/last-wall-v15.zip`). |
 
 ### Onde ficam os arquivos
 - **Código**: `index.html`, `estilo.css`, `js/` (`nucleo`, `idiomas`, `poki`, `sistemas`, `interface`, `jogo`). Mapa completo no `CLAUDE.md`.
 - **Arte**: `img/` (gerada por `ferramentas/arte/*.py`; nunca editar PNG à mão) e `fonte/`.
 - **Entregas (zips para o Poki)**: `entregas/last-wall-vN.zip` (v4 a v9 e v11 em diante). O zip é sempre o conteúdo de `dist/`.
-- **Ferramentas**: `ferramentas/construir.js` (build), `idiomas.js`, `testes/base.js` + `testes/mecanicas.js`, `sim/fases.js` (simulador de
+- **Ferramentas**: `ferramentas/construir.js` (build), `idiomas.js`, `testes/base.js` + `testes/mecanicas.js` + `testes/v15.js`, `sim/fases.js` (simulador de
   equilíbrio), `som/medir.js` (mede a música), `gravar/` (fotos e GIFs), `arte/` (desenho em Python).
 - **Documentos**: `CLAUDE.md` (técnico, por sistema), `PESQUISA_POKI.md`, `IDEIA_JOGO4.md`, `README.md`, este `AGENTS.md`.
 
 ## 3. Estado atual
 
-**Versão atual: v14** (zip `entregas/last-wall-v14.zip`, tudo no `main`).
+**Versão atual: v15** (zip `entregas/last-wall-v15.zip`, tudo no `main`).
 
 ### Funciona (conferido por testes automáticos em 5 telas: PC, quadro do Poki 836x470, celular em pé, celular deitado, tablet)
-- Menu novo (botão Jogar grande com o cenário da próxima fase, quadradinhos das 10 fases, prêmio, barra de baixo com Mapa, Cartas, Base, Versus).
+- Menu novo (botão Jogar grande com o cenário da próxima fase, quadradinhos das 10 fases da zona, prêmio, barra de baixo com Mapa, Cartas, Base, Missões, Modos) com uma batalha de verdade atrás.
+- Reforços de campo, regras das fases 11 a 20, Sobrevivência, missões, melhorar carta, barra do chefe e mão do tutorial (24 testes por aparelho em `ferramentas/testes/v15.js`).
 - Trilha das fases (caminho com fases ganhas, atual e trancadas) → ficha da fase (ameaças, zumbis que vêm, o que o ninho solta, quanto do deck responde, prêmio) → Jogar.
 - Deck de batalha 8 cartas + 3 suportes, coleção, ficha da carta (forte contra, explicação em %), trocar carta com deck cheio.
 - Na batalha: seta verde na carta certa quando aparece o zumbi que ela vence; ninho protegido (casca + cadeado) enquanto ainda há fábrica de pé; aviso de praga transbordando e de tempo extra no Humanos x Zumbis.
 - Teclado: o foco começa em Jogar / na fase atual; setas, Enter e Esc funcionam.
-- 15 idiomas com 186 chaves, sem faltar nenhuma (`node ferramentas/idiomas.js`).
+- 15 idiomas com 244 chaves, sem faltar nenhuma (`node ferramentas/idiomas.js`).
 - SDK do Poki: gameLoadingFinished, gameplayStart/Stop, commercialBreak, rewardedBreak (continuar com vídeo), tudo testado com SDK falso.
 
-### Equilíbrio medido no simulador (`node ferramentas/sim/fases.js`, 10 partidas por caso)
+### Equilíbrio medido no simulador
+- **v15** (20 fases, 2 a 5 partidas por caso): deck certo ganha 100% das 20 fases (0m31 a ~3m30); deck errado ganha quase todas, 1,3 a 2x mais devagar (16 e 20 ~50–60%); quem só defende perde sempre em 8, 15 e 17. Sobrevivência: 21–29 ondas jogando bem (~14 min), 14–19 jogando mal (~9 min).
+- Abaixo, a medição da v14 (sem reforços, 10 partidas por caso), para comparar:
 - Deck certo: ganha 100% das 10 fases (de 33 s a 6 min; fase 8 até 9 min 35 s).
 - Deck errado: ganha fases 1–6 (2 a 3 vezes mais devagar), 50% na 7, 0% nas 8 e 9, 30% na 10. **É isso que obriga a pensar no deck.**
 - Jogador "burro" (só defende, não ataca ninho): 100,100,40,20,80,100,90,0,50,0 %. Fases 3 e 4 são as que mais castigam quem não ataca.
@@ -79,9 +83,9 @@ As lições desses jogos (números de PFT/Web Fit, o que o Poki pede) estão no 
 
 ## 4. O que falta (em ordem de prioridade)
 
-1. **O dono testa a v14** (no celular e no PC) e diz o que achou. Próximo passo exato: esperar a resposta dele; se ele aprovar, ele mesmo envia `entregas/last-wall-v14.zip` ao Poki (developers.poki.com) para o Player Fit Test.
+1. **O dono testa a v15** (no celular e no PC) e envia `entregas/last-wall-v15.zip` ao Poki (developers.poki.com) para o Player Fit Test. O prazo está muito apertado: o Web Fit sozinho leva ~7 dias, então o envio tem de ser logo.
 2. Corrigir o que ele achar no teste (cada pedido dele vem antes de tudo desta lista).
-3. Tutorial que ensine a **atacar o ninho** (Atacar/arrastar tropa): é a maior fraqueza medida (jogador que só defende perde fases 3, 4, 8 e 10).
+3. Ver no teste real se a mão do tutorial (v15) resolve a maior fraqueza medida: jogador que só defende e não ataca o ninho.
 4. Depois do resultado do Player Fit Test: ajustar pelo que o Poki mostrar (tempo de jogo, onde as pessoas desistem).
 5. Humanos x Zumbis online (pedido antigo, parado; não fazer sem o dono pedir de novo).
 Prazo final do dono: **30/12/2026**.
@@ -136,6 +140,8 @@ cd dist && zip -r ../entregas/last-wall-vN.zip .   # o zip para o Poki
   zumbis batem 1,3x mais; morteiro mais fraco (era 30–50% de todo o dano e decidia sozinho); ninho com fábrica de pé leva só 45% do dano
   (casca). No Humanos x Zumbis: partida de 200 s, sem tempo extra por muro (`tempoMuro: 0`), a praga sobe sozinha até 600 e a horda sai
   sozinha quando transborda. Tudo medido no simulador (ver seção 3 e o fim do `CLAUDE.md`). Decisão do agente na v14.
+- **v15 (o dono pediu "melhore tudo")**: escolher reforço continua sendo gameplay (sem anúncio nem stop); a Sobrevivência não mexe na campanha; o
+  Humanos x Zumbis não tem reforços; o Versus saiu da barra do menu e foi para a tela Modos. Decisões do agente.
 - **Caixas de diálogo são telas separadas**, não janelas por cima: o foco de teclado/controle anda pelos botões da tela ativa.
 - **Regras do SDK do Poki** (ordem dos eventos, quando pode anúncio, botão premiado): no `CLAUDE.md`, seção "Regras do Poki que a base já
   garante". A bateria de testes confere essas regras com um SDK de mentira; não afrouxar esses testes.

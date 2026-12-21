@@ -201,8 +201,8 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
     é o selo colorido de cada tipo de ameaça). Para um ícone novo: mais uma grade em `pix.js` (as 11 linhas têm de ter 11 letras).
   - **Menu**: barra de cima (moedas, estrelas, engrenagem), logo letra por letra (`#menuLogo`, refeito só quando o texto muda), botão Jogar
     com o lugar da fase da vez (`#menuCena`), nome e ameaças, a trilha em miniatura (`#menuPips`), o prêmio garantido e a barra de baixo
-    (`#menuDoca`: Mapa, Cartas, Base, Versus). A cena do menu sobe para não ficar atrás da barra (`hp` no `desenhar` do `jogo.js`).
-  - **Trilha** (`#t-mapa`): 10 trechos (`.trecho`, fundo = céu do clima + cidade do cenário), cada um com o botão `.no` (feita / atual /
+    (`#menuDoca`: Mapa, Cartas, Base, Missões, Modos). A cena do menu sobe para não ficar atrás da barra (`hp` no `desenhar` do `jogo.js`).
+  - **Trilha** (`#t-mapa`): 20 trechos (`.trecho`, fundo = céu do clima + cidade do cenário), cada um com o botão `.no` (feita / atual /
     trancada; a trancada é `disabled`). A linha é um SVG (`linhaTrilha`) refeito ao redimensionar; deitado rola de lado, em pé rola de baixo
     para cima. Tocar numa fase aberta abre a FICHA (`Telas.abrir("ficha", { fase })`), não a batalha; o Jogar do menu continua direto.
   - **Ficha da fase** (`#t-ficha`): ameaças (`ameacasDaFase(f)`; moldura vermelha = o deck não tem resposta), quem vem (até 7 retratos),
@@ -262,7 +262,7 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   fábricas +8%. Antena, gerador, 3 pinturas e 3 luzes custam moedas; o que não foi comprado pede dois toques (o 1º mostra o preço e experimenta
   na vitrine, o 2º compra). Humanos x Zumbis mostra a base do jogador, mas sem bônus. Construção nova: desenhar em `quartel.py` (entra em
   `OBRAS` lá), pôr em `OBRAS` de `dados/base.js` com o bônus, tratar o bônus em `batalha.js` e criar os textos `b_<id>` e `e_<id>`.
-- **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2] [--base nada|id,id,id,id]` joga as 10 fases com um robô. Rode depois de mexer em dados ou no motor.
+- **Balanceamento**: `node ferramentas/sim/fases.js [--burro] [--nivel 2] [--base nada|id,id,id,id]` joga as 20 fases com um robô (`--sobrev` joga a Sobrevivência). Rode depois de mexer em dados ou no motor.
   `--versus` mede robô x robô no Humanos x Zumbis (meta: mesmo nível divide as vitórias); `--versus --cartas` mede cada carta da horda.
 - **Zip**: `npm test && node ferramentas/construir.js && node ferramentas/testes/base.js dist`, depois zipar o conteúdo de `dist/` em `entregas/`.
 - **Toque e arrasto**: `Entrada.ponteiro.px/py` guardam o ponto onde o dedo ENCOSTOU; `x/y` já podem ter andado quando o quadro do `apertou` roda. Para pegar coisa na tela (esquadrão, minimapa) use `px/py`.
@@ -288,3 +288,28 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   humanos 85% (nv2), 55% (nv1), 50% (nv0); muros caídos 2 a 2,5; ~3m15.
 - O robô burro perde nas fases 3-4 porque não ataca os ninhos (diminuir a força da fase não muda isso): é o tutorial que tem de ensinar
   a mandar a tropa atacar.
+
+## v15 — reforços, Zona Vermelha, Sobrevivência, missões
+- **Reforços de campo** (`js/jogo/dados/reforcos.js`): zumbi derrubado enche a barra dourada do alto (`B.xp/xpAlvo`); cheia, `B.pendentes` sobe
+  e, 0,5 s depois e com o dedo solto, a tela `reforco` abre com 3 cartas (`Batalha.opcoesReforco/escolherReforco`). A batalha congela, mas
+  CONTINUA sendo gameplay: sem `gameplayStop` e sem anúncio (só esconder a aba manda o stop; aí a volta é `Poki.voltarAoJogo`). Os primeiros
+  0,45 s ignoram toque (quem atira sem parar não escolhe sem querer). Teclas 1, 2, 3 escolhem. O 1º da vida do jogador é sempre dano /
+  morteiro / tropa. Reforço novo: linha em `REFORCOS`, efeito em `escolherReforco`, ícone `r_<id>` em `pix.js`, texto `r_<id>` nos 15.
+  `CONFIG.reforcos = false` desliga (os testes antigos usam isso). Custo de carta na batalha é `Batalha.custoCarta(id)`, nunca `CARTA[id].custo`.
+- **Zona Vermelha** (fases 11 a 20, `ZONA2` em `fases.js`): cada uma tem `f.regra` (números em `REGRAS`; texto `regra_<id>`; ícone em
+  `ICO_REGRA` no `telas_jogo.js`). Reusa os 10 cenários em outra ordem e clima. A regra aparece no mapa, na ficha e nos 7 s iniciais da batalha.
+- **Sobrevivência** (`SOBREV` + `ondaSobrev(k)`; `Jogo.iniciarSobrev`; `B.sobrev`): sem ninho, ondas sem fim, chefe a cada 5; abre ao vencer a
+  fase 2. Paga por onda (`Progresso.fimSobrev(ondas, jaPagas)`), guarda o recorde e NÃO mexe em fase, estrelas, vitórias nem caixas.
+- **Modos** (`#t-modos`): entrou no lugar do botão Versus do menu; dá na Sobrevivência e no Humanos x Zumbis.
+- **Missões** (`dados/missoes.js` + `Progresso.verMissao/contarMissoes/receberMissao`): 3 ativas, alvo sobe a cada vez (5 degraus). O resumo da
+  batalha sai de `resumo()` no `jogo.js` (chaves = `MISSOES[].conta`). Missão nova: linha em `MISSOES`, texto `m_<id>`, ícone.
+- **Melhorar carta com moedas**: `Progresso.custoMelhorar/melhorar` (45 moedas por cópia que falta).
+- **Chefe**: barra de vida em HTML (`#chefeHud`) e entrada com retrato e nome no canvas (`entradaChefe` em `cena.js`; `Cena.entrando`).
+- **Mão do tutorial** (`apontar` no `jogo.js`, `#mao`): segue a dica da vez; zumbi fora da tela = aponta a borda. A dica de ATACAR volta até a
+  pessoa ter atacado em 3 batalhas (`s.ataques`).
+- **Menu vivo** (`vitrine` e `passoVitrine` no `jogo.js`): batalha de verdade atrás do menu, com `Cena.quieta` (sem som, sem letreiro) e sem
+  mexer no progresso.
+- **Testes**: `ferramentas/testes/v15.js`. `PARTE=base|v15|especiais` roda só um pedaço (rodar em paralelo, no máximo 3-4 navegadores: com mais que
+  isso o tablet fica lento e os testes de toque dele falham sem ser defeito).
+- **Medição** (simulador, 20 fases): deck certo vence 100% em todas (0m31 a ~3m30); deck errado 100% em quase todas, 1,3 a 2x mais devagar (16 e
+  20 ~50-60%, 8 entre 0 e 100%); robô burro perde sempre em 8, 15 e 17. Sobrevivência: robô esperto 21-29 ondas (~14 min), burro 14-19 (~9 min).

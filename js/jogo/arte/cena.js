@@ -1380,7 +1380,7 @@ const Cena = (function() {
   return { carregar: carregar, desenhar: desenhar, montarBase: montarBase, olhar: olhar, rolar: rolar, esquadraoEm: esquadraoEm, vagaPerto: vagaPerto, fabricaEm: fabricaEm,
     mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, ordemEm: null, mira: null, campoDeTiro: campoDeTiro, galeriaEm: galeriaEm, mapaEm: mapaEm, verMapa: verMapa,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
-    get cam() { return C; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,
+    get cam() { return C; }, get entrando() { return !!entrada; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,
     quieta: false, limparEfeitos: function() { faixaOnda = null; riscos.length = 0; entrada = null; critT = -9; cascaAviso = -99; pragaAviso = -99; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
     CLIMAS: CLIMAS,
     cenario: cenarioInfo, prepararCenario: pedirCenario };   // cenário por fase: o que está na tela / baixar um antes da hora (ex.: quando o jogador escolhe a fase no mapa)
