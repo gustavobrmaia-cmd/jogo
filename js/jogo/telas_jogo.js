@@ -9,8 +9,31 @@ const TelasJogo = (function() {
   function nomeDe(p) { return p.tipo === "suporte" ? t("s_" + p.id) : t("c_" + p.id); }
 
   // ---------- resultado ----------
+  // número que sobe contando (com o tique das moedas); quem pediu menos movimento vê o valor final direto
+  const semMovimento = function() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); };
+  function contar(e, ate, espera, antes) {
+    const txt = function(v) { e.textContent = (antes || "") + fmt(Math.round(v)); };
+    if (semMovimento() || !(ate > 0)) { txt(ate || 0); return; }
+    const t0 = performance.now() + espera, dur = Math.min(900, 300 + ate * 1.2); let som = 0; txt(0); const vez = e._vez = (e._vez || 0) + 1;
+    (function passo() {
+      if (e._vez !== vez) return; const k = limitar((performance.now() - t0) / dur, 0, 1); txt(ate * (1 - Math.pow(1 - k, 3)));
+      if (k > 0 && performance.now() - som > 60) { som = performance.now(); Som.tocar("conta"); }
+      if (k < 1) requestAnimationFrame(passo); else { txt(ate); Som.tocar("moeda"); }
+    })();
+  }
+  function numeros(d) {   // o que a batalha rendeu: zumbis, maior sequência e reforços
+    const g = el("resNumeros"); g.textContent = "";
+    [["enxame", d.mortos], ["r_critico", d.combo], ["r_tempestade", d.reforcos]].forEach(function(x) { if (!x[1]) return; const c = novo("span", "resN"); c.appendChild(Pix.icone(x[0])); c.appendChild(novo("b", "", (x[0] === "r_critico" ? "x" : "") + x[1])); g.appendChild(c); });
+  }
+  function missoesFeitas(l) {
+    const g = el("resMissoes"); g.textContent = "";
+    (l || []).forEach(function(m, i) { const c = novo("div", "resMissao"); c.style.animationDelay = (0.9 + i * 0.25) + "s"; c.appendChild(Pix.icone("certo")); c.appendChild(novo("span", "", t("missao_ok") + " " + t("m_" + m.id, m.alvo))); g.appendChild(c); setTimeout(function() { if (Telas.atual === "resultado") Som.tocar("combo"); }, 900 + i * 250); });
+  }
   function resultado(d) {
-    el("resVersus").classList.toggle("escondido", !d.versus);
+    el("resVersus").classList.toggle("escondido", !d.versus); el("resNumeros").classList.toggle("escondido", !!d.versus); el("resMissoes").textContent = "";
+    el("resRecorde").classList.toggle("escondido", !d.novoRecorde); el("resOndas").classList.toggle("escondido", !d.sobrev);
+    el("resRaios").classList.toggle("escondido", !(d.vitoria || d.novoRecorde || d.ganhou));
+    el("resCaixa").className = "caixa " + (d.vitoria || d.novoRecorde || d.ganhou ? "ganhou" : "perdeu");
     if (d.versus) {   // Humanos x Zumbis: sem estrelas, caixa nem vídeo; só quem venceu e o botão de jogar de novo
       el("resTitulo").textContent = d.ganhou === null ? t(d.humanos ? "vs_humanos_venceram" : "vs_horda_venceu") : t(d.ganhou ? "vitoria" : "derrota");
       el("resEstrelas").classList.add("escondido"); el("resMoedas").classList.add("escondido");
@@ -19,23 +42,29 @@ const TelasJogo = (function() {
       Som.tocar(d.ganhou === false ? "derrota" : "vitoria");
       return;
     }
-    el("resTitulo").textContent = t(d.vitoria ? "vitoria" : "derrota");
+    el("resTitulo").textContent = d.sobrev ? t("sobrev") : t(d.vitoria ? "vitoria" : "derrota");
     const es = el("resEstrelas"); es.classList.toggle("escondido", !d.vitoria);
     for (let i = 0; i < 3; i++) es.children[i].className = i < d.estrelas ? "cheia" : "";
-    el("resMoedas").classList.toggle("escondido", !d.vitoria); el("resMoedasN").textContent = "+" + fmt(d.moedas || 0);
-    el("resTexto").textContent = d.vitoria ? t("zumbis_derrubados", d.mortos) : t("derrota_dica");
+    const paga = d.vitoria || d.sobrev; el("resMoedas").classList.toggle("escondido", !paga); if (paga) contar(el("resMoedasN"), d.moedas || 0, d.vitoria ? 750 : 350, "+");
+    numeros(d); missoesFeitas(d.missoes);
+    if (d.sobrev) contar(el("resOndas"), d.ondas || 0, 150, t("ondas_vencidas", "").trim() + " ");
+    el("resTexto").textContent = d.sobrev ? t("recorde_n", Progresso.d.recorde) : d.vitoria ? t("zumbis_derrubados", d.mortos) : t(FASES[d.fase - 1] && !Batalha.B.ordens ? "guia_atacar" : "derrota_dica");
+    el("resTexto").classList.toggle("escondido", !!d.vitoria);
     el("resVitoria").classList.toggle("escondido", !d.vitoria); el("resDerrota").classList.toggle("escondido", !!d.vitoria);
     // sem anúncio disponível o botão premiado some (nada de mensagem nossa: regra do Poki)
     el("t-resultado").querySelector(".premiado").classList.toggle("escondido", !(d.podeReviver && Poki.premiadoDisponivel()));
-    if (d.vitoria) for (let i = 0; i < d.estrelas; i++) setTimeout(function() { Som.tocar("estrela"); }, 250 + i * 220);
+    if (d.vitoria) for (let i = 0; i < d.estrelas; i++) setTimeout(function() { if (Telas.atual === "resultado") { Som.tocar("bate"); vibrar(12); } }, 280 + i * 220);
+    if (d.novoRecorde) setTimeout(function() { Som.tocar("raro"); }, 500);
   }
 
   // ---------- caixa ----------
+  // o caixote cai, treme e abre num clarão; os prêmios saem virando, um de cada vez (carta nova por último ganha brilho e som próprios)
   function caixa(premios, d) {
-    const lista = el("caixaPremios"); lista.textContent = "";
-    (premios || []).forEach(function(p, i) {
-      const c = novo("div", "premio" + (p.nova ? " nova" : ""));
-      c.style.animationDelay = (i * 0.18) + "s";
+    const lista = el("caixaPremios"), cx = el("caixote"), rs = el("caixaRaios"), rapido = semMovimento(), abre = rapido ? 0 : 780; lista.textContent = "";
+    cx.className = "caixote"; rs.className = "raios"; void cx.offsetWidth; cx.classList.add("abrindo"); rs.classList.add("abrindo");
+    (premios || []).slice().sort(function(a, b) { return (a.nova ? 1 : 0) - (b.nova ? 1 : 0); }).forEach(function(p, i) {
+      const c = novo("div", "premio" + (p.nova ? " nova" : p.subiu ? " subiu" : ""));
+      c.style.animationDelay = (abre / 1000 + i * 0.26) + "s";
       if (p.tipo === "moedas") { c.appendChild(novo("i", "ico-moeda grande")); c.appendChild(novo("b", "", "+" + p.valor)); }
       else {
         c.appendChild(p.tipo === "suporte" ? Jogo.icone(Jogo.quadroSuporte(p.id)) : Jogo.iconeCarta(p.id));
@@ -43,11 +72,52 @@ const TelasJogo = (function() {
         c.appendChild(novo("span", "etiqueta", p.nova ? t("carta_nova") : p.subiu ? t("nivel_n", p.nivel) : "+" + p.copias));
       }
       lista.appendChild(c);
+      setTimeout(function() { if (Telas.atual === "caixa") Som.tocar(p.nova ? "raro" : p.subiu ? "nivel" : p.tipo === "moedas" ? "moeda" : "vira"); }, abre + i * 260);
     });
-    const prox = d.proxima;
     el("caixaSeguir").textContent = d.comprada ? t("voltar") : t("continuar");   // segue para o menu (o Jogar de lá já é a fase seguinte)
     el("caixaMais").classList.toggle("escondido", !!d.comprada || !!d.jaGanhou || !Poki.premiadoDisponivel());
+    if (!rapido) { setTimeout(function() { if (Telas.atual === "caixa") Som.tocar("treme"); }, 300); setTimeout(function() { if (Telas.atual === "caixa") { Som.tocar("abre"); vibrar(30); } }, abre - 40); }
     Som.tocar("caixa");
+  }
+
+  // ---------- reforço de campo: 3 cartas (ícone, texto e quantas já tem) ----------
+  function icoReforco(id) { return id === "tropa" ? Jogo.icone("n_fuzileiros_m0", true) : Pix.icone("r_" + id); }
+  function tidos(onde) {   // os reforços que já valem nesta batalha
+    const g = el(onde), R = Batalha.B && Batalha.B.reforcos; g.textContent = "";
+    Object.keys(R || {}).forEach(function(id) { const e = novo("span", "refTido g-" + REFORCO[id].g); e.appendChild(icoReforco(id)); if (R[id] > 1) e.appendChild(novo("b", "", "x" + R[id])); g.appendChild(e); });
+  }
+  function reforco(opcoes) {
+    const g = el("refOpcoes"), B = Batalha.B; g.textContent = ""; g.className = "refOpcoes";
+    (opcoes || []).forEach(function(id, i) {
+      const r = REFORCO[id], n = B.reforcos[id] || 0, b = novo("button", "refCarta g-" + r.g); b.dataset.acao = "pegar"; b.dataset.id = id; b.style.animationDelay = (i * 0.07) + "s"; if (i === 1) b.setAttribute("data-foco", "");
+      const ic = novo("span", "refIco"); ic.appendChild(icoReforco(id)); b.appendChild(ic);
+      const tx = novo("span", "refTxt"); if (r.raro) tx.appendChild(novo("em", "", t("raro"))); tx.appendChild(novo("b", "", t("r_" + id, r.v))); 
+      if (r.max > 1 && r.max < 9) { const pp = novo("span", "refPips"); for (let k = 0; k < r.max; k++) pp.appendChild(novo("i", k < n ? "cheio" : k === n ? "novo" : "")); tx.appendChild(pp); }
+      b.appendChild(tx); g.appendChild(b);
+    });
+    tidos("refTidos"); Som.tocar((opcoes || []).some(function(id) { return REFORCO[id].raro; }) ? "raro" : "vira");
+  }
+  function pausa() { tidos("pausaRefs"); }
+
+  // ---------- modos e missões ----------
+  function modos() {
+    const rs = el("modoRetS"), rv = el("modoRetV"), livre = Progresso.sobrevLiberada();
+    if (!rs.firstChild) { rs.appendChild(Pix.icone("sobrev")); rv.appendChild(Jogo.icone("z_civil_a0")); }
+    el("modoSobrev").classList.toggle("trancado", !livre);
+    el("modoRecorde").textContent = livre ? (Progresso.d.recorde ? t("recorde_n", Progresso.d.recorde) : t("carta_nova")) : t("sobrev_trancada", SOBREV.libera);
+  }
+  function missoes(pagou, valor) {
+    const g = el("missoesLista"); g.textContent = ""; el("missoesMoedas").textContent = fmt(Progresso.d.moedas);
+    Progresso.d.missoes.forEach(function(x, i) {
+      const m = Progresso.verMissao(i), c = novo("div", "missao" + (m.ok ? " ok" : "") + (pagou === i ? " entra" : ""));
+      const ic = novo("span", "missaoIco"); ic.appendChild(Pix.icone(m.ico)); c.appendChild(ic);
+      const meio = novo("div", "missaoMeio"); meio.appendChild(novo("b", "", t("m_" + m.id, m.alvo)));
+      const bar = novo("span", "missaoBarra"), i1 = novo("i"); i1.style.width = Math.round(m.n / m.alvo * 100) + "%"; bar.appendChild(i1); bar.appendChild(novo("em", "", fmt(m.n) + "/" + fmt(m.alvo))); meio.appendChild(bar); c.appendChild(meio);
+      const pr = novo("button", "btn missaoPr" + (m.ok ? " chama" : "")); pr.dataset.acao = "receber"; pr.dataset.i = i; pr.disabled = !m.ok;
+      pr.appendChild(novo("i", "ico-moeda")); pr.appendChild(novo("span", "", "+" + m.premio)); if (m.ok) pr.setAttribute("aria-label", t("receber")); c.appendChild(pr);
+      g.appendChild(c);
+    });
+    if (valor) { const f = novo("div", "voaMoeda", "+" + valor); g.appendChild(f); setTimeout(function() { f.remove(); }, 1000); }
   }
 
   // ---------- peças comuns da v14: selos de ameaça, o que o deck responde, nome da fase ----------
@@ -72,6 +142,8 @@ const TelasJogo = (function() {
     e.style.backgroundImage = "url(img/cena/" + (f.cenario ? f.cenario + "/" : "") + "meio.png), url(img/cena/" + cl.ceu + ".png)";
     e.style.backgroundPosition = "50% 100%, " + (ASTRO_X[cl.ceu] || 50) + "% 80%";
   }
+  const ICO_REGRA = { veloz: "rapido", dobro: "enxame", explode: "explosivo", muros: "x_muros", regenera: "r_cura", chefes: "chefe", cavadores: "cavador", morteiro: "x_morteiro", levanta: "x_levanta", final: "trofeu" };
+  function icoRegra(r) { return ICO_REGRA[r] || "chefe"; }
   function estrelinhas(n) { const e = novo("span", "estrelinhas"); for (let k = 0; k < 3; k++) e.appendChild(novo("i", k < n ? "cheia" : "")); return e; }
 
   // ---------- mapa: a TRILHA das fases ----------
@@ -83,15 +155,17 @@ const TelasJogo = (function() {
     const s = Progresso.d, g = el("mapaFases"); g.textContent = "";
     el("mapaMoedas").textContent = fmt(s.moedas); el("mapaEstrelas").textContent = Progresso.totalEstrelas() + "/" + FASES.length * 3;
     FASES.forEach(function(f, i) {
-      const n = i + 1, est = n > s.fase ? "trancada" : n === s.fase ? "atual" : "feita", tr = novo("div", "trecho " + est);
+      const n = i + 1, est = n > s.fase ? "trancada" : n === s.fase && !s.estrelas[n] ? "atual" : "feita", tr = novo("div", "trecho " + est + (f.regra ? " zona2" : "") + (n === ZONA2 + 1 ? " abre" : ""));
       fundoFase(tr, f); tr.style.setProperty("--zz", String(ZZ[i % ZZ.length]));
       const b = novo("button", "no " + est + (f.chefe ? " chefe" : "")); b.dataset.acao = "fase"; b.dataset.n = n; b.disabled = n > s.fase;
       if (n > s.fase) b.appendChild(Pix.icone("cadeado")); else b.appendChild(novo("b", "", String(n)));
       b.appendChild(estrelinhas(s.estrelas[n] || 0));
       if (f.chefe) b.appendChild(novo("em", "ico-zumbi"));
       if (n === Math.min(s.fase, FASES.length)) b.setAttribute("data-foco", "");   // o teclado/controle já começa na fase da vez
+      if (f.regra) { const rg = novo("span", "noRegra"); rg.appendChild(Pix.icone(icoRegra(f.regra))); b.appendChild(rg); }
       if (n === s.fase) { const q = novo("span", "aqui"); q.appendChild(Jogo.icone("n_fuzileiros_m0", true)); b.appendChild(q); }
       tr.appendChild(b); tr.appendChild(novo("span", "placa", t("cen_" + f.cenario)));
+      if (n === ZONA2 + 1) tr.appendChild(novo("span", "zonaNome", t("zona2")));
       g.appendChild(tr);
     });
     const bc = el("mapaComprar"); bc.textContent = ""; bc.appendChild(novo("span", "", t("comprar_caixa") + " ")); bc.appendChild(novo("i", "ico-moeda")); bc.appendChild(novo("span", "", String(Progresso.PRECO_CAIXA)));
@@ -116,6 +190,8 @@ const TelasJogo = (function() {
     const s = Progresso.d, f = FASES[n - 1], am = ameacasDaFase(f), cob = cobertura(s.deck, s.supDeck);
     el("fichaTitulo").textContent = nomeFase(n); fundoFase(el("fichaFaixa"), f);
     const es = el("fichaEstrelas").children; for (let k = 0; k < 3; k++) es[k].className = k < (s.estrelas[n] || 0) ? "cheia" : "";
+    const fr = el("fichaRegra"); fr.textContent = ""; fr.classList.toggle("escondido", !f.regra);   // Zona Vermelha: a regra especial da fase
+    if (f.regra) { fr.appendChild(Pix.icone(icoRegra(f.regra))); const q = novo("span"); q.appendChild(novo("small", "", t("regra"))); q.appendChild(novo("b", "", t("regra_" + f.regra))); fr.appendChild(q); }
     ams(el("fichaAm"), am, { nomes: true, cobre: cob });
     // quem vem: os zumbis da fase (chefe primeiro, depois os que mais pesam), cada um com o selo da ameaça que ele é
     const peso = {}; f.ondas.forEach(function(o) { o.grupos.forEach(function(g) { const z = ZUMBI[g[0]]; if (z) peso[g[0]] = (peso[g[0]] || 0) + g[1] * z.vida * (z.comp === "chefe" ? 100 : 1); }); });
@@ -185,7 +261,7 @@ const TelasJogo = (function() {
     el("t-deck").classList.toggle("trocando", !!troca);
   }
   // ---------- ficha da carta (ou do suporte): números, contra quem é forte e o botão Usar / Tirar ----------
-  function carta(id, tipo) {
+  function carta(id, tipo, subiu) {
     const s = Progresso.d, sup = tipo === "suporte", d = sup ? SUPORTE[id] : CARTA[id], tem = sup ? s.sups.indexOf(id) >= 0 : Progresso.tem(id), noDeck = (sup ? s.supDeck : s.deck).indexOf(id) >= 0;
     const ic = el("cartaIco"); ic.textContent = ""; ic.className = "cartaIco carta grande " + (sup ? "sup2" : d.tipo) + (tem ? "" : " trancada");
     ic.appendChild(sup ? Jogo.icone(Jogo.quadroSuporte(id)) : Jogo.iconeCarta(id));
@@ -208,6 +284,9 @@ const TelasJogo = (function() {
     if (ct && ct.forte > 1) ex.textContent = t("forte_explica", Math.round((ct.forte - 1) * 100)) + (ct.fraco < 1 ? " " + t("fraco_explica", Math.round((1 - ct.fraco) * 100)) : "");
     const bu = el("cartaUsar"); bu.textContent = t(noDeck ? "tirar" : "usar"); bu.classList.toggle("escondido", !tem);
     bu.classList.toggle("perigo", noDeck);
+    const bm = el("cartaMelhorar"), cm = sup || !tem ? 0 : Progresso.custoMelhorar(id); bm.textContent = ""; bm.classList.toggle("escondido", !cm); bm.classList.toggle("desligado", s.moedas < cm);
+    if (cm) { bm.appendChild(novo("span", "", t("nivel_n", nv + 1))); const q = novo("span", "precoM"); q.appendChild(novo("i", "ico-moeda")); q.appendChild(novo("b", "", fmt(cm))); bm.appendChild(q); }
+    if (subiu) { const cx = el("cartaIco"); cx.classList.remove("subiu"); void cx.offsetWidth; cx.classList.add("subiu"); }
   }
   // ---------- Base: 4 lugares (cada um com uma construção), pintura e cor das luzes ----------
   // sel = lugar marcado · ver = { pintura, luz } que o jogador está só experimentando (ainda não comprou)
@@ -276,8 +355,10 @@ const TelasJogo = (function() {
     ams(el("menuAm"), ameacasDaFase(f));
     // o botão Jogar mostra o lugar da fase da vez; embaixo, a trilha em miniatura (feitas, a da vez piscando, chefes com moldura)
     fundoFase(el("menuCena"), f); el("menuNum").textContent = String(n);
-    const pp = el("menuPips"); pp.textContent = "";
-    FASES.forEach(function(x, i) { pp.appendChild(novo("i", (i + 1 < s.fase ? "feita" : i + 1 === s.fase ? "atual" : "") + (x.chefe ? " chefe" : ""))); });
+    if (el("menuMissoes")) el("menuMissoes").classList.toggle("aviso", Progresso.missoesProntas() > 0);
+    if (el("menuModos")) el("menuModos").classList.toggle("aviso", Progresso.sobrevLiberada() && !s.recorde);
+    const pp = el("menuPips"), z2 = n > ZONA2; pp.textContent = ""; pp.classList.toggle("zona2", z2);   // só as 10 fases da zona em que a pessoa está
+    FASES.forEach(function(x, i) { if ((i >= ZONA2) !== z2) return; pp.appendChild(novo("i", (i + 1 < s.fase || s.estrelas[i + 1] ? "feita" : i + 1 === s.fase ? "atual" : "") + (x.chefe ? " chefe" : ""))); });
     // logo letra por letra (cada letra cai no lugar e um brilho passa por elas); refeito só quando o texto muda (troca de idioma)
     const lg = el("menuLogo"), txt = t("titulo");
     if (lg.dataset.txt !== txt) {
@@ -289,7 +370,7 @@ const TelasJogo = (function() {
     mp.classList.toggle("escondido", !mostra);
     if (mostra) { const sup = /^s:/.test(pr), id = pr.replace(/^s:/, ""), pi = el("menuPremioIco"); pi.textContent = ""; pi.appendChild(sup ? Jogo.icone(Jogo.quadroSuporte(id)) : Jogo.iconeCarta(id)); el("menuPremioNome").textContent = t((sup ? "s_" : "c_") + id); }
     // ícones da barra de baixo (uma vez só)
-    if (!el("docaMapa").firstChild) { el("docaMapa").appendChild(Pix.icone("mapa")); el("docaDeck").appendChild(Jogo.iconeCarta("fuzileiros")); el("docaBase").appendChild(Pix.icone("base")); el("docaVs").appendChild(Jogo.icone("z_civil_a0", true)); }
+    if (!el("docaMapa").firstChild) { el("docaMapa").appendChild(Pix.icone("mapa")); el("docaDeck").appendChild(Jogo.iconeCarta("fuzileiros")); el("docaBase").appendChild(Pix.icone("base")); el("docaMissoes").appendChild(Pix.icone("missao")); el("docaVs").appendChild(Pix.icone("sobrev")); }
   }
   function infoDeck(texto) { el("deckInfo").textContent = texto || t("deck_dica2"); }
   // ---------- Formações: 3 abas; grade de 4 fileiras (retaguarda à esquerda, vanguarda à direita, o inimigo fica à direita) x 2 faixas.
@@ -311,5 +392,5 @@ const TelasJogo = (function() {
     }
     infoForma(sel ? t("c_" + sel) + " · " + t("forma_onde") : null);
   }
-  return { menu: menu, versus: versus, resultado: resultado, caixa: caixa, mapa: mapa, linhaTrilha: linhaTrilha, ficha: ficha, carta: carta, deck: deck, infoDeck: infoDeck, forma: forma, infoForma: infoForma, base: base, infoBase: infoBase, textoObra: textoObra, nomeDe: nomeDe };
+  return { reforco: reforco, pausa: pausa, modos: modos, missoes: missoes, menu: menu, versus: versus, resultado: resultado, caixa: caixa, mapa: mapa, linhaTrilha: linhaTrilha, ficha: ficha, carta: carta, deck: deck, infoDeck: infoDeck, forma: forma, infoForma: infoForma, base: base, infoBase: infoBase, textoObra: textoObra, nomeDe: nomeDe };
 })();

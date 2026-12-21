@@ -134,10 +134,10 @@ const Batalha = (function() {
 
   // ---------- SOBREVIVÊNCIA: uma onda atrás da outra, cada vez maior (dados em SOBREV) ----------
   function proximaOndaSobrev(espera) {
-    const S = B.sobrev, k = ++S.onda; S.t = 0; B.fase.forca = SOBREV.forca * Math.pow(1 + SOBREV.cresce, k - 1);
+    const S = B.sobrev, k = ++S.onda; S.t = 0; S.vivosAntes = B.zumbis.length; B.fase.forca = SOBREV.forca * Math.pow(1 + SOBREV.cresce, k - 1);
     if (k > 1 && (k - 1) % 5 === 0) B.fase.clima = SOBREV.climas[((k - 1) / 5) % SOBREV.climas.length];
     const t0 = (B.tBatalha || 0) + espera, l = ondaSobrev(k); l.forEach(function(o) { B.fila.push({ t: t0 + o.dt, id: o.id, onda: k - 1 }); });
-    B.total += l.length;
+    B.total += l.length; S.n = l.length;
   }
   function passoSobrev(dt, vivos) {
     const S = B.sobrev; if (B.fila.length) { S.t = 0; return; }

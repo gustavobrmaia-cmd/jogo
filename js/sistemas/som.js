@@ -51,7 +51,7 @@ const Som = (function() {
   efeitos.fim = function() { [523, 392, 262].forEach(function(f, i) { tom("triangle", f, f * 0.98, 0.22, 0.16, i * 0.15); }); };
 
   function tocar(nome, vol) {
-    if (!a || a.state !== "running" || Save.config.mudo) return;
+    if (!a || api.quieto || a.state !== "running" || Save.config.mudo) return;   // quieto: a batalha de fundo do menu não faz barulho
     const agora = a.currentTime; if (ultimo[nome] && agora - ultimo[nome] < 0.03) return; ultimo[nome] = agora;
     try {
       if (buffers[nome]) { const s = a.createBufferSource(), g = a.createGain(); s.buffer = buffers[nome]; g.gain.value = vol || 1; s.connect(g); g.connect(canalEfeitos); s.start(); }
@@ -72,6 +72,7 @@ const Som = (function() {
     if (!a || !nome || !buffers[nome]) return;
     const s = a.createBufferSource(); s.buffer = buffers[nome]; s.loop = true; s.connect(canalMusica); s.start(); musicaAtual = s;
   }
-  return { tocar: tocar, efeito: efeito, carregar: carregar, musica: musica, aplicar: aplicar,
+  const api = { quieto: false, tocar: tocar, efeito: efeito, carregar: carregar, musica: musica, aplicar: aplicar,
     get ligado() { return !!a && a.state === "running"; }, get ctx() { return a; }, get canalMusica() { return canalMusica; }, get calado() { return mudoAnuncio || Save.config.mudo; } };
+  return api;
 })();

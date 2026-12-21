@@ -184,6 +184,7 @@ const Cena = (function() {
     if (!tela) { tela = document.createElement("canvas"); g = tela.getContext("2d"); telaF = document.createElement("canvas"); gf = telaF.getContext("2d"); }
     if (tela.width !== w || tela.height !== h) { tela.width = telaF.width = w; tela.height = telaF.height = h; }
   }
+  const riscos = []; let entrada = null, critT = -9;   // v15: raios do reforço "tempestade", entrada do chefe e o último número de crítico
   function limitarX() { const max = Math.max(-40, MUNDO.comprimento + 120 - C.vw); C.alvoX = limitar(C.alvoX, -40, max); C.x = limitar(C.x, -40, max); }
   function telaX(x) { return C.rx + (x - C.x) * C.esc; }
   function telaY(y) { return C.ry + y * C.esc; }                 // y em pixels de arte (da vista)
@@ -644,6 +645,7 @@ const Cena = (function() {
         foco(x, y - alt * 0.5, alt * 0.5 + 10, alt * 0.56 + 8, 0.55);
       }
       if (z.buff > 0) luz(x, y - alt * 0.5, alt * 0.6, "255,60,90", 0.35);
+      if (z.gelado > 0) { luz(x, y - alt * 0.4, alt * 0.55, "110,200,255", 0.55); if (Math.random() < DT * 5) grao(z.x + aleatorio(-10, 10), y - Math.random() * alt, 0, 14, "#d8f6ff", 0.5, 1, 20, true); }
       const tr = z.pisca > 0.03 ? 1 : 0;   // tranco: leva o tiro e dá um soquinho para trás
       spr(nome, x + tr, y, vira);
       if (z.pisca > 0) clarear(nome, x + tr, y, vira, 0.6);
@@ -657,7 +659,7 @@ const Cena = (function() {
   // ---------- coisas voando ----------
   function voos(B) {
     B.voos.forEach(function(v) {
-      if (v.t < 0) return;
+      if (v.t < 0 || v.tipo === "cadeia") return;
       const p = Batalha.posVoo(v), x = p.x - C.x, y = ceuY(p.y);
       if (x < -80 || x > C.vw + 80) return;
       const dx = v.para.x - v.de.x, dy = (v.para.y - v.de.y - v.arco * 4 * (1 - 2 * p.k)) * AY, ang = Math.atan2(dy, dx);
@@ -991,7 +993,8 @@ const Cena = (function() {
         case "lanca": Som.tocar("lanca"); break;
         case "morteiro": { const y = faixaY(-3); for (let k = 0; k < 3; k++) fumaca(e.x + 16, y - 48 - k * 6, k > 0); poeira(e.x, y, 4);
           fx.push({ k: "alvo", x: e.x2, y: faixaY(0), r: MUNDO.morteiro.raio, t: 0, vida: e.dur }); C.tremor = Math.max(C.tremor, 0.1); Som.tocar("foguete"); break; }
-        case "onda": faixaOnda = { txt: e.chefe ? t("chefe") : t("onda_n", e.n), cor: e.chefe ? "#ff4fa3" : "#ffe066", grande: e.chefe, dur: 2.2, t: 0 }; if (e.chefe) alerta = 1; if (e.n > 1) Som.tocar("apito"); break;
+        case "onda": if (Cena.quieta) break; if (!e.chefe) faixaOnda = { txt: t("onda_n", e.n), cor: "#ffe066", dur: 2.2, t: 0 };   // a onda do chefe tem a entrada dele (entradaChefe)
+          if (e.chefe) alerta = 1; if (e.n > 1) Som.tocar("apito"); break;
         case "coleta": texto(e.x, pisoSub() - 110, "+" + e.valor, "#ffe066", 36, 1); soltaPepitas(e.x, pisoSub() - 70, 4); faiscas(e.x, pisoSub() - 70, 6, true); Som.tocar("moeda"); break;
         case "furia": faixaOnda = { txt: t("fogo_total"), cor: "#ffb347", grande: true, dur: 1.5, t: 0 }; clarao = Math.max(clarao, 0.9); C.tremor = Math.max(C.tremor, 0.5); Som.tocar("apito"); vibrar(60); break;
         case "furiaPronta": Som.tocar("combo"); break;
@@ -1065,7 +1068,17 @@ const Cena = (function() {
         case "rugido": fx.push({ k: "anel", x: e.x, y: yRua - 50, r: 260, cor: "#ff4fa3", t: 0, vida: 0.7 }); C.tremor = 0.4; Som.tocar("rugido"); break;
         case "necro": fx.push({ k: "anel", x: e.x, y: yRua - 50, r: 230, cor: "#ff4fa3", t: 0, vida: 0.8 }); Som.tocar("rugido"); break;
         case "arremesso": Som.tocar("rugido"); break;
-        case "chefe": Som.tocar("rugido"); C.tremor = 0.5; alerta = 1; break;
+        case "chefe": Som.tocar("rugido"); C.tremor = 0.5; alerta = 1; if (e.id && !Cena.quieta) entrada = { id: e.id, t: 0, dur: 2.3 }; break;
+        // v15: reforços e regras especiais
+        case "reforcoPronto": faixaOnda = null; Som.tocar("nivel"); clarao = Math.max(clarao, 0.5); break;
+        case "reforcoEscolhido": Som.tocar("reforco"); clarao = Math.max(clarao, 0.7); { const mx = Batalha.muroFrente().x;
+          fx.push({ k: "anel", x: mx, y: yRua - 30, r: 240, cor: "#ffe066", t: 0, vida: 0.7 }); faiscas(mx, yRua - 50, 18, true); } break;
+        case "raio": { const y = faixaY(e.p || 0); riscos.push({ x: e.x, y: y, t: 0, pts: null }); faiscas(e.x, y - 26 * (e.tam || 1), 9); luz(e.x - C.x, y - 40, 70, "170,210,255", 1);
+          fx.push({ k: "anel", x: e.x, y: y - 3, r: 46, cor: "#bfe4ff", t: 0, vida: 0.25 }); C.tremor = Math.max(C.tremor, 0.16); Som.tocar("raio"); break; }
+        case "critico": if (tempo - critT > 0.1) { critT = tempo; texto(e.x + aleatorio(-10, 10), faixaY(e.p || 0) - 66 * e.tam - 14, String(e.v) + "!", "#ff7a3c", 30, 0.6); } break;
+        case "levantou": poeira(e.x, faixaY(e.p || 0), 7); fx.push({ k: "anel", x: e.x, y: faixaY(e.p || 0) - 20, r: 54, cor: "#b8f28a", t: 0, vida: 0.4 }); if (Math.random() < 0.3) Som.tocar("grito"); break;
+        case "gosmaCaiu": gosma(e.x, yRua - 14, 9); fx.push({ k: "anel", x: e.x, y: yRua - 4, r: 62, cor: "#b8f28a", t: 0, vida: 0.22 }); Som.tocar("gosma"); break;
+        case "ondaVencida": faixaOnda = { txt: t("onda_ok", e.n), cor: "#5dffb0", dur: 1.9, t: 0 }; Som.tocar("combo"); soltaPepitas(C.x + C.vw / 2, C.topo - 20, 6); if (e.n % 5 === 0) { clarao = 1; Som.tocar("trovao"); } break;
         case "caiu": poeira(e.x, yRua, 5); break;
         case "saiDoChao": poeira(e.x, yRua, 10); pedacos(e.x, yRua, 6, ["#5a3a5a", "#4e3252", "#74506a"]); Som.tocar("golpe"); break;
         case "baixa": if (e.atropelado) { Som.tocar("baixa"); break; } fumaca(e.x, yRua - 40); if (e.veiculo) { explodir(e.x, yRua + 2, 2); pedacos(e.x, yRua - 10, 10, ["#4a5068", "#7a829c", "#3f5230"]); Som.tocar("explosaoGrande"); } else Som.tocar("baixa"); break;
@@ -1084,7 +1097,7 @@ const Cena = (function() {
         case "tiroGuarda": { const V = VEIC.torreta, bx = e.x + (V ? V.boca[0] : 30) * 0.74, by = pisoSub() + (V ? V.boca[1] : -24) * 0.74, y2 = pisoSub() - aleatorio(8, 22);
           bala(bx, by, e.x2 + aleatorio(-4, 4), y2, 1); impacto(e.x2, y2, false); if (Math.random() < 0.5) capsula(e.x - 8, by, pisoSub(), -aleatorio(30, 70)); Som.tocar("metralha"); break; }
         case "fabricaCaiu": { const f = B.fabricas.filter(function(ff) { return ff.x === e.x; })[0]; if (f) f.caiu = true; explodir(e.x, pisoSub(), 2); pedacos(e.x, pisoSub(), 14, ["#96484a", "#7c88a8", "#f8c832"]); C.tremor = 0.5; Som.tocar("explosaoGrande"); break; }
-        case "fala": falas.push({ uid: e.uid, k: e.k, texto: t(e.chave), t: 0 }); break;
+        case "fala": if (!Cena.quieta) falas.push({ uid: e.uid, k: e.k, texto: t(e.chave), t: 0 }); break;
         case "suporte": Som.tocar(e.id === "helicoptero" ? "heli" : e.id === "bombardeio" ? "aviao" : "apito"); break;
         case "arameCaiu": poeira(e.x + 40, yRua, 8); pedacos(e.x + 40, yRua + 10, 8, ["#5d6478", "#9aa4ba", "#2e3240"]); break;
       }
@@ -1218,6 +1231,36 @@ const Cena = (function() {
     }
   }
 
+  // raio do reforço "tempestade": risco quebrado do céu até o zumbi, em dois traços
+  function desenhaRiscos(dt) {
+    for (let i = riscos.length - 1; i >= 0; i--) {
+      const r = riscos[i]; r.t += dt; if (r.t > 0.26) { riscos.splice(i, 1); continue; }
+      if (!r.pts || r.t > 0.12 && !r.b) { if (r.t > 0.12) r.b = true; r.pts = [[r.x + aleatorio(-40, 40), 0]]; let y = 0; while (y < r.y - 26) { y += aleatorio(14, 30); const k = Math.min(1, y / r.y); r.pts.push([r.pts[0][0] + (r.x - r.pts[0][0]) * k + aleatorio(-13, 13) * (1 - k * 0.6), Math.min(y, r.y)]); } r.pts.push([r.x, r.y]); }
+      g.globalAlpha = Math.min(1, (0.26 - r.t) / 0.1);
+      [[5, "#5a9cff"], [2, "#ffffff"]].forEach(function(l) { g.fillStyle = l[1]; for (let k = 1; k < r.pts.length; k++) { const a = r.pts[k - 1], b = r.pts[k], n = Math.max(1, Math.round((b[1] - a[1]) / 2)); for (let q = 0; q < n; q++) g.fillRect(R(a[0] + (b[0] - a[0]) * q / n - C.x - l[0] / 2), R(a[1] + (b[1] - a[1]) * q / n), l[0], 3); } });
+      g.globalAlpha = 1; luz(r.x - C.x, r.y - 30, 90, "170,210,255", 0.9 * (1 - r.t / 0.26));
+    }
+  }
+  // ENTRADA DO CHEFE: tarjas em cima e embaixo, o retrato dele entrando pelo lado e o nome grande. Não para a batalha.
+  function entradaChefe(gt, dt) {
+    if (!entrada) return;
+    const e = entrada; e.t += dt; if (e.t > e.dur) { entrada = null; return; }
+    const W = C.vw * C.esc, H = C.vh * C.esc, k = Math.min(1, e.t * 5) * Math.min(1, (e.dur - e.t) * 4), suave = k * k * (3 - 2 * k), h = Math.round(H * 0.24), y = C.ry + H * (Visor.empe ? 0.3 : 0.33);
+    gt.fillStyle = "rgba(21,14,42," + (0.35 * suave).toFixed(3) + ")"; gt.fillRect(C.rx, C.ry, W, H);
+    gt.save(); gt.beginPath(); gt.moveTo(C.rx, y + h * 0.14); gt.lineTo(C.rx + W * suave, y); gt.lineTo(C.rx + W * suave, y + h * 0.86); gt.lineTo(C.rx, y + h); gt.closePath(); gt.clip();
+    const gr = gt.createLinearGradient(C.rx, 0, C.rx + W, 0); gr.addColorStop(0, "#6a0f3c"); gr.addColorStop(0.55, "#b3205c"); gr.addColorStop(1, "#4a0c34"); gt.fillStyle = gr; gt.fillRect(C.rx, y, W, h);
+    gt.fillStyle = "rgba(255,255,255,0.08)"; for (let i = 0; i < 14; i++) { const x = C.rx + ((i * W / 10 - e.t * W * 0.5) % (W * 1.3) + W * 1.3) % (W * 1.3) - W * 0.15; gt.fillRect(x, y, W * 0.03, h); }
+    const f = Q[e.id + "_a" + (Math.floor(tempo * 4) % 4)] || Q[e.id + "_a0"];
+    if (f && IMG.folhas[f[0]]) { const alt = h * 1.55, esc = alt / f[4], ex = C.rx + W * (Visor.empe ? 0.84 : 0.8) + (1 - suave) * W * 0.4; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], ex - f[3] * esc / 2, y + h * 0.08, f[3] * esc, alt); gt.imageSmoothingEnabled = true; }
+    gt.restore();
+    const nome = t(e.id), x0 = C.rx + W * 0.05 - (1 - suave) * W * 0.3; let tam = Math.round(h * 0.42); const fonte = "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif";
+    gt.globalAlpha = suave; gt.textAlign = "left"; gt.lineJoin = "round"; gt.strokeStyle = "#150e2a";
+    gt.font = "900 " + tam + fonte; const larg = gt.measureText(nome).width, cabe = W * (Visor.empe ? 0.58 : 0.6); if (larg > cabe) { tam = Math.round(tam * cabe / larg); gt.font = "900 " + tam + fonte; }
+    gt.lineWidth = 12; gt.strokeText(nome, x0, y + h * 0.72); gt.fillStyle = "#ffffff"; gt.fillText(nome, x0, y + h * 0.72);
+    gt.font = "900 " + Math.round(h * 0.19) + fonte; gt.lineWidth = 8; gt.strokeText(t("chefe"), x0, y + h * 0.32); gt.fillStyle = "#ffd23f"; gt.fillText(t("chefe"), x0, y + h * 0.32);
+    gt.globalAlpha = 1;
+  }
+
   // ---------- quadro ----------
   function desenhar(gt, B, dt) {
     tempo += dt; DT = dt; qualidade(); layout();
@@ -1268,7 +1311,7 @@ const Cena = (function() {
     escurecer(cl, fe);
     const n0 = luzes.length;
     if (B) {
-      voos(B); efeitos(dt, true);
+      voos(B); efeitos(dt, true); desenhaRiscos(dt);
       if (fe) { g.globalCompositeOperation = "lighter"; desenhaFeixes(g, fe, 0.2); g.globalCompositeOperation = "source-over"; fe.forEach(function(f) { luz(f.x, f.y, 18, "255,244,190", 0.8); }); }
       B.muros.forEach(function(m) { if (m.golpe > 0) m.golpe -= dt; });
     }
@@ -1283,6 +1326,7 @@ const Cena = (function() {
     brilho(gt, cl);
     moldura(gt, dt);
     porCima(gt, B, dt);
+    entradaChefe(gt, dt);
   }
 
   // BRILHO: tudo o que é bem claro na cena (tiro, fogo, neon, olho de zumbi) ganha um halo. A cena é encolhida num canvas pequeno,
@@ -1337,7 +1381,7 @@ const Cena = (function() {
     mundoX: mundoX, telaX: telaX, telaY: telaY, arteY: arteY, faixaY: faixaY, pisoSub: pisoSub, texto: texto, marcarVagas: null, ordemEm: null, mira: null, campoDeTiro: campoDeTiro, galeriaEm: galeriaEm, mapaEm: mapaEm, verMapa: verMapa,
     desenhaQuadro: function(gt, nome, x, y, esc) { const f = Q[nome]; if (!f || !IMG.folhas[f[0]]) return; gt.imageSmoothingEnabled = false; gt.drawImage(IMG.folhas[f[0]], f[1], f[2], f[3], f[4], x - f[3] * esc / 2, y - f[4] * esc, f[3] * esc, f[4] * esc); gt.imageSmoothingEnabled = true; },
     get cam() { return C; }, get pronto() { return pronto; }, get efeitos() { return fx; }, IMG: IMG, qualidade: QL,
-    limparEfeitos: function() { faixaOnda = null; cascaAviso = -99; pragaAviso = -99; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
+    quieta: false, limparEfeitos: function() { faixaOnda = null; riscos.length = 0; entrada = null; critT = -9; cascaAviso = -99; pragaAviso = -99; fx.length = 0; radio = null; falas.length = 0; textos.length = 0; pocas.length = 0; luzes.length = 0; luzesFx = []; marcas.length = 0; pepitas.length = 0; combo.n = 0; combo.tb = 9; clarao = 0; alerta = 0; },
     CLIMAS: CLIMAS,
     cenario: cenarioInfo, prepararCenario: pedirCenario };   // cenário por fase: o que está na tela / baixar um antes da hora (ex.: quando o jogador escolhe a fase no mapa)
 })();

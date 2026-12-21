@@ -37,11 +37,13 @@
         <button class="btn docaBtn" id="menuMapa" data-acao="mapa"><span class="dIco" id="docaMapa"></span><span data-t="mapa"></span></button>
         <button class="btn docaBtn" id="menuDeck" data-acao="deck"><span class="dIco" id="docaDeck"></span><span data-t="deck"></span></button>
         <button class="btn docaBtn" id="menuBase" data-acao="base"><span class="dIco" id="docaBase"></span><span data-t="base"></span></button>
-        <button class="btn docaBtn versus" data-acao="versus"><span class="dIco" id="docaVs"></span><span data-t="versus_curto"></span></button>
+        <button class="btn docaBtn" id="menuMissoes" data-acao="missoes"><span class="dIco" id="docaMissoes"></span><span data-t="missoes"></span></button>
+        <button class="btn docaBtn versus" id="menuModos" data-acao="modos"><span class="dIco" id="docaVs"></span><span data-t="modos"></span></button>
       </nav>
     </section>
 
     <section class="tela vazada" id="t-jogo">
+      <div class="xp" id="xp"><i id="xpI"></i></div>
       <div id="hud">
         <div class="hudLado">
           <div class="chip" id="chipRec"><i class="ico-minerio"></i><b id="hudRec">0</b></div>
@@ -54,7 +56,9 @@
           <button class="btn icone" id="btnPausa" data-acao="pausar" aria-label="pause"><i class="ico-pausa"></i></button>
         </div>
       </div>
+      <div class="chefeHud escondido" id="chefeHud"><b id="chefeNome"></b><span><i id="chefeVida"></i></span></div>
       <div id="dica" class="dica"></div>
+      <div id="mao" class="mao escondido"></div>
       <!-- cartas de quem comanda a horda (modo Humanos x Zumbis): embaixo quando só há a horda; em cima no 2 jogadores -->
       <div id="horda"></div>
       <div id="painel">
@@ -74,6 +78,7 @@
     <section class="tela" id="t-pausa">
       <div class="caixa">
         <h2 data-t="pausado"></h2>
+        <div class="refTidos" id="pausaRefs"></div>
         <button class="btn grande" data-acao="continuar" data-t="continuar"></button>
         <button class="btn" id="pausaForma" data-acao="formacoes" data-t="formacoes"></button>
         <button class="btn" data-acao="config" data-t="configuracoes"></button>
@@ -81,12 +86,26 @@
       </div>
     </section>
 
+    <!-- REFORÇO DE CAMPO: a batalha congela e o jogador escolhe 1 de 3 (dados/reforcos.js) -->
+    <section class="tela" id="t-reforco">
+      <div class="refCx">
+        <h2 data-t="reforco_titulo"></h2>
+        <div class="refOpcoes" id="refOpcoes"></div>
+        <div class="refTidos" id="refTidos"></div>
+      </div>
+    </section>
+
     <section class="tela" id="t-resultado">
-      <div class="caixa">
+      <div class="caixa" id="resCaixa">
+        <div class="raios" id="resRaios"></div>
         <h2 id="resTitulo"></h2>
+        <p class="recordeNovo escondido" id="resRecorde" data-t="novo_recorde"></p>
+        <p class="resOndas escondido" id="resOndas"></p>
         <div class="estrelas" id="resEstrelas"><i></i><i></i><i></i></div>
         <p class="destaque" id="resMoedas"><i class="ico-moeda"></i><b id="resMoedasN">0</b></p>
+        <div class="resNumeros" id="resNumeros"></div>
         <p class="fraco" id="resTexto"></p>
+        <div class="resMissoes" id="resMissoes"></div>
         <!-- regra do Poki: o botão normal vem junto, do mesmo tamanho (ou maior) e ao lado/acima do premiado -->
         <div class="linha" id="resVitoria">
           <button class="btn grande" data-acao="caixa" data-t="abrir_caixa"></button>
@@ -99,6 +118,26 @@
           <button class="btn grande" data-acao="denovo" data-t="jogar_denovo"></button>
         </div>
         <button class="btn" data-acao="menu" data-t="menu"></button>
+      </div>
+    </section>
+
+    <!-- MODOS: Sobrevivência e Humanos x Zumbis -->
+    <section class="tela" id="t-modos">
+      <div class="caixa larga">
+        <h2 data-t="modos"></h2>
+        <div class="lados modos">
+          <button class="lado sobrev" id="modoSobrev" data-acao="sobrev" data-foco><span class="retrato" id="modoRetS"></span><b data-t="sobrev"></b><small data-t="sobrev_d"></small><em id="modoRecorde"></em></button>
+          <button class="lado zumbis" data-acao="versus"><span class="retrato" id="modoRetV"></span><b data-t="versus"></b><small data-t="vs_regra"></small></button>
+        </div>
+        <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+      </div>
+    </section>
+
+    <section class="tela" id="t-missoes">
+      <div class="caixa larga">
+        <div class="topoMapa solto"><h2 data-t="missoes"></h2><div class="chip"><i class="ico-moeda"></i><b id="missoesMoedas">0</b></div></div>
+        <div class="missoes" id="missoesLista"></div>
+        <button class="btn grande" data-acao="voltar" data-foco data-t="voltar"></button>
       </div>
     </section>
 
@@ -127,7 +166,7 @@
     <section class="tela" id="t-caixa">
       <div class="caixa larga">
         <h2 data-t="caixa_titulo"></h2>
-        <div id="caixaPremios" class="premios"></div>
+        <div class="caixaPalco"><div class="raios" id="caixaRaios"></div><div class="caixote" id="caixote"><i class="tampa"></i><i class="corpo"></i></div><div id="caixaPremios" class="premios"></div></div>
         <div class="linha">
           <button class="btn grande" data-acao="seguir" id="caixaSeguir"></button>
           <button class="btn grande premiado" data-acao="maisUma" id="caixaMais"><i class="ico-video"></i><span data-t="mais_caixa"></span></button>
@@ -156,6 +195,7 @@
           <h2 id="fichaTitulo"></h2>
           <span class="estrelinhas" id="fichaEstrelas"><i></i><i></i><i></i></span>
         </div>
+        <div class="fichaRegra escondido" id="fichaRegra"></div>
         <div class="fichaCorpo">
           <div class="fichaBloco"><h3 data-t="ameacas"></h3><div class="ams nomes" id="fichaAm"></div></div>
           <div class="fichaBloco"><h3 data-t="quem_vem"></h3><div class="retratos" id="fichaZumbis"></div><p class="ninhada escondido" id="fichaNinhada"></p></div>
@@ -213,6 +253,7 @@
         <div class="fichaBloco" id="cartaForteCx"><h3 data-t="forte_contra"></h3><div class="ams nomes" id="cartaForte"></div><p class="fraco" id="cartaExplica"></p></div>
         <div class="linha">
           <button class="btn" data-acao="voltar" data-t="voltar"></button>
+          <button class="btn melhorar" id="cartaMelhorar" data-acao="melhorar"></button>
           <button class="btn grande" id="cartaUsar" data-acao="usar" data-foco></button>
         </div>
       </div>
@@ -286,6 +327,8 @@
     </section>
   </div>
 
+  <div id="cortina" aria-hidden="true"></div>
+
   <!-- A ORDEM IMPORTA: são scripts globais. ferramentas/construir.js junta todos num arquivo só. -->
   <script src="js/nucleo/config.js"></script>
   <script src="js/nucleo/util.js"></script>
@@ -303,6 +346,7 @@
   <script src="js/jogo/dados/zumbis.js"></script>
   <script src="js/jogo/dados/fases.js"></script>
   <script src="js/jogo/dados/reforcos.js"></script>
+  <script src="js/jogo/dados/missoes.js"></script>
   <script src="js/jogo/dados/horda.js"></script>
   <script src="js/jogo/dados/base.js"></script>
   <script src="js/jogo/motor/batalha.js"></script>

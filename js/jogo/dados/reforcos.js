@@ -3,28 +3,28 @@
 // =========================
 // REFORÇOS DE CAMPO (v15, campanha e Sobrevivência): os zumbis derrubados enchem uma barra; cheia, a batalha congela e o jogador escolhe
 // 1 de 3 melhorias que valem até o fim daquela batalha. Quem aplica é o motor (Batalha.escolherReforco); a tela é "reforco".
-//   v = o número que aparece no texto (r_<id> nos idiomas) · max = quantas vezes dá para pegar na mesma batalha · raro = sai menos e brilha
+//   g = grupo (cor da carta: tropa, fogo, muro, ouro, raro) · v = o número que aparece no texto (r_<id> nos idiomas) · max = quantas vezes dá para pegar na mesma batalha · raro = sai menos e brilha
 // Reforço novo: uma linha aqui, o efeito em aplicarReforco (motor/batalha.js), o ícone "r_<id>" em interface/pix.js e o texto r_<id>.
 // =========================
 const REFORCOS = [
-  { id: "dano", v: 20, max: 5 },        // tropa: +dano
-  { id: "cadencia", v: 20, max: 4 },    // tropa: atira mais rápido
-  { id: "vida", v: 30, max: 4 },        // tropa: +vida (e cura na hora)
-  { id: "critico", v: 12, max: 3 },     // chance de um tiro valer por 3
-  { id: "morteiro", v: 50, max: 4 },    // morteiro: +dano
-  { id: "recarga", v: 25, max: 3 },     // morteiro: recarrega mais rápido
-  { id: "gelo", v: 3, max: 2 },         // morteiro: quem sobra fica lento por v segundos
-  { id: "raio", v: 25, max: 3 },        // toda explosão nossa fica maior
-  { id: "muro", v: 30, max: 3 },        // muros: +vida e conserto na hora
-  { id: "espinhos", v: 15, max: 3 },    // quem bate no muro se machuca (v% da própria vida por golpe)
-  { id: "renda", v: 40, max: 3 },       // fábricas rendem mais
-  { id: "desconto", v: 15, max: 2 },    // cartas mais baratas
-  { id: "apoio", v: 30, max: 2 },       // apoios recarregam mais rápido
-  { id: "cura", v: 3, max: 2 },         // soldados se curam (v% por segundo)
-  { id: "tropa", v: 1, max: 9 },        // um esquadrão do deck chega de graça agora
-  { id: "chuva", v: 2, max: 2, raro: true },     // morteiro: +v granadas por tiro
-  { id: "cadeia", v: 20, max: 2, raro: true },   // v% de chance do zumbi explodir ao cair
-  { id: "tempestade", v: 3, max: 3, raro: true } // um raio cai em v zumbis de tempos em tempos
+  { id: "dano", g: "tropa", v: 20, max: 5 },        // tropa: +dano
+  { id: "cadencia", g: "tropa", v: 20, max: 4 },    // tropa: atira mais rápido
+  { id: "vida", g: "tropa", v: 30, max: 4 },        // tropa: +vida (e cura na hora)
+  { id: "critico", g: "tropa", v: 12, max: 3 },     // chance de um tiro valer por 3
+  { id: "morteiro", g: "fogo", v: 50, max: 4 },    // morteiro: +dano
+  { id: "recarga", g: "fogo", v: 25, max: 3 },     // morteiro: recarrega mais rápido
+  { id: "gelo", g: "fogo", v: 3, max: 2 },         // morteiro: quem sobra fica lento por v segundos
+  { id: "raio", g: "fogo", v: 25, max: 3 },        // toda explosão nossa fica maior
+  { id: "muro", g: "muro", v: 30, max: 3 },        // muros: +vida e conserto na hora
+  { id: "espinhos", g: "muro", v: 15, max: 3 },    // quem bate no muro se machuca (v% da própria vida por golpe)
+  { id: "renda", g: "ouro", v: 40, max: 3 },       // fábricas rendem mais
+  { id: "desconto", g: "ouro", v: 15, max: 2 },    // cartas mais baratas
+  { id: "apoio", g: "ouro", v: 30, max: 2 },       // apoios recarregam mais rápido
+  { id: "cura", g: "tropa", v: 3, max: 2 },         // soldados se curam (v% por segundo)
+  { id: "tropa", g: "tropa", v: 1, max: 9 },        // um esquadrão do deck chega de graça agora
+  { id: "chuva", g: "raro", v: 2, max: 2, raro: true },     // morteiro: +v granadas por tiro
+  { id: "cadeia", g: "raro", v: 20, max: 2, raro: true },   // v% de chance do zumbi explodir ao cair
+  { id: "tempestade", g: "raro", v: 3, max: 3, raro: true } // um raio cai em v zumbis de tempos em tempos
 ];
 const REFORCO = {}; REFORCOS.forEach(function(r) { REFORCO[r.id] = r; });
 const REFORCO_CFG = {

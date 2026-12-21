@@ -56,6 +56,15 @@
   E("heli", function(a, s, t) { for (let k = 0; k < 8; k++) chiado(a, s, t, 0.07, 0.07, 300, 120, "lowpass", k * 0.09); });
   E("aviao", function(a, s, t) { tom(a, s, t, "sawtooth", 90, 150, 1.2, 0.08); chiado(a, s, t, 1.2, 0.08, 300, 900, "bandpass"); });
   E("apito", function(a, s, t) { tom(a, s, t, "sine", 1500, 500, 0.7, 0.07); });
+  // v15: nível (reforço pronto), raio da tempestade, carta virando, caixa tremendo e abrindo, moedas contando, estrela que bate
+  E("nivel", function(a, s, t) { [523, 659, 784, 1047, 1319].forEach(function(f, i) { tom(a, s, t, "square", f, f, 0.12, 0.07, i * 0.055); }); tom(a, s, t, "triangle", 262, 523, 0.4, 0.1); });
+  E("raio", function(a, s, t) { chiado(a, s, t, 0.09, 0.2, 7000, 1200, "highpass"); chiado(a, s, t, 0.35, 0.16, 1500, 80, "lowpass", 0.04); tom(a, s, t, "sawtooth", 900, 60, 0.12, 0.08); });
+  E("vira", function(a, s, t) { chiado(a, s, t, 0.08, 0.08, 1800, 5200, "bandpass"); tom(a, s, t, "triangle", 420, 760, 0.1, 0.1); });
+  E("raro", function(a, s, t) { [784, 988, 1175, 1568, 1976].forEach(function(f, i) { tom(a, s, t, "square", f, f, 0.14, 0.06, i * 0.07); }); });
+  E("treme", function(a, s, t) { for (let k = 0; k < 4; k++) { chiado(a, s, t, 0.05, 0.1, 900, 300, "lowpass", k * 0.08); tom(a, s, t, "square", 130 + k * 24, 90, 0.05, 0.07, k * 0.08); } });
+  E("abre", function(a, s, t) { chiado(a, s, t, 0.4, 0.2, 900, 5000, "bandpass"); [392, 523, 659, 1047].forEach(function(f, i) { tom(a, s, t, "square", f, f, 0.18, 0.07, 0.05 + i * 0.06); }); });
+  E("conta", function(a, s, t) { tom(a, s, t, "square", 1500, 1700, 0.03, 0.035); });
+  E("bate", function(a, s, t) { tom(a, s, t, "sine", 160, 60, 0.14, 0.2); chiado(a, s, t, 0.08, 0.1, 2400, 500); tom(a, s, t, "square", 1318, 1318, 0.16, 0.06, 0.03); });
   E("vitoria", function(a, s, t) { [523, 659, 784, 1047].forEach(function(f, i) { tom(a, s, t, "square", f, f, 0.16, 0.08, i * 0.12); }); });
   E("derrota", function(a, s, t) { [392, 330, 262, 196].forEach(function(f, i) { tom(a, s, t, "triangle", f, f * 0.97, 0.26, 0.14, i * 0.2); }); });
   E("caixa", function(a, s, t) { [660, 880, 1320].forEach(function(f, i) { tom(a, s, t, "square", f, f, 0.1, 0.07, i * 0.07); }); chiado(a, s, t, 0.3, 0.06, 5000, 1500, "highpass"); });

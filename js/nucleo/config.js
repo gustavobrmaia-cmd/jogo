@@ -17,5 +17,6 @@ const CONFIG = {
   pixelRatioMax: 2,            // nitidez em tela retina sem pesar no celular fraco
   irDiretoParaJogo: true,      // regra do Poki: o mínimo de telas antes de jogar. false = abre no menu
   passoFixo: 1 / 60,           // lógica a 60 passos/s, desenho a cada quadro
+  reforcos: true,              // reforços de campo na batalha (os testes que não são deles desligam)
   vibrar: true                 // padrão da configuração "vibrar" (só celular)
 };

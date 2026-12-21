@@ -8,7 +8,7 @@
 //   ou comprada com moedas. Cada caixa dá 3 prêmios: carta nova, cópias (sobem o nível sozinhas) ou moedas.
 // =========================
 const Progresso = (function() {
-  const DECK_MAX = 8, SUP_MAX = 3, NIVEL_MAX = 5, PRECO_CAIXA = 300;
+  const DECK_MAX = 8, SUP_MAX = 3, NIVEL_MAX = 5, PRECO_CAIXA = 300, PRECO_COPIA = 45;   // PRECO_COPIA: cada cópia que falta para o próximo nível, comprada com moedas
   function d() { return Save.dados; }
   function garantir() {
     const s = d();
@@ -39,7 +39,47 @@ const Progresso = (function() {
       return r;
     });
     if (!(s.forma >= 0 && s.forma < s.formas.length)) s.forma = 0;
+    // v15: recorde da Sobrevivência, missões ativas ({ id, n }) e o degrau de cada uma; ataques = quantas vezes já mandou atacar (tutorial)
+    s.recorde = s.recorde || 0; s.missNv = s.missNv || {}; s.ataques = s.ataques || 0; s.refVistos = s.refVistos || 0;
+    s.missoes = (Array.isArray(s.missoes) ? s.missoes : []).filter(function(m) { return m && MISSAO[m.id]; }).slice(0, 3);
+    if (!s.missoes.length && !Object.keys(s.missNv).length) s.missoes = MISSOES_INICIAIS.map(function(id) { return { id: id, n: 0 }; });
+    while (s.missoes.length < 3) s.missoes.push(novaMissao(""));
   }
+  // ---------- missões ----------
+  function sobrevLiberada() { return d().fase > SOBREV.libera || d().vitorias > 0 && !!d().estrelas[SOBREV.libera]; }
+  function novaMissao(fora) {
+    const s = d(), l = MISSOES.filter(function(m) { return m.id !== fora && !s.missoes.some(function(x) { return x.id === m.id; }) && (!m.sobrev || sobrevLiberada()); });
+    return { id: l[Math.floor(Math.random() * l.length)].id, n: 0 };
+  }
+  // a missão ativa com alvo, prêmio e se já foi cumprida (para as telas)
+  function verMissao(i) {
+    const s = d(), m = s.missoes[i], M = MISSAO[m.id], g = Math.min(s.missNv[m.id] || 0, M.alvos.length - 1), alvo = M.alvos[g];
+    return { id: m.id, ico: M.ico, n: Math.min(m.n, alvo), alvo: alvo, premio: MISSAO_PREMIO[g], ok: m.n >= alvo };
+  }
+  function missoesProntas() { return d().missoes.filter(function(m, i) { return verMissao(i).ok; }).length; }
+  // soma o resumo de uma batalha nas missões ativas; devolve as que acabaram de ser cumpridas
+  function contarMissoes(r) {
+    const s = d(), feitas = [];
+    s.missoes.forEach(function(m, i) {
+      const antes = verMissao(i).ok, M = MISSAO[m.id], v = r[M.conta] || 0;
+      m.n = M.modo === "max" ? Math.max(m.n, v) : m.n + v;
+      if (!antes && verMissao(i).ok) feitas.push(verMissao(i));
+    });
+    Save.salvarLogo(); return feitas;
+  }
+  function receberMissao(i) {   // paga o prêmio e põe outra missão no lugar; devolve as moedas (0 = ainda não cumprida)
+    const s = d(), v = s.missoes[i] && verMissao(i); if (!v || !v.ok) return 0;
+    s.moedas += v.premio; s.missNv[v.id] = (s.missNv[v.id] || 0) + 1; s.missoes[i] = novaMissao(v.id); Save.salvar(); return v.premio;
+  }
+  // ---------- Sobrevivência ----------
+  function fimSobrev(ondas) {
+    const s = d(), moedas = ondas * SOBREV.moedas, novo = ondas > s.recorde;
+    s.moedas += moedas; if (novo) s.recorde = ondas; Save.salvar();
+    return { moedas: moedas, recorde: novo };
+  }
+  // ---------- melhorar carta com moedas: compra as cópias que faltam para o próximo nível ----------
+  function custoMelhorar(id) { const f = tem(id) ? faltam(id) : 0; return f > 0 ? f * PRECO_COPIA : 0; }
+  function melhorar(id) { const s = d(), c = custoMelhorar(id); if (!c || s.moedas < c) return false; s.moedas -= c; darCarta(id, faltam(id)); Save.salvar(); return true; }
   // ---------- formações ----------
   function formaAtiva() { return d().formas[d().forma]; }
   function escolherForma(n) { const s = d(); if (!(n >= 0 && n < s.formas.length)) return false; s.forma = n; Save.salvarLogo(); return true; }
@@ -135,5 +175,6 @@ const Progresso = (function() {
   return { garantir: garantir, tem: tem, nivel: nivel, niveis: niveis, faltam: faltam, venceu: venceu, pegarCaixa: pegarCaixa, comprarCaixa: comprarCaixa,
     abrirCaixa: abrirCaixa, porObra: porObra, escolherVisual: escolherVisual, bonusBase: bonusBase, alternarDeck: alternarDeck, alternarSuporte: alternarSuporte, totalEstrelas: totalEstrelas,
     formaAtiva: formaAtiva, escolherForma: escolherForma, moverNaForma: moverNaForma, restaurarForma: restaurarForma,
+    verMissao: verMissao, missoesProntas: missoesProntas, contarMissoes: contarMissoes, receberMissao: receberMissao, sobrevLiberada: sobrevLiberada, fimSobrev: fimSobrev, custoMelhorar: custoMelhorar, melhorar: melhorar,
     trocarDeck: trocarDeck, trocarSuporte: trocarSuporte, DECK_MAX: DECK_MAX, SUP_MAX: SUP_MAX, NIVEL_MAX: NIVEL_MAX, PRECO_CAIXA: PRECO_CAIXA, get d() { return d(); } };
 })();

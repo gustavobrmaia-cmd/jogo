@@ -49,11 +49,22 @@ const Jogo = (function() {
     Cena.montarBase(s.base);
     Object.assign(j, { vs: null, ctlH: true, ctlZ: false });
     preparar();
+    j.sobrev = false;
     if (!vitrineOn) {   // JÁ NA AÇÃO: um esquadrão de guarda no muro e a horda a caminho (sem tela de preparo nem botão Começar)
       Batalha.guarnecer(); Batalha.comecar();
       j.espera = !!(opc && opc.espera) && !Poki.interagiu;
       Medidas.marco("batalha-1"); Poki.medir("fase", "f" + j.fase, "start");
     }
+  }
+  // SOBREVIVÊNCIA: mesmo deck e mesma base da campanha, sem ninho e sem fim (motor: B.sobrev). O cenário é o da fase da vez (já está baixado)
+  function iniciarSobrev() {
+    Progresso.garantir();
+    const s = Progresso.d, f = FASES[Math.min(s.fase, FASES.length) - 1]; j.fase = f.n;
+    B = Batalha.iniciar(0, s.deck, s.supDeck, Progresso.niveis(), false, Progresso.bonusBase(), { cenario: f.cenario, clima: SOBREV.climas[0] });
+    Batalha.definirFormacao(Progresso.formaAtiva(), s.forma + 1); B.eventos.length = 0; Cena.montarBase(s.base);
+    Object.assign(j, { vs: null, ctlH: true, ctlZ: false, sobrev: true });
+    preparar(); Batalha.guarnecer(); Batalha.comecar();
+    Poki.medir("sobrevivencia", "partida", "start");
   }
   // MODO HUMANOS x ZUMBIS. cfg = { lado: "humanos" | "zumbis" | "local", nivel: 0..2 }
   //   humanos: a pessoa defende e o computador comanda a horda;  zumbis: o contrário;  local: 2 pessoas no mesmo aparelho
@@ -63,22 +74,39 @@ const Jogo = (function() {
     Progresso.garantir(); Cena.montarBase(Progresso.d.base);
     const nv = limitar(cfg.nivel === undefined ? 1 : cfg.nivel, 0, 2);
     j.vs = { lado: cfg.lado, nivel: nv, iaH: cfg.lado === "zumbis" ? IA.novo(nv) : null, iaZ: cfg.lado === "humanos" ? IA.novo(nv) : null };
-    j.ctlH = cfg.lado !== "zumbis"; j.ctlZ = cfg.lado !== "humanos"; j.fase = 0;
+    j.ctlH = cfg.lado !== "zumbis"; j.ctlZ = cfg.lado !== "humanos"; j.fase = 0; j.sobrev = false;
     preparar();
     Poki.medir("versus", cfg.lado, "start");
   }
   function preparar() {
-    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, tExtra: 0, extraVisto: undefined, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false, noMapa: false, tMapa: 0 });
+    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, tExtra: 0, extraVisto: undefined, jaContou: false, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false, noMapa: false, tMapa: 0, tRef: 0, combate: true });
+    Cena.quieta = vitrineOn;
     Cena.limparEfeitos(); Cena.marcarVagas = null; Cena.cam.auto = true; Cena.olhar(Batalha.muroFrente().x, true);
     Cena.cam.foco = null;
     montarHud();
   }
-  // fundo do menu: a fase atual montada com um esquadrão de guarda (ninguém joga; é só a vista)
-  let vitrineOn = false;
+  // fundo do menu: a fase atual com uma batalha de verdade acontecendo (ninguém joga): o esquadrão segura uma fila fraca de zumbis da
+  // fase, e o morteiro atira de vez em quando. Sem som, sem ninho, sem dano no muro e sem fim (Jogo.passoVitrine, chamado no laço do menu).
+  let vitrineOn = false, vit = null;
   function vitrine() {
     vitrineOn = true; iniciarFase(Math.min(Progresso.d.fase, FASES.length)); vitrineOn = false;
-    ["fuzileiros", "metralhadora", "atiradores"].forEach(function(id) { if (B.deck.indexOf(id) >= 0) Batalha.jogarCarta(id); });
-    B.eventos.length = 0; j.vivo = false; Cena.cam.foco = Visor.empe ? 0.56 : 0.74;
+    B.recursos = 9000; ["fuzileiros", "metralhadora", "atiradores", "tanque", "granadeiros"].forEach(function(id) { if (Progresso.tem(id)) Batalha.jogarCarta(id); });
+    const ids = []; B.fase.ondas.forEach(function(o) { o.grupos.forEach(function(g) { if (!/^b_/.test(g[0]) && ZUMBI[g[0]].comp !== "escavador" && ZUMBI[g[0]].tam < 1.8 && ids.indexOf(g[0]) < 0) ids.push(g[0]); }); });
+    const forca = B.fase.forca; B.fase = Object.assign({}, B.fase, { forca: Math.min(1.1, forca) });
+    B.ninhos.length = 0; B.postos.length = 0; Batalha.comecar(); B.onda = 0; B.fila = [{ t: 1e9, id: "z_civil", onda: 0 }];
+    vit = { ids: ids.length ? ids : ["z_civil"], t: 0.4, tm: 2 };
+    B.eventos.length = 0; j.vivo = false; Cena.cam.foco = Visor.empe ? 0.5 : 0.66;
+    for (let i = 0; i < 60 * 6; i++) passoVitrine(1 / 60);   // já abre com a horda na tela
+    B.eventos.length = 0; Cena.limparEfeitos();
+  }
+  function passoVitrine(dt) {
+    if (!vit || !B || j.vivo || !Cena.quieta || B.estado !== "batalha") return;
+    vit.t -= dt; vit.tm -= dt;
+    if (vit.t <= 0) { vit.t = aleatorio(0.7, 1.7); if (B.zumbis.length < 14) B.fila.unshift({ t: 0, id: vit.ids[Math.floor(Math.random() * vit.ids.length)], onda: 0 }); }
+    if (vit.tm <= 0) { vit.tm = aleatorio(2.4, 4.4); const m = Batalha.muroFrente().x, l = B.zumbis.filter(function(z) { return z.vivo && z.x < m + 420; }); if (l.length) Batalha.atirarMorteiro(l[Math.floor(Math.random() * l.length)].x); }
+    Batalha.passo(dt);
+    B.muros.forEach(function(m) { m.vida = m.max; }); B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { if (m.vivo) m.vida = m.max; }); });
+    B.pendentes = 0; B.xp = 0; B.combo = 0; if (B.lento > 0) B.lento = 0;
   }
   function montarHud() {
     cache = {};
@@ -101,7 +129,7 @@ const Jogo = (function() {
     });
     // a largura das cartas depende de quantas cartas e quantos botões de apoio dividem a faixa de baixo
     const pn = el("painel"); pn.style.setProperty("--nc", Math.max(1, B.deck.length)); pn.style.setProperty("--ns", B.suportes.length + 2); pn.style.setProperty("--col", B.deck.length <= 8 ? 4 : 5);   // suportes + fábrica + sentinela: a largura das cartas desconta todos
-    el("hudFase").textContent = j.vs ? t("versus") : t("fase_n", j.fase);
+    el("hudFase").textContent = nomeModo();
     // modo versus: quem comanda a horda ganha a barra de cartas de zumbi; quem não defende perde as cartas de soldado
     const tela = el("t-jogo"), hz = el("horda"); hz.textContent = "";
     tela.classList.toggle("vs", !!j.vs); tela.classList.toggle("vs-zumbis", !!j.vs && !j.ctlH); tela.classList.toggle("vs-local", !!j.vs && j.ctlH && j.ctlZ);
@@ -118,6 +146,7 @@ const Jogo = (function() {
     hud();
   }
   const TECLAS_HORDA = ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Comma", "Period", "Slash"], TECLAS_HORDA_TXT = "ZXCVBNM,./";
+  function nomeModo() { return j.vs ? t("versus") : j.sobrev ? t("sobrev") : t("fase_n", j.fase); }
   function poe(id, prop, v) { const k = id + "." + prop; if (cache[k] === v) return; cache[k] = v; const e = typeof id === "string" ? el(id) : id; if (e) e[prop] = v; }
   function classe(e, nome, sim, chave) { const k = chave + "." + nome; if (cache[k] === sim) return; cache[k] = sim; e.classList.toggle(nome, sim); }
   function hud() {
@@ -129,7 +158,14 @@ const Jogo = (function() {
       let v = 0, m = 0; B.ninhos.forEach(function(n) { v += Math.max(0, n.vida); m += n.max; });
       k = m ? 1 - v / m : 0; txtOnda = B.ninhosMortos + "/" + B.ninhos.length;
     }
-    classe(el("hudOnda").parentNode, "ninhos", comNinho, "hn");
+    if (B.sobrev) { const S = B.sobrev; k = S.n ? 1 - Math.min(S.n, falta) / S.n : 0; txtOnda = t("onda_n", S.onda); }   // Sobrevivência: a barra é a onda da vez
+    classe(el("hudOnda").parentNode, "ninhos", comNinho, "hn"); classe(el("hudOnda").parentNode, "sobrev", !!B.sobrev, "hs");
+    // barra dos reforços (fio dourado no alto da tela) e vida do chefe
+    classe(el("xp"), "escondido", !!j.vs, "xp");
+    if (!j.vs) { const x = Math.round(limitar(B.pendentes ? 1 : B.xp / B.xpAlvo, 0, 1) * 100); if (cache.xp !== x) { cache.xp = x; el("xpI").style.width = x + "%"; } }
+    let ch = null; if (B.estado === "batalha" && !(j.ctlH && j.ctlZ)) for (let i = 0; i < B.zumbis.length; i++) { const z = B.zumbis[i]; if (z.vivo && z.chefe && (!ch || z.x < ch.x)) ch = z; }
+    classe(el("chefeHud"), "escondido", !ch, "ch"); classe(el("t-jogo"), "com-chefe", !!ch, "tch");
+    if (ch) { poe("chefeNome", "textContent", t(ch.id)); const x = Math.max(0, Math.round(ch.vida / ch.max * 100)); if (cache.chv !== x) { cache.chv = x; el("chefeVida").style.width = x + "%"; } }
     const pw = Math.round(limitar(k, 0, 1) * 100); if (!j.vs && cache.onda !== pw) { cache.onda = pw; el("hudOnda").style.width = pw + "%"; }
     if (j.vs) {
       const V = B.versus, seg = Math.max(0, Math.ceil(V.tempo)), pv = Math.round(limitar(1 - V.tempo / VERSUS.tempo, 0, 1) * 100);
@@ -171,7 +207,7 @@ const Jogo = (function() {
     classe(bg, "escondido", custoG === null, "gu");
     if (custoG !== null) { poe("guardaCusto", "textContent", String(custoG)); classe(bg, "cara", B.recursos < custoG, "gu"); classe(bg, "chama", cavando && !B.guardas.length && B.recursos >= custoG, "gu"); }
     const cs = el("cartas").children;
-    for (let i = 0; i < cs.length; i++) { const id = cs[i].dataset.id; classe(cs[i], "cara", B.recursos < CARTA[id].custo, "c" + i); classe(cs[i], "sel", j.sel === id, "c" + i); }
+    for (let i = 0; i < cs.length; i++) { const id = cs[i].dataset.id; const cst = Batalha.custoCarta(id); if (cache["cc" + i] !== cst) { cache["cc" + i] = cst; const e = cs[i].querySelector(".custo"); e.textContent = cst; e.classList.toggle("barato", cst < CARTA[id].custo); } classe(cs[i], "cara", B.recursos < cst, "c" + i); classe(cs[i], "sel", j.sel === id, "c" + i); }
     const ss = el("suportes").children;
     for (let i = 0; i < ss.length; i++) {
       const s = B.suportes[i], d = SUPORTE[s.id], pronto = Batalha.suportePronto(s), usado = d.porCamada && s.usadoCamada;
@@ -188,22 +224,39 @@ const Jogo = (function() {
       for (let i = 0; i < cs.length; i++) classe(cs[i], "boa", boa(CARTA[cs[i].dataset.id].forte), "cb" + i);
       for (let i = 0; i < ss.length; i++) classe(ss[i], "boa", boa(SUPORTE[B.suportes[i].id].forte), "sb" + i);
     }
-    // dica / aviso
-    let txt = "";
+    // dica / aviso (e a MÃO que aponta onde tocar: mao = nome do alvo, ver apontar)
+    let txt = "", mao = "";
     if (j.espera) txt = t("toque_comecar");
     else if (j.tAviso > 0) txt = j.aviso;
     else if (j.vs && j.vivo) { if (B.estado === "preparando" || B.tBatalha < 9) txt = t(j.ctlH && j.ctlZ ? "vs_regra" : j.ctlH ? "vs_humanos_d" : "vs_zumbis_d"); }
     else if (j.vivo && j.ctlH && B.estado === "batalha" && !j.sel && Progresso.d.vitorias < 6 && Batalha.portaGaleria() !== null && !B.guardas.length && B.zumbis.some(function(z) { return z.vivo && z.sub; }) && (B.galeria.tiros < 2 || Batalha.custoGuarda() !== null && B.recursos >= Batalha.custoGuarda()))
       txt = t(B.galeria.tiros < 2 ? "guia_cavador" : "guia_sentinela");   // cavador no túnel: primeiro ensina o toque, depois a sentinela
     else if (Progresso.d.vitorias < 2 && j.vivo && B.estado === "batalha") {   // quem está chegando aprende jogando, uma coisa de cada vez
-      if (j.sel) txt = t("guia_vaga");
-      else if (Batalha.furiaPronta()) txt = t("guia_furia");
-      else if (B.morteiro.tiros < 3 && B.zumbis.length) txt = t("guia_tiro");
-      else if ((B.coletas || 0) < 2 && B.fabricas.some(function(f) { return f.viva && f.carga >= 1; })) txt = t("guia_coleta");
-      else if (B.cartasJogadas < 1 && B.deck.some(function(id) { return B.recursos >= CARTA[id].custo; })) txt = t("guia_carta");
-      else if (!B.ordens && B.ninhos.some(function(n) { return n.vivo; }) && B.esquadroes.filter(Batalha.movel).length >= 2) txt = t("guia_atacar");
+      if (j.sel) { txt = t("guia_vaga"); mao = "vaga"; }
+      else if (Batalha.furiaPronta()) { txt = t("guia_furia"); mao = "furia"; }
+      else if (B.morteiro.tiros < 3 && B.zumbis.length) { txt = t("guia_tiro"); mao = "zumbi"; }
+      else if ((B.coletas || 0) < 2 && B.fabricas.some(function(f) { return f.viva && f.carga >= 1; })) { txt = t("guia_coleta"); mao = "fabrica"; }
+      else if (B.cartasJogadas < 1 && B.deck.some(function(id) { return B.recursos >= Batalha.custoCarta(id); })) { txt = t("guia_carta"); mao = "carta"; }
+      else if (!B.ordens && B.ninhos.some(function(n) { return n.vivo; }) && B.esquadroes.filter(Batalha.movel).length >= 2) { txt = t("guia_atacar"); mao = "postura"; }
     }
+    // atacar o ninho é o que mais custa a aprender: a dica volta (com o campo limpo) até a pessoa ter atacado em 3 batalhas
+    else if (temCampo && j.vivo && B.estado === "batalha" && Progresso.d.ataques < 3 && !B.ordens && !atac && B.limpo && B.tBatalha > 15 && B.esquadroes.some(Batalha.movel)) { txt = t("guia_atacar"); mao = "postura"; }
+    if (j.vivo && !txt && B.regra && B.tBatalha < 7) txt = t("regra_" + B.regra);   // Zona Vermelha: a batalha abre lembrando a regra da fase
+    apontar(j.espera ? "zumbi" : mao);
     poe("dica", "textContent", txt); classe(el("dica"), "chama", !!j.espera, "dica");
+  }
+  // MÃO DO TUTORIAL: um dedo em pixel que aponta para o botão ou para o ponto do campo que a dica está pedindo
+  function apontar(alvo) {
+    const m = el("mao"); let x = 0, y = 0, ok = false;
+    const doBotao = function(e) { if (!e || !e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.width) { x = r.left + r.width / 2; y = r.top + r.height * 0.45; ok = true; } };
+    const doCampo = function(lx, ly) { const r = Visor.canvas.getBoundingClientRect(); x = r.left + lx * Visor.escala; y = r.top + ly * Visor.escala; ok = x > r.left + 10 && x < r.right - 10; };
+    if (alvo === "furia") doBotao(el("btnFuria")); else if (alvo === "postura") doBotao(el("btnPostura"));
+    else if (alvo === "carta") { const cs = el("cartas").children; for (let i = 0; i < cs.length && !ok; i++) { const c = CARTA[cs[i].dataset.id]; if (c.tipo === "soldado" && B.recursos >= Batalha.custoCarta(c.id)) doBotao(cs[i]); } }
+    else if (alvo === "zumbi") { let z = null; B.zumbis.forEach(function(o) { if (o.vivo && !o.sub && (!z || o.x < z.x)) z = o; }); if (z) doCampo(Cena.telaX(z.x), Cena.telaY(Cena.faixaY(0) - 30)); else if (j.espera) doCampo(Visor.largura * 0.62, Cena.telaY(Cena.faixaY(0) - 30)); }
+    else if (alvo === "fabrica") { const f = B.fabricas.filter(function(o) { return o.viva && o.carga >= 1; })[0]; if (f) doCampo(Cena.telaX(f.x), Cena.telaY(Cena.pisoSub() - 40)); }
+    else if (alvo === "vaga" && j.sel) { const lx = Batalha.muroFrente().x + (CARTA[j.sel].lugar === "frente" ? 90 : -125); doCampo(Cena.telaX(lx), Cena.telaY(Cena.faixaY(0))); }
+    if (cache.mao !== ok) { cache.mao = ok; m.classList.toggle("escondido", !ok); if (ok && !m.firstChild) m.appendChild(Pix.icone("mao")); }
+    if (ok) { x = Math.round(x); y = Math.round(y); if (cache.maoX !== x || cache.maoY !== y) { cache.maoX = x; cache.maoY = y; m.style.transform = "translate(" + x + "px," + y + "px)"; } }
   }
   function aviso(txt) { j.aviso = txt; j.tAviso = 1.6; }
   // a formação escolhida mudou (botão da batalha, ou a tela de formações aberta da pausa): vale já na batalha em andamento
@@ -219,7 +272,7 @@ const Jogo = (function() {
     if (!B || !j.vivo) return false;
     const r = Batalha.jogarCarta(id, x, faixa);
     if (typeof r === "string") { if (r !== "estado") { aviso(t(r === "recurso" ? "sem_recurso" : "sem_vaga")); Som.tocar("erro"); } return false; }
-    if (B.recursos < CARTA[id].custo && j.sel === id) selecionar(null);
+    if (B.recursos < Batalha.custoCarta(id) && j.sel === id) selecionar(null);
     return true;
   }
   function horda(id) {
@@ -248,11 +301,12 @@ const Jogo = (function() {
     if (nome === "postura") {   // RTS: manda toda a tropa atacar o ninho, ou chama todo mundo de volta para o muro
       if (j.vs || !B.ninhos.length || B.estado !== "batalha") return;
       if (B.postura !== "atacar" && !B.esquadroes.some(Batalha.movel)) { aviso(t("sem_tropa")); Som.tocar("erro"); return; }
+      if (B.postura !== "atacar" && !B.ordens) { Progresso.d.ataques++; Save.salvarLogo(); }
       Batalha.mudarPostura(B.postura === "atacar" ? "defender" : "atacar"); return;
     }
     if (nome === "carta") {
       const id = origem.dataset.id, c = CARTA[id];
-      if (B.recursos < c.custo) { aviso(t("sem_recurso")); Som.tocar("erro"); return; }
+      if (B.recursos < Batalha.custoCarta(id)) { aviso(t("sem_recurso")); Som.tocar("erro"); return; }
       if (c.lugar === "muro" || c.lugar === "topo") { jogar(id); return; }   // reforço e metralhadora do muro: um toque e já vão para o muro da frente
       selecionar(id);
     } else if (nome === "suporte") {
@@ -347,6 +401,8 @@ const Jogo = (function() {
     const lento = B.lento > 0; if (lento) B.lento -= dt;   // câmera lenta: chefe caindo e o último zumbi da fase
     for (let k = 0; k < j.vel; k++) Batalha.passo(lento ? dt * 0.3 : dt);
     if (j.vs && j.vivo && !lento) { if (j.vs.iaH) IA.humano(j.vs.iaH, dt); if (j.vs.iaZ) IA.horda(j.vs.iaZ, dt); }
+    // REFORÇO PRONTO: meio segundo depois do sinal (e com o dedo solto) a batalha congela e o main.js abre a escolha
+    if (j.vivo && !j.vs && B.pendentes && B.estado === "batalha" && CONFIG.reforcos) { j.tRef += dt; if (j.tRef > 0.5 && (!j.pressionado || j.tRef > 1.6)) { j.tRef = 0; j.pressionado = false; j.pego = null; j.arrastando = false; Cena.ordemEm = null; selecionar(null); Avisos.avisar("reforco"); return; } }
     if (j.vivo && (B.estado === "vitoria" || B.estado === "derrota")) {
       j.tFim += dt;
       if (!j.avisou) { j.avisou = true; selecionar(null); Som.tocar(B.estado === "vitoria" ? "vitoria" : "derrota"); }
@@ -359,11 +415,21 @@ const Jogo = (function() {
           Avisos.avisar("fimBatalha", { versus: { lado: j.vs.lado, nivel: j.vs.nivel }, humanos: vit, ganhou: ganhou, mortos: B.mortos, enviados: B.versus.enviados, muros: B.camada + (vit ? 0 : 1) });
           return;
         }
-        const est = Batalha.estrelas(), res = vit ? Progresso.venceu(j.fase, est) : null;
+        const est = Batalha.estrelas(), res = vit ? Progresso.venceu(j.fase, est) : null, feitas = j.jaContou ? [] : Progresso.contarMissoes(resumo(vit, est));
+        j.jaContou = true;
+        if (j.sobrev) {
+          const o = B.sobrev.vencidas, fim = Progresso.fimSobrev(o); Poki.medir("sobrevivencia", "onda" + Math.min(40, Math.floor(o / 5) * 5), "fail");
+          Avisos.avisar("fimBatalha", { sobrev: true, vitoria: false, ondas: o, moedas: fim.moedas, novoRecorde: fim.recorde, mortos: B.mortos, combo: B.maiorCombo, reforcos: B.nReforcos, missoes: feitas, podeReviver: !j.reviveu });
+          return;
+        }
         Poki.medir("fase", "f" + j.fase, vit ? "complete" : "fail");
-        Avisos.avisar("fimBatalha", { vitoria: vit, estrelas: est, fase: j.fase, moedas: res ? res.moedas : 0, mortos: B.mortos, podeReviver: !vit && !j.reviveu });
+        Avisos.avisar("fimBatalha", { vitoria: vit, estrelas: est, fase: j.fase, moedas: res ? res.moedas : 0, mortos: B.mortos, combo: B.maiorCombo, reforcos: B.nReforcos, primeira: !!(res && res.primeira), missoes: feitas, podeReviver: !vit && !j.reviveu });
       }
     }
+  }
+  // o que esta batalha valeu para as missões (chaves = MISSOES[].conta)
+  function resumo(vit, est) {
+    return { abates: B.mortos, morteiro: B.morteiro.mortos, ninhos: B.ninhosMortos || 0, cartas: B.cartasJogadas, vitorias: vit ? 1 : 0, perfeitas: vit && est === 3 ? 1 : 0, combo: B.maiorCombo, reforcos: B.nReforcos, furia: B.furia.usos, ondas: B.sobrev ? B.sobrev.vencidas : 0 };
   }
   // continuar depois da derrota (anúncio premiado): o último muro volta e chega reforço
   function reviver() {
@@ -377,18 +443,20 @@ const Jogo = (function() {
   function desenhar(g) {
     const L = Visor.largura, A = Visor.altura, painel = el("painel");
     const doca = Telas.atual === "menu" ? el("menuDoca") : null;   // no menu a cena fica acima da barra de baixo
-    const hp = Telas.atual === "jogo" && painel ? painel.offsetHeight / Visor.escala : doca && doca.offsetParent ? (Visor.canvas.getBoundingClientRect().bottom - doca.getBoundingClientRect().top) / Visor.escala : 0;
+    const congelado = Telas.atual === "reforco" || Telas.atual === "pausa";   // a cena não muda de tamanho enquanto a batalha está parada
+    if (Telas.atual === "jogo" && painel) j.hp = painel.offsetHeight / Visor.escala;
+    const hp = Telas.atual === "jogo" || congelado ? j.hp || 0 : doca && doca.offsetParent ? (Visor.canvas.getBoundingClientRect().bottom - doca.getBoundingClientRect().top) / Visor.escala : 0;
     Cena.cam.area = { x: 0, y: 0, w: L, h: Math.max(200, A - hp) };
     if (!(j.tMapa-- > 0)) { j.tMapa = 30; const o = el("hudOnda").parentNode; Cena.cam.mapaY = o.offsetParent ? (o.getBoundingClientRect().bottom - Visor.canvas.getBoundingClientRect().top) / Visor.escala + CONFIG.ladoMenor * (Visor.empe ? 0.054 : 0.011) : 0; }   // minimapa logo abaixo da barra das ondas
     g.fillStyle = "#150e2a"; g.fillRect(0, 0, L, A);
-    Cena.desenhar(g, B, Math.min(0.05, relogio()));
+    Som.quieto = Cena.quieta; Cena.desenhar(g, B, Math.min(0.05, relogio())); Som.quieto = false;
     trilha();
   }
   // a música acompanha a batalha: calma montando o exército, cresce a cada onda, muda no chefe, cala no fim
   function trilha() {
     if (B && j.vivo) {
       if (B.estado === "vitoria" || B.estado === "derrota") Musica.tocar("", 0);
-      else { const chefe = B.zumbis.some(function(z) { return z.chefe; }); Musica.tocar(chefe ? "chefe" : "batalha", Telas.atual !== "jogo" || B.estado === "preparando" ? 0 : chefe ? 3 : Math.max(1, Math.min(3, 1 + B.onda))); }
+      else { const chefe = B.zumbis.some(function(z) { return z.chefe; }); Musica.tocar(chefe ? "chefe" : "batalha", Telas.atual !== "jogo" && Telas.atual !== "reforco" || B.estado === "preparando" ? 0 : chefe ? 3 : Math.max(1, Math.min(3, 1 + B.onda))); }
     } else Musica.tocar("menu", Telas.atual === "menu" ? 2 : 1);
     Musica.passo();
   }
@@ -396,6 +464,6 @@ const Jogo = (function() {
   function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return (Telas.atual === "jogo" || Telas.atual === "menu") && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) * (B && B.lento > 0 && j.vivo ? 0.4 : 1) : d * 0.0001; }
 
   return { carregar: carregar, iniciarFase: iniciarFase, iniciarVersus: iniciarVersus, get versus() { return j.vs; }, get ctlH() { return j.ctlH; }, get ctlZ() { return j.ctlZ; }, passo: passo, quadro: quadro, desenhar: desenhar, reviver: reviver, acao: acao, icone: icone,
-    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, formaMudou: formaMudou, vitrine: vitrine, jogar: jogar,
+    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, formaMudou: formaMudou, vitrine: vitrine, passoVitrine: passoVitrine, iniciarSobrev: iniciarSobrev, nomeModo: nomeModo, get sobrev() { return j.sobrev; }, jogar: jogar,
     get espera() { return !!j.espera; }, get vivo() { return j.vivo; }, get ativo() { return j.ativo; }, get fase() { return j.fase; }, get B() { return B; }, _estado: j };
 })();
