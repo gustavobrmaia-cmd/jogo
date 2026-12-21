@@ -67,7 +67,7 @@ const TelasJogo = (function() {
       c.style.animationDelay = (abre / 1000 + i * 0.26) + "s";
       if (p.tipo === "moedas") { c.appendChild(novo("i", "ico-moeda grande")); c.appendChild(novo("b", "", "+" + p.valor)); }
       else {
-        c.appendChild(p.tipo === "suporte" ? Jogo.icone(Jogo.quadroSuporte(p.id)) : Jogo.iconeCarta(p.id));
+        c.appendChild(p.tipo === "suporte" ? Jogo.iconeSuporte(p.id, true) : Jogo.iconeCarta(p.id, true));
         c.appendChild(novo("b", "", nomeDe(p)));
         c.appendChild(novo("span", "etiqueta", p.nova ? t("carta_nova") : p.subiu ? t("nivel_n", p.nivel) : "+" + p.copias));
       }
@@ -211,7 +211,7 @@ const TelasJogo = (function() {
     });
     s.supDeck.forEach(function(id) {   // os suportes também contam na resposta às ameaças
       const boa = (SUPORTE[id].forte || []).some(function(x) { return am.indexOf(x) >= 0; }), m = novo("span", "mini suporte" + (boa ? " boa" : ""));
-      m.appendChild(Jogo.icone(Jogo.quadroSuporte(id))); if (boa) m.appendChild(Pix.icone("certo")); fd.appendChild(m);
+      m.appendChild(Jogo.iconeSuporte(id)); if (boa) m.appendChild(Pix.icone("certo")); fd.appendChild(m);
     });
     el("fichaCobre").textContent = t("deck_cobre", am.filter(function(x) { return cob[x]; }).length, am.length);
     // prêmio: moedas e, na 1ª vitória, a carta garantida da fase
@@ -220,7 +220,7 @@ const TelasJogo = (function() {
     const pr = PREMIO_FASE[n];
     if (pr && !(s.premios || {})[n]) {
       const sup = /^s:/.test(pr), id = pr.replace(/^s:/, ""), c = novo("span", "chip premioCarta");
-      c.appendChild(sup ? Jogo.icone(Jogo.quadroSuporte(id)) : Jogo.iconeCarta(id)); c.appendChild(novo("b", "", t((sup ? "s_" : "c_") + id))); fp.appendChild(c);
+      c.appendChild(sup ? Jogo.iconeSuporte(id, true) : Jogo.iconeCarta(id, true)); c.appendChild(novo("b", "", t((sup ? "s_" : "c_") + id))); fp.appendChild(c);
     }
   }
 
@@ -241,7 +241,7 @@ const TelasJogo = (function() {
   }
   function botaoSuporte(id, opt) {
     const tem = Progresso.d.sups.indexOf(id) >= 0, b = novo("button", "carta grande sup2" + (tem ? "" : " trancada") + (opt && opt.classe ? " " + opt.classe : ""));
-    b.dataset.acao = "suporte"; b.dataset.id = id; b.appendChild(Jogo.icone(Jogo.quadroSuporte(id)));
+    b.dataset.acao = "suporte"; b.dataset.id = id; b.appendChild(Jogo.iconeSuporte(id));
     if (!tem) b.appendChild(Pix.icone("cadeado"));
     return b;
   }
@@ -265,7 +265,7 @@ const TelasJogo = (function() {
   function carta(id, tipo, subiu) {
     const s = Progresso.d, sup = tipo === "suporte", d = sup ? SUPORTE[id] : CARTA[id], tem = sup ? s.sups.indexOf(id) >= 0 : Progresso.tem(id), noDeck = (sup ? s.supDeck : s.deck).indexOf(id) >= 0;
     const ic = el("cartaIco"); ic.textContent = ""; ic.className = "cartaIco carta grande " + (sup ? "sup2" : d.tipo) + (tem ? "" : " trancada");
-    ic.appendChild(sup ? Jogo.icone(Jogo.quadroSuporte(id)) : Jogo.iconeCarta(id));
+    ic.appendChild(sup ? Jogo.iconeSuporte(id, true) : Jogo.iconeCarta(id, true));
     el("cartaNome").textContent = t((sup ? "s_" : "c_") + id);
     const nv = sup ? 1 : Progresso.nivel(id), fator = sup ? 1 : fatorNivel(nv);
     el("cartaNivel").textContent = !tem ? t("carta_trancada") : sup ? t("suportes") : t("nivel_n", nv);
@@ -369,7 +369,7 @@ const TelasJogo = (function() {
     // a carta garantida de quem vencer a fase da vez
     const pr = PREMIO_FASE[n], mp = el("menuPremio"), mostra = !!pr && !(s.premios || {})[n];
     mp.classList.toggle("escondido", !mostra);
-    if (mostra) { const sup = /^s:/.test(pr), id = pr.replace(/^s:/, ""), pi = el("menuPremioIco"); pi.textContent = ""; pi.appendChild(sup ? Jogo.icone(Jogo.quadroSuporte(id)) : Jogo.iconeCarta(id)); el("menuPremioNome").textContent = t((sup ? "s_" : "c_") + id); }
+    if (mostra) { const sup = /^s:/.test(pr), id = pr.replace(/^s:/, ""), pi = el("menuPremioIco"); pi.textContent = ""; pi.appendChild(sup ? Jogo.iconeSuporte(id, true) : Jogo.iconeCarta(id, true)); el("menuPremioNome").textContent = t((sup ? "s_" : "c_") + id); }
     // ícones da barra de baixo (uma vez só)
     if (!el("docaMapa").firstChild) { el("docaMapa").appendChild(Pix.icone("mapa")); el("docaDeck").appendChild(Jogo.iconeCarta("fuzileiros")); el("docaBase").appendChild(Pix.icone("base")); el("docaMissoes").appendChild(Pix.icone("missao")); el("docaVs").appendChild(Pix.icone("sobrev")); }
   }

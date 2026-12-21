@@ -13,22 +13,25 @@
 import math, re, os, hashlib
 import boneco
 from boneco import *
+from relevo import Relevo, Rampa, mat, longe_m as longe
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 CONTORNO = (36, 36, 44)
 W0, H0, CX, CHAO = 136, 120, 58, 112
 COXA, CANELA, BRACO, ANTE, TRONCO = 16.5, 16.0, 12.5, 12.0, 21.0
-GOSMA = rampa('#1f6a2a', '#3fae3c', '#8fe85a', '#dcffa8'); OLHO = rampa('#b07a10', '#ffd23a', '#fff29a', '#ffffff')
-OSSO = (236, 232, 208); BOCA = (58, 15, 36); LINGUA = (158, 66, 96)
-ACO = rampa('#2a2e44', '#565e7c', '#8e98b4', '#d0d8ea'); LATAO = rampa('#5a3a14', '#a8742a', '#dcae4c', '#ffe9a0')
-MADEIRA = rampa('#3a2416', '#6a4428', '#99683e', '#c89a66'); COURO = rampa('#1c1a22', '#33303c', '#514c5c', '#7b7488')
-PALHA = rampa('#7a5a1c', '#c09636', '#e6c460', '#fff0a8')
+GOSMA = mat(rampa('#1f6a2a', '#3fae3c', '#8fe85a', '#dcffa8'), 'liso'); OLHO = rampa('#b07a10', '#ffd23a', '#fff29a', '#ffffff')
+OSSO = (236, 232, 208); UNHA = [(120, 112, 96), (196, 188, 158), (236, 230, 204), (255, 252, 236)]; BOCA = (58, 15, 36); LINGUA = (158, 66, 96)
+ACO = mat(rampa('#2a2e44', '#565e7c', '#8e98b4', '#d0d8ea'), 'metal'); LATAO = mat(rampa('#5a3a14', '#a8742a', '#dcae4c', '#ffe9a0'), 'metal')
+MADEIRA = mat(rampa('#3a2416', '#6a4428', '#99683e', '#c89a66'), 'madeira'); COURO = mat(rampa('#1c1a22', '#33303c', '#514c5c', '#7b7488'), 'liso')
+FAIXA = mat([(96, 84, 92), (168, 152, 140), (206, 192, 172), (236, 226, 206)], 'pano')
+SOLA = [(22, 18, 26), (62, 52, 50), (96, 82, 74), (130, 114, 100)]
+PALHA = mat(rampa('#7a5a1c', '#c09636', '#e6c460', '#fff0a8'), 'madeira')
 
-def tons(h, f=0.0):
+def tons(h, f=0.0, m='pano'):
     """4 tons (sombra, base, luz, brilho) a partir de uma cor só; f puxa a cor para o verde doente da pele"""
     c = hexa(h) if isinstance(h, str) else h
     if f: c = mist(c, (116, 160, 108), f)
-    return [mist(c, (24, 20, 44), .56), mist(c, (24, 20, 44), .16), mist(c, (255, 250, 226), .16), mist(c, (255, 250, 226), .46)]
+    return mat([mist(c, (24, 20, 44), .56), mist(c, (24, 20, 44), .16), mist(c, (255, 250, 226), .16), mist(c, (255, 250, 226), .46)], m)
 def lerp(a, b, s): return (a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s)
 def semente(s): return int(hashlib.md5(s.encode()).hexdigest()[:6], 16)
 
@@ -52,7 +55,7 @@ CHEFES = {
 def preparar(d):
     """junta os números do jogo com as medidas do desenho"""
     Z = dict(d); c = Z['comp']; Z['esc'] = Z['tam'] ** 0.72
-    Z['P'] = tons(Z['pele'], .18 if c not in ('cao',) else 0); Z['R'] = tons(Z['roupa']); Z['C'] = tons(Z.get('calca', Z['roupa']))
+    Z['P'] = tons(Z['pele'], .18 if c not in ('cao',) else 0, 'pelo' if c == 'cao' else 'pedra' if Z['id'] == 'z_pedra' else 'pele'); Z['R'] = tons(Z['roupa']); Z['C'] = tons(Z.get('calca', Z['roupa']))
     B = dict(inc=20, passo=7.0, alt=3.0, gt=1.12, gb=1.06, gp=1.0, om=1.0, cab=1.0, pern=1.0, tr=1.0, bracos='frente', n=6)
     if c == 'corredor': B.update(inc=33, passo=13.0, alt=9.0, gt=.9, gb=.9, gp=.92, pern=1.06, bracos='corre')
     elif c == 'bruto': B.update(inc=17, passo=6.5, gt=1.5, gb=1.75, gp=1.35, om=1.25, cab=.9, pern=.88, tr=1.08, bracos='solto')
@@ -135,10 +138,17 @@ def zperna(q, quad, pe, ang_pe, Z, lado, sapato=None, rasgo=None):
     if sapato is None: sapato = lado == 'l'                                                  # um pé calçado, o outro descalço
     if sapato:
         q.capsula(calc, ponta, 2.8 * k, 2.3 * k, COURO if lado == 'p' else longe(COURO, .3), g)
-        q.caixa(torn, ang_pe, -4.8 * k, 9.0 * k, 3.1 * k, 4.1 * k, COURO, g, tom=0)
+        q.capsula(soma(torn, (0, .4 * k)), lerp(torn, joelho, .30), 2.75 * k, 2.95 * k, COURO if lado == 'p' else longe(COURO, .3), g)   # cano da bota
+        q.caixa(torn, ang_pe, -4.8 * k, 9.0 * k, 3.0 * k, 4.2 * k, SOLA, g, tom=1 if lado == 'p' else 0)
+        if lado == 'p':
+            for d in (1.6, 3.4, 5.0): q.pinta(q.do(g) & q.mlinha(soma(torn, gira((d * k, -1.0 * k + (d - 1.6) * .34 * k), ang_pe)), soma(torn, gira(((d + 1.1) * k, .5 * k + (d - 1.6) * .3 * k), ang_pe)), .42), (176, 166, 150))
+            q.pinta(q.do(g) & q.melipse(soma(torn, gira((7.2 * k, 1.0 * k), ang_pe)), 1.3 * k, .7 * k), COURO[3])
     else:
         q.capsula(calc, ponta, 2.4 * k, 1.9 * k, P, g)
-        for d in (5.0, 6.8, 8.4): q.pinta(q.do(g) & q.mlinha(soma(torn, gira((d * k, 0.2 * k), ang_pe)), soma(torn, gira((d * k, 3.6 * k), ang_pe)), .45), P[0])   # dedos
+        q.elipse(soma(torn, gira((-1.9 * k, 1.5 * k), ang_pe)), 2.5 * k, 2.2 * k, P, g)                                    # calcanhar
+        for d, r in ((4.9, 1.25), (6.9, 1.35), (8.8, 1.5)):                                  # dedos separados, com unha
+            q.elipse(soma(torn, gira((d * k, 2.5 * k), ang_pe)), r * k, 1.35 * k, P, g + 'd'); q.pinta(q.do(g + 'd') & q.melipse(soma(torn, gira(((d + .7) * k, 2.3 * k), ang_pe)), .6 * k, .5 * k), UNHA[1])
+        q.pinta(q.do(g) & q.mlinha(soma(torn, gira((1.0 * k, -1.2 * k), ang_pe)), soma(torn, gira((4.6 * k, .6 * k), ang_pe)), .45), P[0])   # tendão
     return joelho, torn
 
 def zbraco(q, ombro, mao, Z, lado, para='baixo', manga=.4, garra=True, cor=None):
@@ -150,12 +160,21 @@ def zbraco(q, ombro, mao, Z, lado, para='baixo', manga=.4, garra=True, cor=None)
         q.capsula(cot, m, 3.1 * k, 2.8 * k, U, g)
         for i in (-1, 1): q.mancha(q.melipse((m[0] + i * 1.4 * k, m[1] + i * 1.2 * k), 1.2 * k, 1.2 * k), U, 0, g)   # manga em tiras
     q.capsula(m, mao, 2.6 * k, 2.2 * k, P, g)
+    if k >= 1.5:
+        a1 = math.atan2(cot[1] - ombro[1], cot[0] - ombro[0]); a2 = math.atan2(mao[1] - cot[1], mao[0] - cot[0]); Q1 = U if manga > 0 else P
+        am = lerp(cot, mao, .36); q.capsula(lerp(cot, mao, .12), lerp(cot, mao, .56), 3.15 * k, 2.7 * k, U if manga >= .8 else P, g)               # antebraço de estivador
+        q.elipse(lerp(ombro, cot, .06), 4.25 * k, 4.05 * k, Q1, g + 'o', brilho=False)                                                             # deltoide: parte própria (ganha linha de contato)
+        if manga <= 0:
+            for (u0, v0, u1, v1) in ((2.2, 2.6, 5.4, .9), (5.4, .9, 8.4, 1.4)): q.pinta(q.do(g) & q.mlinha(soma(ombro, gira((u0 * k, v0 * k), a1)), soma(ombro, gira((u1 * k, v1 * k), a1)), .6), P[0])   # bíceps
+            for (u0, v0, u1, v1) in ((1.4, -1.4, 4.2, -.2), (4.2, -.2, 6.6, -1.0), (4.2, -.2, 6.0, 1.2)): q.pinta(q.do(g) & q.mlinha(soma(cot, gira((u0 * k, v0 * k), a2)), soma(cot, gira((u1 * k, v1 * k), a2)), .5), mist(P[0], P[1], .3))   # veia
+        if lado == 'p':
+            for i in range(3): c0 = lerp(cot, mao, .66 + i * .10); q.mancha(q.do(g) & q.mcaixa(c0, a2, -.75 * k, .55 * k, -2.75 * k, 2.75 * k), FAIXA, 1 + (i % 2), g + 'f')   # faixa enrolada no pulso
     d = (mao[0] - cot[0], mao[1] - cot[1]); n = math.hypot(*d) or 1; d = (d[0] / n, d[1] / n)
     q.elipse(soma(mao, (d[0] * 1.2 * k, d[1] * 1.2 * k)), 3.0 * k, 2.8 * k, P, g)
     if garra:
         for a in (-0.62, 0.0, 0.62):                                                         # dedos abertos com garra clara na ponta
             fd = gira(d, a); p0 = soma(mao, (fd[0] * 2.6 * k, fd[1] * 2.6 * k)); p1 = soma(mao, (fd[0] * 6.4 * k, fd[1] * 6.4 * k))
-            q.capsula(p0, p1, 1.0 * k, .65 * k, P, g, fino=True); q.pinta(q.do(g) & q.melipse(p1, .8 * k, .8 * k), mist(OSSO, P[2], .35))
+            q.capsula(p0, p1, 1.05 * k, .75 * k, P, g, fino=True); q.capsula(p1, soma(p1, gira((2.7 * k, 0), math.atan2(fd[1], fd[0]) + .22)), .72 * k, .22 * k, UNHA, g, fino=True)
     return cot, mao
 
 # ---------- chapéus ----------
@@ -265,7 +284,7 @@ CURTA = ('z_atleta', 'z_corredor', 'z_lutador', 'b_colosso', 'z_gigante', 'z_bru
 SAIA = ('b_rainha', 'z_banshee', 'b_necro')
 FERR = {'machado': 'machado', 'pa': 'pa', 'picareta': 'picareta', 'avental': 'cutelo'}
 def humano(Z, pose='anda', f=0.0):
-    B = Z['B']; esc = Z['esc']; q = Quadro(int(round(W0 * esc)), int(round(H0 * esc)), esc); t = f * 2 * math.pi
+    B = Z['B']; esc = Z['esc']; q = Relevo(int(round(W0 * esc)), int(round(H0 * esc)), esc); t = f * 2 * math.pi
     P, R, C = Z['P'], Z['R'], Z['C']; gt = B['gt']; ex = Z.get('extra'); c = Z['comp']; TR = B['TR']; zid = Z['id']; om = B['om']
     alt = (B['L1'] + B['L2']) * .93 + 3.0 * B['gp']
     def passo(fi):
@@ -332,6 +351,15 @@ def humano(Z, pose='anda', f=0.0):
     if nu and zid not in ('b_colosso', 'z_pedra', 'z_lutador'):                               # resto de camisa rasgada no peito
         q.capsula(T(2.0, 1.0), T(TR * .62, 1.6), 5.0 * gt, 5.2 * gt, R, 'camisa')
         for i, u0 in enumerate((TR * .5, TR * .58, TR * .68)): q.mancha(q.melipse(T(u0 + 3.0, (-3.0 + i * 3.4) * gt), 2.2 * gt, 2.6 * gt), R, 0 if i % 2 else 1, 'camisa')
+    if nu:
+        Pt = q.do('tronco') | q.do('camisa')
+        q.elipse(T(TR * .70, 2.9 * gt), 4.4 * gt, 3.7 * gt, P, 'peito')                                                                         # peitoral
+        for i in range(3): u0 = TR * (.50 - i * .12); q.pinta(q.do('tronco') & q.mlinha(T(u0, 5.8 * gt), T(u0 + 1.6, 1.8 * gt), .6), P[0]); q.pinta(q.do('tronco') & q.mlinha(T(u0 + 1.4, 5.4 * gt), T(u0 + 2.8, 2.4 * gt), .5), P[2])
+        for i in range(5): c0 = T(TR * (.18 + i * .17), (-5.1 - 2.0 * math.sin(i * .9)) * gt * (1 + .08 * (om - 1))); q.capsula(c0, soma(c0, gira((2.6 * gt, 0), inc + math.pi - .55)), 1.5 * gt, .35 * gt, P, 'tronco')          # espinhos da coluna, na silhueta
+        a0 = T(TR * .30, -4.2 * gt); a1 = T(TR * .66, -1.4 * gt); q.pinta(Pt & q.mlinha(a0, a1, .55), P[0])                                       # costura grossa nas costas
+        for i in range(5): m0 = lerp(a0, a1, (i + .5) / 5.0); q.pinta(Pt & q.mlinha(soma(m0, (-1.3, 1.5)), soma(m0, (1.3, -1.5)), .5), (38, 30, 44))
+    if zid == 'z_gigante':                                                                    # bolhas de gosma acesas nas costas do gigante
+        for i, (u0, v0, r) in enumerate(((TR * .95, -6.4, 2.3), (TR * .74, -8.2, 3.0), (TR * .50, -7.8, 2.2))): r2 = r + .3 * math.sin(2 * t + i * 2); q.elipse(T(u0, v0 * gt), r2 * 1.25, r2 * 1.25, P, 'bolha'); m = q.melipse(T(u0, v0 * gt), r2 * .8, r2 * .8); q.poe(m, np.full(q.X.shape, 1, np.int8), GOSMA[1:] + [GOSMA[3]], 'bolha', emis=True); q.pinta(q.melipse(T(u0 + .6, v0 * gt), r2 * .3, r2 * .3) & m, GOSMA[3])
     if zid == 'z_lutador':
         for v0 in (-2.4, 3.4): q.mancha(q.mlinha(T(2.0, v0 * gt), T(TR - 1.0, v0 * gt * .6), 1.1 * gt), R, 1, 'alca')
     if zid == 'z_pedra':                                                                      # pele de pedra: rachaduras e musgo
@@ -339,6 +367,16 @@ def humano(Z, pose='anda', f=0.0):
         for (u0, v0) in ((18.0, -4.0), (8.0, 4.5)): q.mancha(q.melipse(T(u0, v0 * gt), 3.2, 2.2), GOSMA, 0, 'musgo')
     if not nu and zid not in SAIA:
         for i, v0 in enumerate((-4.6, -2.0, 0.6, 3.2)): q.caixa(T(-0.4, v0 * gt), inc, 0, 2.5 * gt, -0.6 - (i % 2) * 2.0, 1.6, R, 'tronco', tom=0 if i % 2 else 1)   # barra da camisa em tiras
+        if zid in ('z_civil', 'z_carteiro', 'z_cuspidor', 'z_acido', 'z_gritador', 'z_porta', 'z_barril', 'z_toupeira', 'z_minerador', 'z_soldado', 'z_policial', 'z_lenhador', 'z_inchado'):
+            q.pinta(Tm & q.mlinha(T(1.0, 5.0 * gt), T(TR - 2.0, 4.4 * gt), .5), R[0])                                                             # abertura da camisa
+            for i in range(3): q.pinta(Tm & q.melipse(T(4.0 + i * 5.0, 4.0 * gt), .75, .75), R[3])                                                # botões
+            q.mancha(q.mpoli([T(TR - 4.6, 1.0 * gt), T(TR - 5.6, 4.6 * gt), T(TR - 1.0, 5.4 * gt), T(TR + 1.4, 2.0 * gt)]), R, 2, 'gola')
+            q.mancha(q.mcaixa(T(TR * .56, -.4 * gt), tr, -2.4, 2.4, -2.1, 2.1), R, 1, 'bolso'); q.pinta(q.do('bolso') & q.mcaixa(T(TR * .56, -.4 * gt), tr, 1.0, 2.4, -2.1, 2.1), R[2])
+        if zid in ('z_civil', 'z_fazendeiro', 'z_porta', 'z_toupeira', 'z_lenhador'):
+            rp = T(TR * .30, -2.6 * gt); q.mancha(q.mcaixa(rp, tr + .2, -2.3, 2.3, -2.0, 2.0), mat([mist(c_, (214, 190, 120), .35) for c_ in R], 'pano'), 1, 'remendo')
+            for (a_, b_) in ((-2.9, -2.0), (0.0, -2.6), (2.7, 1.8), (.4, 2.6)): q.pinta(q.a & q.melipse(soma(rp, (a_, b_)), .6, .6), (232, 214, 170))
+        if zid in ('z_fazendeiro', 'z_lenhador'):                                             # camisa xadrez
+            uu_, vv_ = q.local(quad, tr); q.tinge(Tm & ((np.floor(uu_ * esc) % 6) < 1.5), (30, 20, 50), .32); q.tinge(Tm & ((np.floor(vv_ * esc) % 6) < 1.5), (30, 20, 50), .32)
         if ex != 'barriga': q.mancha(q.melipse(T(7.0, 3.8 * gt), 2.3, 3.0), P, 1, 'rasgo'); q.pinta(q.do('rasgo') & q.melipse(T(7.2, 3.6 * gt), 1.1, 1.5), P[2])        # rasgo mostrando a pele
     q.mancha(q.melipse(T(TR * .62, 3.4 * gt), 2.0, 1.5) | q.mlinha(T(TR * .62, 3.4 * gt), T(TR * .44, 3.8 * gt), .6), GOSMA, 1, 'gosma')                                 # baba escorrida
     if zid not in SAIA: q.capsula(T(-0.4, -4.2 * gt), T(-0.4, 4.4 * gt), 2.2, 2.2, C, 'cintura')
@@ -401,8 +439,8 @@ def humano(Z, pose='anda', f=0.0):
 # ---------- cão (4 patas) ----------
 def cao(Z, pose='anda', f=0.0):
     esc = Z['esc'] * 1.1; Wc, Hc, cx, chao = 128, 74, 58, 66
-    q = Quadro(int(round(Wc * esc)), int(round(Hc * esc)), esc); t = f * 2 * math.pi
-    P = Z['P']; D = tons(Z['roupa']); lobo = Z['id'] == 'z_lobo'; Pv = tons('#8fcf6a', .18); fundo = mist(P[0], ESCURO, .55)
+    q = Relevo(int(round(Wc * esc)), int(round(Hc * esc)), esc); t = f * 2 * math.pi
+    P = Z['P']; D = tons(Z['roupa'], 0, 'pelo'); lobo = Z['id'] == 'z_lobo'; Pv = tons('#8fcf6a', .18); fundo = mist(P[0], ESCURO, .55)
     cai = pose == 'cai'
     if cai: t = 0.0
     def kf(v): x = min(.9999, max(0.0, f)) * 4; i = int(x); return v[i] + (v[i + 1] - v[i]) * (x - i)   # 5 chaves ao longo da queda
@@ -431,9 +469,12 @@ def cao(Z, pose='anda', f=0.0):
     q.pinta(Cm & (vv < -3.0), D[1]); q.pinta(Cm & (vv < -5.4), D[2]); q.pinta(Cm & (vv > 4.6), P[0])
     for (s, dy, rx, ry) in ((.42, 1.0, 3.6, 2.5), (.82, 2.4, 2.2, 1.8)): pm = soma(lerp(anca, peito, s), (0, dy)); q.mancha(q.melipse(pm, rx, ry), Pv, 1, 'falha'); q.pinta(q.do('falha') & q.melipse(soma(pm, (.4, -.4)), rx * .5, ry * .5), Pv[2])
     if lobo:
-        for s in (.62, .8, .98): pm = lerp(anca, peito, s); q.poligono([(pm[0] - 2.6, pm[1] - 6.0), (pm[0] - 3.4, pm[1] - 9.2), (pm[0] + 1.6, pm[1] - 6.4)], D, 'pelo', tom=2)   # pelo eriçado na cernelha
+        for i, s in enumerate((.05, .22, .39, .55, .70, .84, .98)): pm = lerp(anca, peito, s); al = 2.6 + 3.4 * s; q.poligono([(pm[0] - 3.4, pm[1] - 5.2 - s), (pm[0] - 6.2 - (i % 2) * 1.2, pm[1] - 5.8 - al - s * 1.6), (pm[0] + 2.6, pm[1] - 5.8 - s)], D, 'pelo', tom=2 if i % 2 else 1)   # juba eriçada das ancas até a nuca
+        for i in range(5): pm = lerp(anca, peito, .1 + i * .2); q.poligono([(pm[0] - 2.4, pm[1] + 5.0), (pm[0] - 2.2 - (i % 2), pm[1] + 9.4 - (i % 2) * 1.4), (pm[0] + 2.2, pm[1] + 5.6)], P, 'corpo', tom=0)   # pelo da barriga
     na = (peito[0] + 2.0, peito[1] - 2.0); nb = (hc[0] - 3.0, hc[1] + 2.0)
     q.capsula(na, nb, 5.6, 4.5, P, 'pescoco')
+    if lobo:
+        for i in range(5): pm = lerp(na, nb, i * .24); q.poligono([(pm[0] - 1.0, pm[1] - 3.6), (pm[0] - 6.4, pm[1] - 6.6 - (i % 2) * 1.6), (pm[0] - 2.6, pm[1] + 1.4)], D, 'juba', tom=2 if i % 2 else 1); q.poligono([(pm[0] - 1.6, pm[1] + 2.8), (pm[0] - 1.0, pm[1] + 8.0 + (i % 2) * 1.6), (pm[0] + 2.4, pm[1] + 3.4)], P, 'juba', tom=1 if i % 2 else 0)
     if not lobo:
         mc = lerp(na, nb, .5); d = (nb[0] - na[0], nb[1] - na[1]); n = math.hypot(*d) or 1; pn = (-d[1] / n * 5.0, d[0] / n * 5.0)
         q.capsula((mc[0] - pn[0], mc[1] - pn[1]), (mc[0] + pn[0], mc[1] + pn[1]), 1.5, 1.5, tons('#d23b3b'), 'coleira'); q.mancha(q.melipse((mc[0] + pn[0] + .5, mc[1] + pn[1] + 1.6), 1.3, 1.3), LATAO, 3, 'coleira')
@@ -456,7 +497,7 @@ def cao(Z, pose='anda', f=0.0):
 # ---------- rastejante (se arrasta pelos braços) ----------
 def rasteja(Z, pose='anda', f=0.0):
     esc = Z['esc']; Wc, Hc, cx, chao = 156, 72, 74, 64
-    q = Quadro(int(round(Wc * esc)), int(round(Hc * esc)), esc); t = f * 2 * math.pi
+    q = Relevo(int(round(Wc * esc)), int(round(Hc * esc)), esc); t = f * 2 * math.pi
     P, R, C = Z['P'], Z['R'], Z['C']; gosm = Z.get('extra') == 'gosma'
     cai = pose == 'cai'
     if cai: t = 0.0
@@ -504,7 +545,7 @@ def desenhar(Z, pose, f):
             if f >= .45:                                                                      # os olhos apagam
                 for cor in OLHO: ol = q.emis & (q.cor == np.array(cor, np.uint8)).all(-1); q.cor[ol] = mist(OLHO[0], (24, 20, 44), .4 if f < .7 else .68); q.emis[ol] = False
     finally: boneco.LUZ = (-0.52, -0.85)
-    q.espelha(); anc = (q.W - cx * esc, chao * esc)
+    q.oclusao(); q.espelha(); anc = (q.W - cx * esc, chao * esc)
     ys, xs = np.nonzero(q.emis & (q.cor == np.array(OLHO[1], np.uint8)).all(-1))             # onde ficaram os olhos (o jogo acende uma luz ali no escuro)
     olho = (float(xs.mean()) - anc[0], float(ys.mean()) - anc[1]) if len(xs) else (0.0, -anc[1] * .8)
     return q.acabar(contorno=CONTORNO, forca_e=0, forca_d=0, contato=.5), anc, olho

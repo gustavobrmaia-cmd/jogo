@@ -36,7 +36,23 @@ const Jogo = (function() {
     cv.width = w; cv.height = h; cv.getContext("2d").drawImage(Cena.IMG.folhas[f[0]], f[1] + x0, f[2], w, h, 0, 0, w, h);
     return cv;
   }
-  function iconeCarta(id) { return icone(quadroCarta(id), CARTA[id].tipo === "soldado"); }
+  // veículo na carta = retrato de perto (torre, comandante e cano), não o veículo inteiro encolhido: [x, y, largura, altura] dentro do quadro
+  const PERTO = { tanque: [84, 6, 152, 112], blindado: [76, 12, 130, 96], misseis: [84, 0, 123, 104], jipe: [14, 6, 134, 96] };
+  const PERTO_SUP = { helicoptero: [84, 6, 124, 86], bombardeio: [150, 2, 139, 67] };
+  function pedaco(nome, r) {
+    const f = ATLAS.q[nome], cv = document.createElement("canvas"); cv.className = "ico perto"; if (!f || !Cena.IMG.folhas[f[0]]) return cv;
+    cv.width = r[2]; cv.height = r[3]; cv.getContext("2d").drawImage(Cena.IMG.folhas[f[0]], f[1] + r[0], f[2] + r[1], r[2], r[3], 0, 0, r[2], r[3]); return cv;
+  }
+  // inteiro = o veículo todo (prêmios e ficha da carta, onde há espaço)
+  function iconeCarta(id, inteiro) { return !inteiro && PERTO[id] ? pedaco(quadroCarta(id), PERTO[id]) : icone(quadroCarta(id), CARTA[id].tipo === "soldado"); }
+  function iconeSuporte(id, inteiro) {
+    if (!inteiro && PERTO_SUP[id]) return pedaco(quadroSuporte(id), PERTO_SUP[id]);
+    const f = ATLAS.q[quadroSuporte(id)], im = f && Cena.IMG.folhas[f[0]]; if (!im || (id !== "artilharia" && id !== "missil")) return icone(quadroSuporte(id));
+    const cv = document.createElement("canvas"), g = cv.getContext("2d"); cv.className = "ico"; g.imageSmoothingEnabled = false;
+    if (id === "artilharia") { cv.width = 40; cv.height = 40; g.imageSmoothingEnabled = false; [[2, 5], [15, 0], [28, 7]].forEach(function(p) { g.fillStyle = "rgba(255,214,120,.35)"; g.fillRect(p[0] + 3, 0, 3, p[1] + 3); g.drawImage(im, f[1], f[2], f[3], f[4], p[0], p[1], f[3], f[4]); }); }   // três granadas caindo
+    else { cv.width = 78; cv.height = 62; g.translate(39, 31); g.rotate(0.6); g.drawImage(im, f[1], f[2], f[3], f[4], -f[3] / 2, -f[4] / 2, f[3], f[4]); }
+    return cv;
+  }
 
   // ---------- começo de uma fase ----------
   //   opc.espera: a batalha fica parada até o primeiro toque (quem chega pela 1ª vez cai direto aqui, sem menu)
@@ -123,7 +139,7 @@ const Jogo = (function() {
     const ss = el("suportes"); ss.textContent = "";
     B.suportes.forEach(function(s, i) {
       const b = document.createElement("button"); b.className = "sup"; b.dataset.acao = "suporte"; b.dataset.i = i;
-      b.appendChild(icone(quadroSuporte(s.id)));
+      b.appendChild(iconeSuporte(s.id));
       const r = document.createElement("i"); r.className = "recarga"; b.appendChild(r);
       const tecla = document.createElement("span"); tecla.className = "tecla"; tecla.textContent = "QER"[i] || ""; b.appendChild(tecla);
       ss.appendChild(b);
@@ -402,7 +418,8 @@ const Jogo = (function() {
   function passo(dt) {
     if (!B || !j.ativo || j.espera) return;
     const lento = B.lento > 0; if (lento) B.lento -= dt;   // câmera lenta: chefe caindo e o último zumbi da fase
-    for (let k = 0; k < j.vel; k++) Batalha.passo(lento ? dt * 0.3 : dt);
+    const trava = Cena.trava > 0; if (trava) Cena.trava -= dt;   // impacto: numa explosão grande o mundo para por um instante (os efeitos continuam)
+    if (!trava) for (let k = 0; k < j.vel; k++) Batalha.passo(lento ? dt * 0.3 : dt);
     if (j.vs && j.vivo && !lento) { if (j.vs.iaH) IA.humano(j.vs.iaH, dt); if (j.vs.iaZ) IA.horda(j.vs.iaZ, dt); }
     // REFORÇO PRONTO: meio segundo depois do sinal (e com o dedo solto) a batalha congela e o main.js abre a escolha
     if (j.vivo && !j.vs && B.pendentes && B.estado === "batalha" && CONFIG.reforcos) { j.tRef += dt; if (j.tRef > 0.5 && (!j.pressionado || j.tRef > 1.6)) { j.tRef = 0; j.pressionado = false; j.pego = null; j.arrastando = false; Cena.ordemEm = null; selecionar(null); if (Batalha.opcoesReforco(!Progresso.d.refVistos && !Progresso.d.vitorias)) { Avisos.avisar("reforco"); return; } } }
@@ -467,6 +484,6 @@ const Jogo = (function() {
   function relogio() { const a = performance.now(), d = antes ? (a - antes) / 1000 : 0; antes = a; return (Telas.atual === "jogo" || Telas.atual === "menu") && !Poki.anuncioAberto ? d * (j.vivo || j.tFim > 0 ? Math.max(1, j.vel) : 1) * (B && B.lento > 0 && j.vivo ? 0.4 : 1) : d * 0.0001; }
 
   return { carregar: carregar, iniciarFase: iniciarFase, iniciarVersus: iniciarVersus, get versus() { return j.vs; }, get ctlH() { return j.ctlH; }, get ctlZ() { return j.ctlZ; }, passo: passo, quadro: quadro, desenhar: desenhar, reviver: reviver, acao: acao, icone: icone,
-    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, formaMudou: formaMudou, vitrine: vitrine, passoVitrine: passoVitrine, iniciarSobrev: iniciarSobrev, nomeModo: nomeModo, get sobrev() { return j.sobrev; }, jogar: jogar,
+    quadroCarta: quadroCarta, quadroSuporte: quadroSuporte, iconeCarta: iconeCarta, iconeSuporte: iconeSuporte, formaMudou: formaMudou, vitrine: vitrine, passoVitrine: passoVitrine, iniciarSobrev: iniciarSobrev, nomeModo: nomeModo, get sobrev() { return j.sobrev; }, jogar: jogar,
     get espera() { return !!j.espera; }, get vivo() { return j.vivo; }, get ativo() { return j.ativo; }, get fase() { return j.fase; }, get B() { return B; }, _estado: j };
 })();

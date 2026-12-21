@@ -177,6 +177,16 @@ def poca():
     im = np.zeros((H, W, 4), np.uint8); im[..., :3] = rgb; im[..., 3] = m * 255
     return _corta(Image.fromarray(im, 'RGBA'), (26, 7))
 
+def poca_v(semente):
+    """mais poças: forma irregular, respingos em volta, duas luzes"""
+    rnd = random.Random(semente); W, H = 62, 18; X, Y = _grade(W, H); m = np.zeros((H, W), bool)
+    for k in range(5): m |= ((X - 31 - rnd.uniform(-15, 15)) / rnd.uniform(7, 14)) ** 2 + ((Y - 9 - rnd.uniform(-2, 2)) / rnd.uniform(2.4, 4.6)) ** 2 <= 1
+    for k in range(9): a = rnd.uniform(0, 6.28); r = rnd.uniform(.4, 1.5); m |= ((X - 31 - math.cos(a) * rnd.uniform(22, 29)) / (r * 1.5)) ** 2 + ((Y - 9 - math.sin(a) * rnd.uniform(5, 7.6)) / r) ** 2 <= 1
+    rgb = np.zeros((H, W, 3), np.uint8); rgb[m] = GOS[1]; e = m & ~np.roll(m, 1, 0); rgb[_borda(m)] = GOS[0]; c = np.roll(e, 1, 0) & m & ~_borda(m); rgb[c] = GOS[2]
+    for k in range(3): x, y = 31 + rnd.uniform(-12, 12), 9 + rnd.uniform(-2, 1); mm = m & ~_borda(m) & (((X - x) / rnd.uniform(2, 6)) ** 2 + ((Y - y) / .8) ** 2 <= 1); rgb[mm] = GOS[2 + (k % 2)]
+    im = np.zeros((H, W, 4), np.uint8); im[..., :3] = rgb; im[..., 3] = m * 255
+    return _corta(Image.fromarray(im, 'RGBA'), (31, 9))
+
 def mais():
     im = Image.new('RGBA', (9, 9), (0, 0, 0, 0)); p = im.load()
     for y in range(9):
@@ -196,7 +206,7 @@ def tudo():
     serie('gos_', gosma(13, 6, 5)); serie('gosg_', gosma(24, 7, 11))
     serie('cha_', labareda(6, 6, 7)); serie('chag_', labareda(10, 6, 12))
     serie('po_', poeira(8, 5, 9)); serie('boca_', clarao(13, 3)); serie('bocag_', clarao(34, 4, True)); serie('imp_', impacto(6, 4))
-    Q['poca'] = poca(); Q['cura_0'] = mais()
+    Q['poca'] = poca(); Q.update(('poca_%d' % k, poca_v(20 + k)) for k in (1, 2, 3)); Q['cura_0'] = mais()
     return Q
 
 if __name__ == '__main__':

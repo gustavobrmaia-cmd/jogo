@@ -46,18 +46,19 @@ As lições desses jogos (números de PFT/Web Fit, o que o Poki pede) estão no 
 | v13 | 19/12 | Defesa das fábricas (sentinela e carga do túnel, só na campanha), ninhos com menos vida, menu depois de cada batalha, música nova, um cenário para cada uma das 10 fases. |
 | v14 | 19/12 | Menu novo, trilha das fases com ficha de cada fase, deck de batalha (8 + 3) com coleção e ficha da carta, tipos de ameaça e "forte contra", dica da carta certa na batalha, estratégia (deck certo x errado) e Humanos x Zumbis reequilibrado. Testada e entregue (`entregas/last-wall-v14.zip`). |
 | v15 | 21/12 | Reforços de campo (1 de 3 durante a batalha), Zona Vermelha (fases 11 a 20, cada uma com uma regra), Sobrevivência com recorde, tela Modos, missões com moedas, melhorar carta com moedas, barra e entrada do chefe, mão do tutorial, menu com batalha acontecendo atrás, resultado e caixa com cerimônia. Testada e entregue (`entregas/last-wall-v15.zip`). |
+| v16 | 21/12 | Visual novo: 35 zumbis redesenhados com volume e textura, mina com cristais e lampiões, rua com reflexo e entulho, sombras com a forma do boneco, céu vivo, redoma do ninho, letreiros em fita, cartas com retrato de perto dos veículos, botões, painel e configurações refeitos, parada de impacto. 773 testes passaram no `dist` final. Entregue (`entregas/last-wall-v16.zip`). |
 
 ### Onde ficam os arquivos
 - **Código**: `index.html`, `estilo.css`, `js/` (`nucleo`, `idiomas`, `poki`, `sistemas`, `interface`, `jogo`). Mapa completo no `CLAUDE.md`.
 - **Arte**: `img/` (gerada por `ferramentas/arte/*.py`; nunca editar PNG à mão) e `fonte/`.
 - **Entregas (zips para o Poki)**: `entregas/last-wall-vN.zip` (v4 a v9 e v11 em diante). O zip é sempre o conteúdo de `dist/`.
-- **Ferramentas**: `ferramentas/construir.js` (build), `idiomas.js`, `testes/base.js` + `testes/mecanicas.js` + `testes/v15.js`, `sim/fases.js` (simulador de
+- **Ferramentas**: `ferramentas/construir.js` (build), `idiomas.js`, `testes/base.js` + `testes/mecanicas.js` + `testes/v15.js` + `testes/v16.js`, `sim/fases.js` (simulador de
   equilíbrio), `som/medir.js` (mede a música), `gravar/` (fotos e GIFs), `arte/` (desenho em Python).
 - **Documentos**: `CLAUDE.md` (técnico, por sistema), `PESQUISA_POKI.md`, `IDEIA_JOGO4.md`, `README.md`, este `AGENTS.md`.
 
 ## 3. Estado atual
 
-**Versão atual: v15** (zip `entregas/last-wall-v15.zip`, tudo no `main`).
+**Versão atual: v16** (zip `entregas/last-wall-v16.zip`, tudo no `main`).
 
 ### Funciona (conferido por testes automáticos em 5 telas: PC, quadro do Poki 836x470, celular em pé, celular deitado, tablet)
 - Menu novo (botão Jogar grande com o cenário da próxima fase, quadradinhos das 10 fases da zona, prêmio, barra de baixo com Mapa, Cartas, Base, Missões, Modos) com uma batalha de verdade atrás.
@@ -83,7 +84,7 @@ As lições desses jogos (números de PFT/Web Fit, o que o Poki pede) estão no 
 
 ## 4. O que falta (em ordem de prioridade)
 
-1. **O dono testa a v15** (no celular e no PC) e envia `entregas/last-wall-v15.zip` ao Poki (developers.poki.com) para o Player Fit Test. O prazo está muito apertado: o Web Fit sozinho leva ~7 dias, então o envio tem de ser logo.
+1. **O dono testa a v16** (no celular e no PC) e envia `entregas/last-wall-v16.zip` ao Poki (developers.poki.com) para o Player Fit Test. O prazo está muito apertado: o Web Fit sozinho leva ~7 dias, então o envio tem de ser logo.
 2. Corrigir o que ele achar no teste (cada pedido dele vem antes de tudo desta lista).
 3. Ver no teste real se a mão do tutorial (v15) resolve a maior fraqueza medida: jogador que só defende e não ataca o ninho.
 4. Depois do resultado do Player Fit Test: ajustar pelo que o Poki mostrar (tempo de jogo, onde as pessoas desistem).

@@ -111,15 +111,28 @@ def efeitos():
     """explosões, fumaça, gosma, chamas, poeira, clarão de tiro e impacto (efeitos.py) numa folha só deles"""
     QE.update(Ef.tudo())
 
+def _zumbi(i):
+    Z = Zm.todos()[i]; return Z, [(nome, pose, Zm.desenhar(Z, pose, f)) for nome, pose, f in Zm.quadros(Z)]
 def zumbis():
     """os 35 zumbis (zumbi.py) numa folha só deles; os nomes dos quadros são os mesmos de antes (<id>_a0.., <id>_b0, <id>_b1)"""
-    for Z in Zm.todos():
+    from multiprocessing import Pool
+    with Pool(4) as p: prontos = p.map(_zumbi, range(len(Zm.todos())), chunksize=1)
+    for Z, qs in prontos:
         topo = 0; olho = None
-        for nome, pose, f in Zm.quadros(Z):
-            im, anc, ol = Zm.desenhar(Z, pose, f); bb = im.getbbox()
+        for nome, pose, (im, anc, ol) in qs:
+            bb = im.getbbox()
             QZ[Z['id'] + '_' + nome] = (im.crop(bb), (int(round(anc[0] - bb[0])), int(round(anc[1] - bb[1]))))
             if pose == 'anda': topo = max(topo, anc[1] - bb[1]); olho = olho or ol
         ZALT[Z['id']] = [int(round(topo)), int(round(olho[0])), int(round(olho[1]))]   # altura andando (para a barra de vida não pular) e onde ficam os olhos
+
+def paleta(fo, n=255):
+    """a folha com no máximo n cores (PNG de paleta: baixa em metade do tempo). A transparência é só 0 ou 255: a cor 255 da paleta fica para ela."""
+    import numpy as np
+    a = np.array(fo); op = a[..., 3] > 0; cores = a[op][:, :3]; lado = int(np.ceil(np.sqrt(len(cores)))); tira = np.zeros((lado * lado, 3), np.uint8); tira[:len(cores)] = cores; tira[len(cores):] = cores[0]
+    p = Image.fromarray(tira.reshape(lado, lado, 3), 'RGB').quantize(n, method=Image.MEDIANCUT, kmeans=3, dither=Image.NONE)
+    idx = np.full(op.shape, 255, np.uint8); idx[op] = np.array(p).reshape(-1)[:len(cores)]; pal = np.array(p.getpalette()[:n * 3], np.uint8).reshape(-1, 3)
+    print("  paleta: erro médio %.2f por canal" % np.abs(pal[idx[op]].astype(int) - cores.astype(int)).mean())
+    im = Image.fromarray(idx, 'P'); im.putpalette(list(pal.reshape(-1)) + [0] * (768 - n * 3)); im.info['transparency'] = 255; return im
 
 def empacota(Qs, L, arquivo, folha):
     nomes = sorted(Qs, key=lambda n: -Qs[n][0].height); x = y = alt = 0; pos = {}
@@ -130,7 +143,8 @@ def empacota(Qs, L, arquivo, folha):
     H = y + alt; fo = Image.new('RGBA', (L, H), (0, 0, 0, 0)); q = {}
     for n in nomes:
         im, anc = Qs[n]; fo.alpha_composite(im, pos[n]); q[n] = [folha, pos[n][0], pos[n][1], im.width, im.height, anc[0], anc[1]]
-    fo.save(os.path.join(RAIZ, "img", arquivo), optimize=True)
+    if arquivo == "atlas2.png": fo = paleta(fo); fo.save(os.path.join(RAIZ, "img", arquivo), optimize=True, transparency=255)
+    else: fo.save(os.path.join(RAIZ, "img", arquivo), optimize=True)
     print("%s: %d quadros, %dx%d" % (arquivo, len(q), L, H))
     return q
 

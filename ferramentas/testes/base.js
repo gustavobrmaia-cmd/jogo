@@ -87,7 +87,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     if (PARTE === "especiais") break;
     if (process.env.SO && nome.indexOf(process.env.SO) < 0) continue;   // SO="quadro" node ferramentas/testes/base.js : roda só os aparelhos com esse pedaço no nome
     console.log("== " + nome);
-    if (PARTE === "v15") { await require("./v15.js")(abrir, opt, tipo, confere); continue; }
+    if (PARTE === "v15") { await require("./v15.js")(abrir, opt, tipo, confere); await require("./v16.js")(abrir, opt, tipo, confere); continue; }
     // ---- quem nunca jogou: cai direto na batalha da fase 1, parada até o primeiro toque ----
     const pd = await abrir(opt, { direto: true });
     await espera(900);
@@ -498,7 +498,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     confere("sem erro de JavaScript", pg.erros.length === 0, pg.erros.join(" | "));
     await pg.context().close();
-    if (PARTE !== "base") await require("./v15.js")(abrir, opt, tipo, confere);
+    if (PARTE !== "base") { await require("./v15.js")(abrir, opt, tipo, confere); await require("./v16.js")(abrir, opt, tipo, confere); }
   }
   if (PARTE === "base" || PARTE === "v15") { await br.close(); servidor.close(); console.log(falhas.length ? "\nFALHOU: " + falhas.length + " (" + falhas.join("; ") + ")" : "\nTUDO CERTO"); process.exit(falhas.length ? 1 : 0); }
 

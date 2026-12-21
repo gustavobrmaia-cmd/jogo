@@ -313,3 +313,17 @@ depois Web Fit Test). Prazo que o dono deu: **30/12/2026**.
   isso o tablet fica lento e os testes de toque dele falham sem ser defeito).
 - **Medição** (simulador, 20 fases): deck certo vence 100% em todas (0m31 a ~3m30); deck errado 100% em quase todas, 1,3 a 2x mais devagar (16 e
   20 ~50-60%, 8 entre 0 e 100%); robô burro perde sempre em 8, 15 e 17. Sobrevivência: robô esperto 21-29 ondas (~14 min), burro 14-19 (~9 min).
+
+## v16 — visual novo (zumbis, mina, rua, luz e interface)
+- **Zumbis** (`ferramentas/arte/zumbi.py` + `relevo.py`): `Relevo` = volume em 7 tons, textura por material (pele, pano, pelo, metal, madeira, pedra) e
+  sombra de uma parte na de trás (`oclusao`). `atlas_novo.py` desenha os zumbis em 4 processos e grava o `atlas2.png` com paleta de 255 cores.
+- **Mina e rua** (`ferramentas/arte/mina.py`): gera `img/cena/mina.png` (galeria, com vãos vazados), `mina_f.png` (caverna de trás, anda a 0,55 da
+  câmera), `rua_d.png` (detalhe do asfalto), `beira.png` (entulho na frente dos pés) e `atlas_mina.js` (luzes `[x, y, raio, cor]`). Se a imagem não
+  chegar, o `cena.js` usa o chão antigo.
+- **`cena.js`**: `espelho` (reflexo dos neons no asfalto, sai do canvas do brilho; forte na chuva), `sombraDe` (sombra com a forma do boneco, das folhas
+  1 e 2, feita uma vez em `fazSombras`), `luzesMina`, `ceuVivo` (holofotes, avião, traçantes), três véus de ar entre as filas, redoma do ninho coberto,
+  letreiro em fita (`Cena.faixaR` = onde ele está), balões que não se sobrepõem. Tudo que pesa é desligado por `QL.semBrilho`.
+- **Parada de impacto**: `Cena.trava` (0,05 a 0,12 s) em explosão grande, muro e ninho caindo; quem obedece é o `Jogo.passo`; no máximo 2 por segundo.
+- **Interface**: no fim do `estilo.css`. `.btn.principal` = ação principal (laranja); vídeo continua roxo com ícone. `--gloss` = brilho dos botões.
+  `Jogo.iconeCarta(id, inteiro)` e `iconeSuporte(id, inteiro)`: sem `inteiro` o veículo vem de perto (recortes em `PERTO`).
+- **Testes**: `ferramentas/testes/v16.js`, roda junto com `PARTE=v15`.
