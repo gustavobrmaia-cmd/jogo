@@ -91,6 +91,7 @@ const TelasJogo = (function() {
     (opcoes || []).forEach(function(id, i) {
       const r = REFORCO[id], n = B.reforcos[id] || 0, b = novo("button", "refCarta g-" + r.g); b.dataset.acao = "pegar"; b.dataset.id = id; b.style.animationDelay = (i * 0.07) + "s"; if (i === 1) b.setAttribute("data-foco", "");
       const ic = novo("span", "refIco"); ic.appendChild(icoReforco(id)); b.appendChild(ic);
+      if (!Visor.toque) b.appendChild(novo("i", "tecla", String(i + 1)));
       const tx = novo("span", "refTxt"); if (r.raro) tx.appendChild(novo("em", "", t("raro"))); tx.appendChild(novo("b", "", t("r_" + id, r.v))); 
       if (r.max > 1 && r.max < 9) { const pp = novo("span", "refPips"); for (let k = 0; k < r.max; k++) pp.appendChild(novo("i", k < n ? "cheio" : k === n ? "novo" : "")); tx.appendChild(pp); }
       b.appendChild(tx); g.appendChild(b);

@@ -79,7 +79,7 @@ const Jogo = (function() {
     Poki.medir("versus", cfg.lado, "start");
   }
   function preparar() {
-    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, tExtra: 0, extraVisto: undefined, jaContou: false, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false, noMapa: false, tMapa: 0, tRef: 0, combate: true });
+    Object.assign(j, { ativo: true, vivo: true, sel: null, vel: 1, reviveu: false, tFim: 0, avisou: false, aviso: "", tAviso: 0, tExtra: 0, extraVisto: undefined, jaContou: false, pagas: 0, pressionado: false, pego: null, arrastando: false, selI: -1, espera: false, noMapa: false, tMapa: 0, tRef: 0, combate: true });
     Cena.quieta = vitrineOn;
     Cena.limparEfeitos(); Cena.marcarVagas = null; Cena.cam.auto = true; Cena.olhar(Batalha.muroFrente().x, true);
     Cena.cam.foco = null;
@@ -92,11 +92,11 @@ const Jogo = (function() {
     vitrineOn = true; iniciarFase(Math.min(Progresso.d.fase, FASES.length)); vitrineOn = false;
     B.recursos = 9000; ["fuzileiros", "metralhadora", "atiradores", "tanque", "granadeiros"].forEach(function(id) { if (Progresso.tem(id)) Batalha.jogarCarta(id); });
     const ids = []; B.fase.ondas.forEach(function(o) { o.grupos.forEach(function(g) { if (!/^b_/.test(g[0]) && ZUMBI[g[0]].comp !== "escavador" && ZUMBI[g[0]].tam < 1.8 && ids.indexOf(g[0]) < 0) ids.push(g[0]); }); });
-    const forca = B.fase.forca; B.fase = Object.assign({}, B.fase, { forca: Math.min(1.1, forca) });
+    B.fase = Object.assign({}, B.fase, { forca: 9 });
     B.ninhos.length = 0; B.postos.length = 0; Batalha.comecar(); B.onda = 0; B.fila = [{ t: 1e9, id: "z_civil", onda: 0 }];
     vit = { ids: ids.length ? ids : ["z_civil"], t: 0.4, tm: 2 };
-    B.eventos.length = 0; j.vivo = false; Cena.cam.foco = Visor.empe ? 0.5 : 0.66;
-    for (let i = 0; i < 60 * 6; i++) passoVitrine(1 / 60);   // já abre com a horda na tela
+    B.eventos.length = 0; j.vivo = false; Cena.cam.foco = Visor.empe ? 0.5 : 0.6;
+    for (let i = 0; i < 60 * 11; i++) passoVitrine(1 / 60);   // já abre com a horda na tela
     B.eventos.length = 0; Cena.limparEfeitos();
   }
   function passoVitrine(dt) {
@@ -105,6 +105,7 @@ const Jogo = (function() {
     if (vit.t <= 0) { vit.t = aleatorio(0.7, 1.7); if (B.zumbis.length < 14) B.fila.unshift({ t: 0, id: vit.ids[Math.floor(Math.random() * vit.ids.length)], onda: 0 }); }
     if (vit.tm <= 0) { vit.tm = aleatorio(2.4, 4.4); const m = Batalha.muroFrente().x, l = B.zumbis.filter(function(z) { return z.vivo && z.x < m + 420; }); if (l.length) Batalha.atirarMorteiro(l[Math.floor(Math.random() * l.length)].x); }
     Batalha.passo(dt);
+    const borda = Cena.cam.x + Cena.cam.vw + 50; B.zumbis.forEach(function(z) { if (z.x > borda) z.x = borda + Math.random() * 40; });   // nascem logo fora da tela: a horda aparece sempre
     B.muros.forEach(function(m) { m.vida = m.max; }); B.esquadroes.forEach(function(e) { e.membros.forEach(function(m) { if (m.vivo) m.vida = m.max; }); });
     B.pendentes = 0; B.xp = 0; B.combo = 0; if (B.lento > 0) B.lento = 0;
   }
@@ -252,7 +253,7 @@ const Jogo = (function() {
     const doCampo = function(lx, ly) { const r = Visor.canvas.getBoundingClientRect(); x = r.left + lx * Visor.escala; y = r.top + ly * Visor.escala; ok = x > r.left + 10 && x < r.right - 10; };
     if (alvo === "furia") doBotao(el("btnFuria")); else if (alvo === "postura") doBotao(el("btnPostura"));
     else if (alvo === "carta") { const cs = el("cartas").children; for (let i = 0; i < cs.length && !ok; i++) { const c = CARTA[cs[i].dataset.id]; if (c.tipo === "soldado" && B.recursos >= Batalha.custoCarta(c.id)) doBotao(cs[i]); } }
-    else if (alvo === "zumbi") { let z = null; B.zumbis.forEach(function(o) { if (o.vivo && !o.sub && (!z || o.x < z.x)) z = o; }); if (z) doCampo(Cena.telaX(z.x), Cena.telaY(Cena.faixaY(0) - 30)); else if (j.espera) doCampo(Visor.largura * 0.62, Cena.telaY(Cena.faixaY(0) - 30)); }
+    else if (alvo === "zumbi") { let z = null; B.zumbis.forEach(function(o) { if (o.vivo && !o.sub && (!z || o.x < z.x)) z = o; }); if (z) doCampo(Math.min(Cena.telaX(z.x), Visor.largura - 46), Cena.telaY(Cena.faixaY(0) - 30)); else if (j.espera) doCampo(Visor.largura * 0.62, Cena.telaY(Cena.faixaY(0) - 30)); }
     else if (alvo === "fabrica") { const f = B.fabricas.filter(function(o) { return o.viva && o.carga >= 1; })[0]; if (f) doCampo(Cena.telaX(f.x), Cena.telaY(Cena.pisoSub() - 40)); }
     else if (alvo === "vaga" && j.sel) { const lx = Batalha.muroFrente().x + (CARTA[j.sel].lugar === "frente" ? 90 : -125); doCampo(Cena.telaX(lx), Cena.telaY(Cena.faixaY(0))); }
     if (cache.mao !== ok) { cache.mao = ok; m.classList.toggle("escondido", !ok); if (ok && !m.firstChild) m.appendChild(Pix.icone("mao")); }
@@ -318,6 +319,7 @@ const Jogo = (function() {
     else if (nome === "velocidade") { if (!j.vs) j.vel = j.vel === 1 ? 2 : 1; }
   }
   window.addEventListener("keydown", function(e) {
+    if (Telas.atual === "reforco" && !e.repeat) { const k = /^(?:Digit|Numpad)([123])$/.exec(e.code), b = k && el("refOpcoes").children[+k[1] - 1]; if (b) b.click(); return; }   // 1, 2, 3 escolhem o reforço
     if (!B || !j.vivo || Telas.atual !== "jogo" || Entrada.bloqueado || e.repeat) return;
     const c = e.code; let n = -1;
     if (/^Digit\d$/.test(c)) n = +c.slice(5); else if (/^Numpad\d$/.test(c)) n = +c.slice(6);
@@ -402,7 +404,7 @@ const Jogo = (function() {
     for (let k = 0; k < j.vel; k++) Batalha.passo(lento ? dt * 0.3 : dt);
     if (j.vs && j.vivo && !lento) { if (j.vs.iaH) IA.humano(j.vs.iaH, dt); if (j.vs.iaZ) IA.horda(j.vs.iaZ, dt); }
     // REFORÇO PRONTO: meio segundo depois do sinal (e com o dedo solto) a batalha congela e o main.js abre a escolha
-    if (j.vivo && !j.vs && B.pendentes && B.estado === "batalha" && CONFIG.reforcos) { j.tRef += dt; if (j.tRef > 0.5 && (!j.pressionado || j.tRef > 1.6)) { j.tRef = 0; j.pressionado = false; j.pego = null; j.arrastando = false; Cena.ordemEm = null; selecionar(null); Avisos.avisar("reforco"); return; } }
+    if (j.vivo && !j.vs && B.pendentes && B.estado === "batalha" && CONFIG.reforcos) { j.tRef += dt; if (j.tRef > 0.5 && (!j.pressionado || j.tRef > 1.6)) { j.tRef = 0; j.pressionado = false; j.pego = null; j.arrastando = false; Cena.ordemEm = null; selecionar(null); if (Batalha.opcoesReforco(!Progresso.d.refVistos && !Progresso.d.vitorias)) { Avisos.avisar("reforco"); return; } } }
     if (j.vivo && (B.estado === "vitoria" || B.estado === "derrota")) {
       j.tFim += dt;
       if (!j.avisou) { j.avisou = true; selecionar(null); Som.tocar(B.estado === "vitoria" ? "vitoria" : "derrota"); }
@@ -418,7 +420,7 @@ const Jogo = (function() {
         const est = Batalha.estrelas(), res = vit ? Progresso.venceu(j.fase, est) : null, feitas = j.jaContou ? [] : Progresso.contarMissoes(resumo(vit, est));
         j.jaContou = true;
         if (j.sobrev) {
-          const o = B.sobrev.vencidas, fim = Progresso.fimSobrev(o); Poki.medir("sobrevivencia", "onda" + Math.min(40, Math.floor(o / 5) * 5), "fail");
+          const o = B.sobrev.vencidas, fim = Progresso.fimSobrev(o, j.pagas); j.pagas = o; Poki.medir("sobrevivencia", "onda" + Math.min(40, Math.floor(o / 5) * 5), "fail");
           Avisos.avisar("fimBatalha", { sobrev: true, vitoria: false, ondas: o, moedas: fim.moedas, novoRecorde: fim.recorde, mortos: B.mortos, combo: B.maiorCombo, reforcos: B.nReforcos, missoes: feitas, podeReviver: !j.reviveu });
           return;
         }

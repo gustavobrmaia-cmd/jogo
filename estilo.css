@@ -728,3 +728,6 @@ body.navegando .lado:focus { border-color: var(--foco); filter: brightness(1.15)
 #cortina.abre i { background: #0d0820; animation: cortinaAbre .32s cubic-bezier(.6, 0, 1, .6) both; animation-delay: calc(var(--k) * 16ms); }
 @keyframes cortinaAbre { to { transform: translateY(105%); } }
 @media (prefers-reduced-motion: reduce) { #cortina.abre { display: none; } .raios, .mao canvas, .refCarta, .premio, #resCaixa, .recordeNovo { animation: none; } .caixaPalco .raios.abrindo { opacity: 1; animation: none; } .caixote.abrindo { animation: none; } }
+/* botões do resultado e da carta: empilhados em pé, na mesma linha deitado (nada fica cortado em 16:9) */
+.resAcoes { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--u)); width: 100%; }
+@media (orientation: landscape) { #resCaixa { min-width: min(92vw, calc(100 * var(--u))); } .resAcoes { flex-direction: row; } .resAcoes .linha { width: auto; flex-wrap: nowrap; } .resAcoes .btn { min-width: 0; padding-left: calc(3 * var(--u)); padding-right: calc(3 * var(--u)); } .resAcoes #resDerrota .btn.grande { min-width: calc(34 * var(--u)); } #t-carta .caixa .linha { flex-wrap: nowrap; } #t-carta .caixa .linha .btn { min-width: 0; flex: 1 1 auto; padding-left: calc(2 * var(--u)); padding-right: calc(2 * var(--u)); } #modoRetV canvas { height: calc(19 * var(--u)); } }

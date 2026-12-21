@@ -72,8 +72,9 @@ const Progresso = (function() {
     s.moedas += v.premio; s.missNv[v.id] = (s.missNv[v.id] || 0) + 1; s.missoes[i] = novaMissao(v.id); Save.salvar(); return v.premio;
   }
   // ---------- Sobrevivência ----------
-  function fimSobrev(ondas) {
-    const s = d(), moedas = ondas * SOBREV.moedas, novo = ondas > s.recorde;
+  // pagas = ondas que esta partida já pagou antes de a pessoa continuar com o vídeo (não paga duas vezes)
+  function fimSobrev(ondas, pagas) {
+    const s = d(), moedas = Math.max(0, ondas - (pagas || 0)) * SOBREV.moedas, novo = ondas > s.recorde;
     s.moedas += moedas; if (novo) s.recorde = ondas; Save.salvar();
     return { moedas: moedas, recorde: novo };
   }

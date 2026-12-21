@@ -53,6 +53,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     try { await pg.waitForFunction(() => typeof Telas !== "undefined" && Telas.atual && Telas.atual !== "carregando", null, { timeout: 8000 }); }
     catch (e) { console.log("  não carregou: " + erros.join(" | ")); throw e; }
     pg.ev = (f, a) => pg.evaluate(f, a); pg.erros = erros;
+    if (!(extra && extra.reforcos)) await pg.evaluate(() => { CONFIG.reforcos = false; });   // os reforços (que congelam a batalha para escolher) têm os testes deles em v15.js
     pg.log = () => pg.evaluate(() => window.__poki.log.filter((n) => !/^measure/.test(n)));
     return pg;
   }
@@ -74,6 +75,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     return { visivel: !p.classList.contains("escondido") && ra.width > 0, cor: getComputedStyle(p).backgroundColor, video: !!p.querySelector(".ico-video"), normalMaior: rb.width >= ra.width - 1 && rb.height >= ra.height - 1, normalAntes: rb.top < ra.top - 1 || (Math.abs(rb.top - ra.top) < 2 && rb.left <= ra.left) }; }, [tela, normal]);
   const verde = (c) => { const m = c.match(/\d+/g).map(Number); return m[1] > m[0] + 30 && m[1] > m[2] + 30; };
 
+  const PARTE = process.env.PARTE || "";   // PARTE=base | v15 | especiais : roda só essa parte (para rodar em paralelo); vazio = tudo
   const APARELHOS = [
     ["PC 16:9", { viewport: { width: 1280, height: 720 } }, "pc"],
     ["quadro do Poki 836x470", { viewport: { width: 836, height: 470 } }, "pc"],
@@ -82,8 +84,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ["tablet", { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, "toque"]
   ];
   for (const [nome, opt, tipo] of APARELHOS) {
+    if (PARTE === "especiais") break;
     if (process.env.SO && nome.indexOf(process.env.SO) < 0) continue;   // SO="quadro" node ferramentas/testes/base.js : roda só os aparelhos com esse pedaço no nome
     console.log("== " + nome);
+    if (PARTE === "v15") { await require("./v15.js")(abrir, opt, tipo, confere); continue; }
     // ---- quem nunca jogou: cai direto na batalha da fase 1, parada até o primeiro toque ----
     const pd = await abrir(opt, { direto: true });
     await espera(900);
@@ -352,7 +356,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       tr.click();   // fase trancada: o toque não abre nada
       return { tela: Telas.atual, fases: el("mapaFases").children.length, abertas: el("mapaFases").querySelectorAll(".no:not(.trancada)").length, trancadasMortas: [...el("mapaFases").querySelectorAll(".no.trancada")].every((b) => b.disabled),
         linha: !!el("trilhaLinha") && el("trilhaLinha").querySelectorAll("polyline").length === 2, aVista: a.left >= r.left - 1 && a.right <= r.right + 1 && a.top >= r.top - 1 && a.bottom <= r.bottom + 1, nomes: [...document.querySelectorAll("#mapaFases .placa")].filter((p) => p.textContent.length > 1).length }; });
-    confere("trilha: 10 fases com nome, 2 abertas, as trancadas não abrem, a linha desenhada e a fase da vez à vista", mp.tela === "mapa" && mp.fases === 10 && mp.abertas === 2 && mp.trancadasMortas && mp.linha && mp.aVista && mp.nomes === 10, JSON.stringify(mp));
+    confere("trilha: 20 fases com nome, 2 abertas, as trancadas não abrem, a linha desenhada e a fase da vez à vista", mp.tela === "mapa" && mp.fases === 20 && mp.abertas === 2 && mp.trancadasMortas && mp.linha && mp.aVista && mp.nomes === 20, JSON.stringify(mp));
     c = await centro(pg, "#mapaFases .no.atual"); await toca(pg, tipo, c[0], c[1]); await espera(300);
     const fi = await pg.ev(() => { const cx = el("t-ficha").querySelector(".caixa"), r = cx.getBoundingClientRect(), fora = [...el("t-ficha").querySelectorAll(".btn")].filter((b) => { const q = b.getBoundingClientRect(); return q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1; }).length;
       return { tela: Telas.atual, titulo: el("fichaTitulo").textContent, ameacas: el("fichaAm").querySelectorAll(".am").length, esperadas: ameacasDaFase(FASES[1]).length, zumbis: el("fichaZumbis").querySelectorAll(".retrato").length, deck: el("fichaDeck").querySelectorAll(".mini").length, tem: Save.dados.deck.length + Save.dados.supDeck.length,
@@ -417,10 +421,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     // ---- Humanos x Zumbis ----
     const foraDe = (sel) => pg.ev((s) => [...document.querySelectorAll(s)].filter((e) => { const r = e.getBoundingClientRect(); return r.width < 1 || r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).length, sel);
     await pad(pg, 9); await pg.ev(() => Telas.acao("menu")); await espera(150);
-    c = await centro(pg, '#t-menu [data-acao="versus"]'); await toca(pg, tipo, c[0], c[1]); await espera(250);
+    c = await centro(pg, '#t-menu [data-acao="modos"]'); await toca(pg, tipo, c[0], c[1]); await espera(250);
+    c = await centro(pg, '#t-modos [data-acao="versus"]'); await toca(pg, tipo, c[0], c[1]); await espera(250);
     const vt = await pg.ev(() => ({ tela: Telas.atual, retratos: el("vsRetH").children.length + el("vsRetZ").children.length, marcado: el("vsNiveis").querySelectorAll(".marcado").length }));
     vt.fora = await foraDe("#t-versus .lado, #t-versus .btn");
-    confere("menu -> Humanos x Zumbis: escolha do lado com tudo dentro da tela", vt.tela === "versus" && vt.fora === 0 && vt.retratos === 2 && vt.marcado === 1, JSON.stringify(vt));
+    confere("menu -> modos -> Humanos x Zumbis: escolha do lado com tudo dentro da tela", vt.tela === "versus" && vt.fora === 0 && vt.retratos === 2 && vt.marcado === 1, JSON.stringify(vt));
     c = await centro(pg, '#vsNiveis [data-n="2"]'); await toca(pg, tipo, c[0], c[1]);
     confere("nível do computador fica salvo", await pg.ev(() => Save.dados.vsNivel === 2 && el("vsNiveis").children[2].classList.contains("marcado")));
     const salvo = await pg.ev(() => JSON.stringify([Save.dados.fase, Save.dados.moedas, Save.dados.caixas]));
@@ -446,7 +451,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     c = await centro(pg, "#resVersus .btn"); await toca(pg, tipo, c[0], c[1]); await espera(1000);
     confere("jogar de novo repete o mesmo modo", await pg.ev(() => Telas.atual === "jogo" && !!Jogo.versus && !Jogo.ctlH && Batalha.B.estado === "preparando"));
     // defender contra a horda do computador: as 10 cartas cabem, o computador manda zumbis e o relógio dá a vitória
-    await pad(pg, 9); await pg.ev(() => { Telas.acao("menu"); Telas.acao("versus"); Telas.acao("vsHumanos"); }); await espera(1000);
+    await pad(pg, 9); await pg.ev(() => { Telas.acao("menu"); Telas.acao("modos"); Telas.acao("versus"); Telas.acao("vsHumanos"); }); await espera(1000);
     const vh = await pg.ev(() => ({ h: Jogo.ctlH, z: Jogo.ctlZ, cartas: el("cartas").children.length, horda: el("horda").children.length }));
     vh.fora = await foraDe("#cartas .carta, #suportes .sup, #btnFabrica, #btnIniciar");
     confere("defender: 10 cartas e 3 suportes dentro da tela, sem barra da horda", vh.h && !vh.z && vh.cartas === 10 && vh.horda === 0 && vh.fora === 0, JSON.stringify(vh));
@@ -457,7 +462,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("o computador comanda a horda; o relógio zera com muro de pé -> vitória de quem defende", mandou && rh);
     confere("o versus não mexe no progresso da campanha", (await pg.ev(() => JSON.stringify([Save.dados.fase, Save.dados.moedas, Save.dados.caixas]))) === salvo);
     // 2 jogadores no mesmo aparelho: as duas barras na tela, sem uma cobrir a outra
-    await pg.ev(() => { Telas.acao("menu"); Telas.acao("versus"); Telas.acao("vsLocal"); }); await espera(1000);
+    await pg.ev(() => { Telas.acao("menu"); Telas.acao("modos"); Telas.acao("versus"); Telas.acao("vsLocal"); }); await espera(1000);
     const vl = await pg.ev(() => { const a = el("horda").getBoundingClientRect(), b = el("painel").getBoundingClientRect(), k = el("hud").lastElementChild.getBoundingClientRect(); return { h: Jogo.ctlH, z: Jogo.ctlZ, cartas: el("cartas").children.length, horda: el("horda").children.length, separadas: a.bottom <= b.top + 1 }; });
     vl.fora = await foraDe("#cartas .carta, #horda .carta, #suportes .sup, #btnIniciar");
     confere("2 jogadores: cartas dos soldados e da horda todas dentro da tela, sem se cobrir", vl.h && vl.z && vl.cartas === 10 && vl.horda === 10 && vl.separadas && vl.fora === 0, JSON.stringify(vl));
@@ -478,11 +483,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       const ruins = [];
       for (const id of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) {
         await pg.ev((i) => trocarIdioma(i), id); await espera(60);
-        await pg.ev(() => { TelasJogo.mapa(); TelasJogo.menu(); TelasJogo.ficha(6); TelasJogo.deck(); TelasJogo.carta("lancachamas", "carta"); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); TelasJogo.base(0); TelasJogo.infoBase(TelasJogo.textoObra("antena") + " · " + t("base_compra", 400)); });
-        for (const tt of ["menu", "versus", "config", "pausa", "resultado", "caixa", "mapa", "ficha", "deck", "carta", "base", "jogo"]) {
+        await pg.ev(() => { TelasJogo.mapa(); TelasJogo.menu(); TelasJogo.modos(); TelasJogo.missoes(); TelasJogo.reforco(["cadeia", "espinhos", "tempestade"]); TelasJogo.ficha(16); TelasJogo.deck(); TelasJogo.carta("lancachamas", "carta"); TelasJogo.resultado({ vitoria: false, podeReviver: true, mortos: 3 }); el("caixaSeguir").textContent = t("proxima_fase"); el("dica").textContent = t("guia_vaga"); TelasJogo.base(0); TelasJogo.infoBase(TelasJogo.textoObra("antena") + " · " + t("base_compra", 400)); });
+        for (const tt of ["menu", "modos", "missoes", "reforco", "versus", "config", "pausa", "resultado", "caixa", "mapa", "ficha", "deck", "carta", "base", "jogo"]) {
           const r = await pg.ev((tt) => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + tt));
             const faltando = [...document.querySelectorAll("#t-" + tt + " [data-t]")].filter((e) => e.textContent === e.dataset.t || !e.textContent).map((e) => e.dataset.t);
-            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip, #t-" + tt + " .rotulo, #t-" + tt + " .stat span, #t-" + tt + " .amNome, #t-" + tt + " .placa, #t-" + tt + " h2, #t-" + tt + " h3")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
+            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .chip, #t-" + tt + " .rotulo, #t-" + tt + " .stat span, #t-" + tt + " .amNome, #t-" + tt + " .placa, #t-" + tt + " h2, #t-" + tt + " h3, #t-" + tt + " .refTxt b, #t-" + tt + " .missaoMeio b, #t-" + tt + " .lado b, #t-" + tt + " .lado small, #t-" + tt + " .fichaRegra b")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
             const fora = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .dica")].filter((e) => { if (!e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => "fora:" + e.textContent.trim().slice(0, 20));
             return faltando.concat(estoura, fora); }, tt);
           if (r.length) ruins.push(id + "/" + tt + ": " + r.join("|"));
@@ -493,7 +498,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     confere("sem erro de JavaScript", pg.erros.length === 0, pg.erros.join(" | "));
     await pg.context().close();
+    if (PARTE !== "base") await require("./v15.js")(abrir, opt, tipo, confere);
   }
+  if (PARTE === "base" || PARTE === "v15") { await br.close(); servidor.close(); console.log(falhas.length ? "\nFALHOU: " + falhas.length + " (" + falhas.join("; ") + ")" : "\nTUDO CERTO"); process.exit(falhas.length ? 1 : 0); }
 
   console.log("== situações especiais");
   // salvar e recarregar
@@ -562,9 +569,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   const errados = vistos.filter((v) => v.id !== v.esperado || !v.id || v.n !== 11 || v.falta);
   confere("cada uma das " + nF + " fases mostra o seu cenário (11 arquivos cada)", errados.length === 0, JSON.stringify(errados.map((v) => [v.fase, v.id, v.esperado, v.n, v.falta])));
-  const ids = new Set(vistos.map((v) => v.id)), marcas = new Set(vistos.map((v) => v.marca)), pecas = new Set(); let repetidas = 0;
-  vistos.forEach((v) => v.marca.split("|").forEach((m, i) => { if ([0, 2, 4, 5, 7, 9].indexOf(i) >= 0) { if (pecas.has(m)) repetidas++; pecas.add(m); } }));   // longe, meio, rua e os 3 de perto (as versões acesas podem coincidir)
-  confere("os " + nF + " cenários são diferentes uns dos outros", ids.size === nF && marcas.size === nF && repetidas === 0, ids.size + " ids, " + marcas.size + " conjuntos, " + repetidas + " imagens repetidas");
+  // a Zona Vermelha (11 a 20) volta aos 10 lugares da campanha, em outra ordem e outro clima: os 10 primeiros têm de ser todos diferentes, e fase vizinha nunca repete
+  const dez = vistos.slice(0, 10), ids = new Set(dez.map((v) => v.id)), marcas = new Set(dez.map((v) => v.marca)), pecas = new Set(); let repetidas = 0;
+  dez.forEach((v) => v.marca.split("|").forEach((m, i) => { if ([0, 2, 4, 5, 7, 9].indexOf(i) >= 0) { if (pecas.has(m)) repetidas++; pecas.add(m); } }));   // longe, meio, rua e os 3 de perto (as versões acesas podem coincidir)
+  confere("os 10 cenários são diferentes uns dos outros, e fases vizinhas nunca repetem o lugar", ids.size === 10 && marcas.size === 10 && repetidas === 0 && vistos.every((v, i) => !i || v.id !== vistos[i - 1].id), ids.size + " ids, " + marcas.size + " conjuntos, " + repetidas + " imagens repetidas; " + vistos.map((v) => v.id).join(","));
   confere("o fundo do cenário está pintado", (await fundoPintado()) > 3, String(await fundoPintado()));
   confere("cenários: sem erro de JavaScript", pg.erros.length === 0, pg.erros.join(" | "));
   await pg.context().close();

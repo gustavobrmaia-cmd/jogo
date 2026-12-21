@@ -99,6 +99,7 @@ const Batalha = (function() {
     const comuns = REFORCOS.filter(function(r) { return !r.raro && podeReforco(r); }), raros = REFORCOS.filter(function(r) { return r.raro && podeReforco(r); }), l = [];
     if (raros.length && Math.random() < REFORCO_CFG.chanceRaro) l.push(raros[Math.floor(Math.random() * raros.length)].id);
     while (l.length < 3 && comuns.length) l.push(comuns.splice(Math.floor(Math.random() * comuns.length), 1)[0].id);
+    if (!l.length) { B.pendentes = 0; return null; }   // já pegou tudo o que dá: a barra não abre mais nada
     B.opcoes = l.sort(function() { return Math.random() - 0.5; }); return B.opcoes;
   }
   function escolherReforco(id) {

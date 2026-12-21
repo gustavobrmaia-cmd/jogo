@@ -1153,7 +1153,7 @@ const Cena = (function() {
       gt.globalAlpha = 1; gt.textAlign = "left";
     }
     if (!B) { falas.length = 0; radio = null; return; }
-    minimapa(gt, B);
+    if (/^(jogo|pausa|reforco)$/.test(Telas.atual)) minimapa(gt, B);
     if (radio) {   // pedido de artilharia pelo rádio: aparelho, ondas e a frase
       const r = radio; r.t += dt;
       if (r.t > r.dur) radio = null;
@@ -1179,7 +1179,7 @@ const Cena = (function() {
     if (faixaOnda) {
       const f = faixaOnda; f.t += dt; if (f.t > f.dur) faixaOnda = null;
       else {
-        const entra = Math.min(1, f.t * 5), x = C.rx + C.vw * C.esc / 2, y = C.ry + C.vh * C.esc * ((f.grande ? 0.3 : 0.24) + (mapaGeo() ? (Visor.empe ? 0.05 : 0.09) : 0)), W = C.vw * C.esc;   // com o minimapa na tela o letreiro desce (não tapa o mapa nem a contagem da trégua)
+        const entra = Math.min(1, f.t * 5), x = C.rx + C.vw * C.esc / 2, y = C.ry + C.vh * C.esc * ((f.grande ? 0.3 : 0.24) + (mapaGeo() ? (Visor.empe ? 0.05 : 0.09) : 0) + (!f.grande && el("dica").textContent ? (Visor.empe ? 0.05 : 0.13) : 0)), W = C.vw * C.esc;   // com o minimapa na tela o letreiro desce (não tapa o mapa nem a contagem da trégua)
         let tam = (f.grande ? 96 : 60) * (1.3 - 0.3 * entra);
         gt.globalAlpha = f.t > f.dur - 0.5 ? (f.dur - f.t) / 0.5 : entra; gt.textAlign = "center";
         gt.font = "900 " + Math.round(tam) + "px \"Jersey 15\", \"Pixelify Sans\", system-ui, sans-serif";
