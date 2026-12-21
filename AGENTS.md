@@ -61,7 +61,7 @@ As lições desses jogos (números de PFT/Web Fit, o que o Poki pede) estão no 
 
 ### Funciona (conferido por testes automáticos em 5 telas: PC, quadro do Poki 836x470, celular em pé, celular deitado, tablet)
 - Menu novo (botão Jogar grande com o cenário da próxima fase, quadradinhos das 10 fases da zona, prêmio, barra de baixo com Mapa, Cartas, Base, Missões, Modos) com uma batalha de verdade atrás.
-- Reforços de campo, regras das fases 11 a 20, Sobrevivência, missões, melhorar carta, barra do chefe e mão do tutorial (24 testes por aparelho em `ferramentas/testes/v15.js`).
+- Reforços de campo, regras das fases 11 a 20, Sobrevivência, missões, melhorar carta, barra do chefe e mão do tutorial (25 testes por aparelho em `ferramentas/testes/v15.js`).
 - Trilha das fases (caminho com fases ganhas, atual e trancadas) → ficha da fase (ameaças, zumbis que vêm, o que o ninho solta, quanto do deck responde, prêmio) → Jogar.
 - Deck de batalha 8 cartas + 3 suportes, coleção, ficha da carta (forte contra, explicação em %), trocar carta com deck cheio.
 - Na batalha: seta verde na carta certa quando aparece o zumbi que ela vence; ninho protegido (casca + cadeado) enquanto ainda há fábrica de pé; aviso de praga transbordando e de tempo extra no Humanos x Zumbis.
