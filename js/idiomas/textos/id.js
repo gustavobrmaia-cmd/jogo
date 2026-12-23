@@ -54,7 +54,6 @@ TEXTOS.id = {
   onda_livre: "JALAN BEBAS! TAHAN!",
   onda_rush: "JAM SIBUK!",
   onda_multidao: "KERUMUNAN!",
-  bem_vindo: "SELAMAT DATANG DI",
   bairro_bairro: "KOTA HIJAU",
   bairro_centro: "PUSAT KOTA",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.id = {
   carro_tubarao: "Hiu",
   carro_neon: "Neon",
   carro_ovni: "UFO",
-  carro_ouro: "Raja emas"
+  carro_ouro: "Raja emas",
+  nivel: "LEVEL {0}",
+  onda_obras: "PERBAIKAN JALAN!",
+  onda_apagao: "MATI LAMPU!",
+  policia: "POLISI!",
+  troque: "GANTI DEPAN/BELAKANG!",
+  acerte_et: "TEMBAK ALIENNYA!",
+  febre: "MODE DEMAM!",
+  febre_sub: "SEMUA JADI SKOR!"
 };

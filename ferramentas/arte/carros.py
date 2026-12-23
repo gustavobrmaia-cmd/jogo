@@ -14,13 +14,16 @@ def corpo(W, H, perfil, cor, luz=1.0):
             u = (x - cx) / hw
             if abs(u) > 1: continue
             tom = 3.6 - u * 1.0 - max(0, abs(u) - 0.72) * 4.2 + (0.7 if -0.62 < u < -0.38 else 0)
-            v = y / (H - 1); tom += (0.6 if v < 0.08 else 0) - (1.3 if v > 0.95 else 0.5 if v > 0.9 else 0)
+            v = y / (H - 1); tom += (0.6 if v < 0.08 else 0) - (1.3 if v > 0.95 else 0.5 if v > 0.9 else 0) + 0.45 - v * 0.9
+            if -0.30 < u + (v - 0.12) * 1.6 < -0.12 and v < 0.3: tom += 1.3      # risco de sol no capô
+            if -0.45 < u + (v - 0.92) * 2.2 < -0.30 and v > 0.84: tom += 1.0
             t.px(x, y, r[max(0, min(6, int(round(tom * luz))))])
     return t, r
 
-def perfil_carro(H, hw, frente=3, tras=2, cintura=0.0):
+def perfil_carro(H, hw, frente=3, tras=2, cintura=0.0, rod=None):
     def f(y):
-        a = hw
+        a = hw - (0.9 if rod else 0)
+        if rod: a += 0.95 * max(math.exp(-((y - rod[0] - 3.5) / 5.2) ** 4), math.exp(-((y - rod[1] - 3.5) / 5.2) ** 4))   # para-lamas em cima das rodas
         if y < frente: a = hw - (frente - y) * (1.6 if frente < 5 else 1.0)
         if y > H - 1 - tras: a = min(a, hw - (y - (H - 1 - tras)) * 1.3)
         v = y / (H - 1); a -= cintura * math.exp(-((v - 0.5) / 0.13) ** 2)
@@ -74,9 +77,12 @@ def rodas(t, H, hw, ys, c='#120d1e'):
         for l in (-1, 1): t.ret(round(cx + l * (hw + 0.5)) - (0 if l > 0 else 1), y, 2, 7, c)
 
 def base(W, H, cor, hw=None, frente=3, tras=2, cintura=0.0, vid=(0.30, 0.42, 0.70, 0.80), rod=(6, None), yf=1):
-    hw = hw or (W - 5) / 2; p, r = corpo(W, H, perfil_carro(H, hw, frente, tras, cintura), cor); t = Tela(W, H)
-    rodas(t, H, hw - 0.5, [rod[0], H - 13 if rod[1] is None else rod[1]]); t.cola(p, 0, 0)
-    a = [round(v * H) for v in vid]; capo(t, 3, a[0], hw, r); vidros(t, H, hw, *a, r); farois(t, H, hw, yf=yf); retrov(t, a[0] + 2, hw, r[3])
+    hw = hw or (W - 5) / 2; yr = [rod[0], H - 13 if rod[1] is None else rod[1]]; p, r = corpo(W, H, perfil_carro(H, hw, frente, tras, cintura, yr), cor); t = Tela(W, H)
+    rodas(t, H, hw - 0.5, yr); t.cola(p, 0, 0)
+    a = [round(v * H) for v in vid]; capo(t, 3, a[0], hw, r); vidros(t, H, hw, *a, r); farois(t, H, hw, yf=yf); retrov(t, a[0] + 2, hw, r[3]); cx = (W - 1) / 2
+    m = (a[1] + a[2]) // 2
+    for l in (-1, 1): t.px(round(cx + l * (hw - 1.2)), m, r[1]); t.px(round(cx + l * (hw - 1.2)), m + 2, r[6])      # porta e maçaneta
+    t.ret(round(cx - 2.5), H - 2, 6, 1, '#f4eefc'); t.ret(round(cx - 1.5), H - 2, 1, 1, '#3a4470'); t.ret(round(cx + 0.5), H - 2, 1, 1, '#3a4470')   # placa
     return t, r, hw, a
 
 # ---------- trânsito ----------
@@ -111,6 +117,39 @@ def moto(cor, camisa, pele='#e8b088'):
     t.ret(1, 8, 2, 4, c[2]); t.ret(9, 8, 2, 4, c[1]); t.ret(1, 7, 2, 1, pele); t.ret(9, 7, 2, 1, pele)
     t.arred(2, 11, 8, 6, c[3]); t.ret(3, 11, 3, 5, c[4]); t.ret(8, 12, 1, 4, c[1]); t.oval(5.5, 10.5, 2.9, 2.9, r[1]); t.oval(5.2, 10.2, 2.3, 2.3, r[4]); t.ret(4, 8, 3, 1, VID[3]); t.px(4, 10, '#ffffff')
     t.ret(4, 22, 4, 1, '#ff3344'); return t.contorno(CONT)
+
+def pizza():
+    """entregador com uma pizza gigante no teto"""
+    t, r, hw, a = base(22, 42, '#e8402a', vid=(0.24, 0.34, 0.84, 0.92)); c = 10.5; y0 = 25
+    for y in range(42):
+        for x in range(22):
+            q = math.hypot(x - c, y - y0)
+            if q <= 9.2: t.px(x, y, '#8a4a1a' if q > 8.6 else '#d8904a' if q > 7.3 else '#f0b860' if q > 6.6 else '#ffd84a' if (x - c) + (y - y0) < 1 else '#f2b832')
+    for px, py in ((7, 21), (13, 22), (9, 27), (14, 28), (10, 31), (6, 26)): t.oval(px, py, 1.6, 1.6, '#c8302a'); t.px(px - 1, py - 1, '#ff8a6a')
+    for px, py in ((10, 23), (12, 25), (7, 29), (12, 31), (15, 25)): t.px(px, py, '#3f9a45')
+    for k in range(4): an = k * math.pi / 4; t.linha(c - math.cos(an) * 6, y0 - math.sin(an) * 6, c + math.cos(an) * 6, y0 + math.sin(an) * 6, '#e09a2a') if k % 2 == 0 else None
+    return t.contorno(CONT)
+def prancha(cor):
+    t, r, hw, a = base(22, 43, cor, vid=(0.27, 0.38, 0.76, 0.86))
+    for x, c1, c2 in ((8, '#ffffff', '#ff4d5e'), (13, '#ffe23a', '#2aa8d8')): t.oval(x, 25, 2.1, 13, rampa(c1)[1]); t.oval(x - 0.4, 24.6, 1.6, 12.2, c1); t.ret(x - 1, 20, 3, 2, c2); t.ret(x - 1, 28, 3, 2, c2)
+    t.ret(4, 19, 14, 1, '#2a2238'); t.ret(4, 31, 14, 1, '#2a2238'); return t.contorno(CONT)
+def malas(cor):
+    t, r, hw, a = base(22, 43, cor, vid=(0.27, 0.38, 0.80, 0.90)); t.moldura(4, 17, 14, 17, '#4b4663')
+    t.arred(5, 18, 7, 7, '#a8622a'); t.ret(5, 18, 6, 2, '#d8985a'); t.ret(8, 18, 1, 7, '#ffd23f'); t.arred(12, 19, 5, 9, '#2f8f5a'); t.ret(12, 19, 4, 2, '#6ad08a'); t.arred(5, 26, 6, 7, '#8a5ae0'); t.ret(5, 26, 5, 2, '#b89aff'); t.arred(11, 29, 6, 4, '#ff5a8a'); t.ret(11, 29, 5, 1, '#ffb0cc')
+    t.linha(5, 18, 16, 32, '#ffe9a8'); return t.contorno(CONT)
+def conversivel(cor):
+    """sem teto: dá para ver o motorista e a passageira de cabelo ao vento"""
+    t, r, hw, a = base(22, 42, cor, vid=(0.30, 0.37, 0.80, 0.81), frente=5, tras=3); t.arred(4, 16, 14, 17, '#4a2430', 2); t.ret(4, 17, 13, 1, '#6a3a40')
+    for x, cab, cam in ((7, '#3a2a2a', '#ffffff'), (14, '#ffd23f', '#ff5a8a')):
+        t.arred(x - 3, 19, 6, 6, '#b86a4a'); t.arred(x - 3, 20, 6, 5, rampa(cam)[3], 2); t.oval(x - 0.5, 21, 2.3, 2.5, rampa(cab)[2]); t.oval(x - 0.9, 20.6, 1.5, 1.6, rampa(cab)[4]); t.px(x - 1, 18, '#f0b890'); t.px(x, 18, '#f0b890')
+    t.ret(13, 23, 3, 4, '#ffd23f'); t.px(14, 27, '#c98a1a'); t.arred(4, 27, 14, 5, '#b86a4a', 1); t.ret(5, 27, 12, 1, '#e09a72'); t.oval(7, 18, 1.4, 0.9, '#17111f'); return t.contorno(CONT)
+def policia(q):
+    t, r, hw, a = base(22, 44, '#f4f6ff', vid=(0.29, 0.40, 0.70, 0.80)); k = rampa('#2a3560', 7)
+    for y in range(2, 13): t.ret(6, y, 10, 1, k[3 if y > 3 else 5]) if y > 2 else None
+    for y in range(36, 42): t.ret(5, y, 12, 1, k[2])
+    t.ret(7, 3, 3, 8, k[5]); t.arred(9, 5, 4, 5, '#ffd23f'); t.px(10, 6, '#ffffff')
+    t.ret(3, 21, 16, 5, '#17111f'); az, ve = ('#e8f4ff', '#7a1a30') if q else ('#1f3f9a', '#ffe0e4'); t.ret(4, 22, 6, 3, '#35a0ff' if q else '#1f3f9a'); t.ret(12, 22, 6, 3, '#7a1a30' if q else '#ff3b4e'); t.ret(5, 22, 3, 1, az) if q else t.ret(14, 22, 3, 1, ve); t.ret(10, 22, 2, 3, '#ffffff')
+    return t.contorno(CONT)
 
 # ---------- carros do jogador (30 x 50, com os canhões de laser nas 4 janelas) ----------
 def canhoes(t, W, H, hw, yf, yt):
@@ -211,6 +250,7 @@ def todos():
     cores = ['#4a78e0', '#e8e6f2', '#2fb37a', '#8a5ae0', '#f08a2c', '#3b3d5c', '#e65a8a']
     for i, c in enumerate(cores): p['v%d' % i] = hatch(c) if i % 2 else seda(c)
     p['v7'] = taxi(); p['v8'] = van('#f4f2fa', '#2aa8d8'); p['v9'] = van('#e8b04a', '#7a3a1a'); p['v10'] = picape('#c8443a'); p['v11'] = picape('#4a8a9a')
+    p['v12'] = pizza(); p['v13'] = prancha('#2fb8b0'); p['v14'] = malas('#5a8ad8'); p['v15'] = conversivel('#ff4d8a'); p['policia0'] = policia(0); p['policia1'] = policia(1)
     p['bus0'] = onibus('#ff7a2e'); p['bus1'] = onibus('#2f9ae0')
     for i, (a, b) in enumerate((('#e8243c', '#3a3f6a'), ('#2aa8ff', '#e8e4f4'), ('#ffc21a', '#2f8f5a'), ('#6a4ae0', '#ff8a4a'))): p['m%d' % i] = moto(a, b)
     return p

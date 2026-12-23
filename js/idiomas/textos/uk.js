@@ -54,7 +54,6 @@ TEXTOS.uk = {
   onda_livre: "ШЛЯХ ВІЛЬНИЙ! ТРИМАЙ!",
   onda_rush: "ГОДИНА ПІК!",
   onda_multidao: "НАТОВП!",
-  bem_vindo: "ЛАСКАВО ПРОСИМО",
   bairro_bairro: "ГРІНТАУН",
   bairro_centro: "ЦЕНТР",
   bairro_neon: "НЕОН-СІТІ",
@@ -86,5 +85,13 @@ TEXTOS.uk = {
   carro_tubarao: "Акула",
   carro_neon: "Неон",
   carro_ovni: "НЛО",
-  carro_ouro: "Золотий король"
+  carro_ouro: "Золотий король",
+  nivel: "РІВЕНЬ {0}",
+  onda_obras: "ДОРОЖНІ РОБОТИ!",
+  onda_apagao: "СВІТЛО ЗГАСЛО!",
+  policia: "ПОЛІЦІЯ!",
+  troque: "ЗМІНИ ПЕРЕД/ЗАД!",
+  acerte_et: "ВЛУЧ У ПРИБУЛЬЦЯ!",
+  febre: "РЕЖИМ ШАЛЕНСТВА!",
+  febre_sub: "ВСЕ ДАЄ ОЧКИ!"
 };

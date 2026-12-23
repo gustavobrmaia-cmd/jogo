@@ -54,7 +54,6 @@ TEXTOS.pt = {
   onda_livre: "RUA LIVRE! SEGURA!",
   onda_rush: "HORA DO RUSH!",
   onda_multidao: "MULTIDÃO!",
-  bem_vindo: "VOCÊ CHEGOU EM",
   bairro_bairro: "VILA VERDE",
   bairro_centro: "CENTRO",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.pt = {
   carro_tubarao: "Tubarão",
   carro_neon: "Neon",
   carro_ovni: "Óvni",
-  carro_ouro: "Rei do ouro"
+  carro_ouro: "Rei do ouro",
+  nivel: "NÍVEL {0}",
+  onda_obras: "OBRAS NA PISTA!",
+  onda_apagao: "APAGÃO!",
+  policia: "POLÍCIA!",
+  troque: "TROQUE FRENTE/TRÁS!",
+  acerte_et: "ACERTE O ET!",
+  febre: "MODO FEBRE!",
+  febre_sub: "TUDO VALE PONTO!"
 };

@@ -71,9 +71,11 @@ const Som = (function() {
     nomeMusica = nome || "";
     if (musicaAtual) { try { musicaAtual.stop(); } catch (e) { /* nada */ } musicaAtual = null; }
     if (!a || !nome || !buffers[nome]) return;
-    const s = a.createBufferSource(); s.buffer = buffers[nome]; s.loop = true; s.connect(canalMusica); s.start(); musicaAtual = s;
+    const s = a.createBufferSource(); s.buffer = buffers[nome]; s.loop = true; s.playbackRate.value = passo; s.connect(canalMusica); s.start(); musicaAtual = s;
   }
-  const api = { quieto: false, tocar: tocar, efeito: efeito, carregar: carregar, pronto: pronto, musica: musica, aplicar: aplicar,
+  let passo = 1;   // velocidade da música (a febre acelera)
+  function ritmo(k) { passo = k; if (a && musicaAtual) musicaAtual.playbackRate.setTargetAtTime(k, a.currentTime, 0.15); }
+  const api = { quieto: false, tocar: tocar, efeito: efeito, carregar: carregar, pronto: pronto, musica: musica, ritmo: ritmo, aplicar: aplicar,
     get ligado() { return !!a && a.state === "running"; }, get ctx() { return a; }, get canalMusica() { return canalMusica; }, get canalEfeitos() { return canalEfeitos; }, get calado() { return mudoAnuncio || Save.config.mudo; } };
   return api;
 })();

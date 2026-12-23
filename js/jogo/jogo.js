@@ -21,7 +21,7 @@ const Jogo = (function() {
   // ---------- começar / continuar ----------
   function nova() {
     const d = Save.dados; Cena.limpar(); Cena.carro(d.carro);
-    Object.assign(j, { parada: 0, lento: 0, fimT: 0, tickPts: 0, tickAc: 0, bateuRecorde: false, licao: d.aprendeu ? 0 : 1, licaoOk: 0, moedasPagas: 0, tique: 0, avisouLimite: false, avisouRegra: d.partidas > 2 });
+    Object.assign(j, { parada: 0, lento: 0, fimT: 0, tickPts: 0, tickAc: 0, bateuRecorde: false, licao: d.aprendeu ? 0 : 1, licaoOk: 0, moedasPagas: 0, tique: 0, avisouLimite: false, avisouRegra: d.partidas > 2, dicaEt: false }); Som.ritmo(1);
     j.c = Corrida.nova({ habilidades: habilidadesLevadas(), lugar: d.lugar, facil: d.partidas < 3, avisar: reagir });
     Cena.placa(null); Placar.nova(j.c); Sons.zerarEscala();
   }
@@ -59,6 +59,7 @@ const Jogo = (function() {
     j.ptAntes = c.pontos;
     if (!j.bateuRecorde && Save.dados.recorde > 300 && c.pontos > Save.dados.recorde) { j.bateuRecorde = true; faixa(t("novo_recorde"), "#ffd23f"); Som.tocar("recorde"); confete(60); }
     if (!j.avisouLimite && c.perdidos >= 400) { j.avisouLimite = true; faixa(t("quase_fim"), "#ff4d5e"); Som.tocar("onda"); }
+    if (!j.dicaEt && !j.licao && c.coisas.some(function(o) { return o.tipo === "et" && !o.hit && o.s - c.s > 60 && o.s - c.s < 330; })) { j.dicaEt = true; if (viu("et")) faixa(t("acerte_et"), "#8dff6a"); }
     if (j.licao) licao(c);
   }
   // tutorial: na 1ª corrida uma placa grande diz SEGURE ou SOLTE na hora certa, até a pessoa passar por 4 obstáculos
@@ -82,18 +83,25 @@ const Jogo = (function() {
     else if (ev === "combo") {
       if (x === 0) { Placar.quebrou(); return; }
       Sons.nivel = x; Som.tocar("combo"); Cena.pulso(); Cena.letreiro(x >= REGRAS.comboMax ? t("combo_max") : "COMBO x" + x, { linha: 2, tam: 46 + x * 6, cor: COR_COMBO[x], borda: x >= 7 ? "#b01e6a" : undefined, vida: 0.9, canal: "combo", gira: aleatorio(-0.25, 0.25) });
-      Cena.explode(0, c.s, 8 + x * 4, [COR_COMBO[x], "#ffffff", Cena.laser[0]], 120 + x * 10, { gr: 0 }); if (x >= REGRAS.comboMax) { Cena.piscar("#ffffff", 0.7); confete(40); Cena.tremer(4); Medidas.marco("combo-max"); } vibrar(8 + x * 2);
+      Cena.explode(0, c.s, 8 + x * 4, [COR_COMBO[x], "#ffffff", Cena.laser[0]], 120 + x * 10, { gr: 0 }); Cena.anel(0, c.s, 34 + x * 6, COR_COMBO[x], 0.35); if (x >= REGRAS.comboMax) { Cena.zoom(0.03); Cena.piscar("#ffffff", 0.7); confete(40); Cena.tremer(4); Medidas.marco("combo-max"); } vibrar(8 + x * 2);
     }
     else if (ev === "cruz") { Som.tocar("cruz"); Cena.letreiro(t("cruzamento"), { linha: 1, canal: "l1", tam: 46, cor: "#7df9ff", vida: 0.7 }); Cena.explode(x.lado * 90, sL, 16, ["#7df9ff", "#ffffff", "#ffe45a"], 130, { gr: 0 }); Cena.tremer(2); }
     else if (ev === "alvo") { Som.tocar("alvo"); Cena.letreiro("+" + Math.round(x.pts), { d: x.alvo.lado * 74, s: x.alvo.s, tam: 62, cor: "#ffd23f", borda: "#7a3a00", vida: 1 }); Cena.moedas(x.alvo.lado * 82, x.alvo.s, 12); Cena.explode(x.alvo.lado * 84, x.alvo.s, 20, ["#ffd23f", "#fff2a8", "#ff3b6b"], 110); Cena.tremer(3); vibrar(15); }
     else if (ev === "triz") { Som.tocar("triz"); j.lento = 0.16; Cena.letreiro(t("por_um_triz"), { linha: 3, canal: "l3", tam: 58, cor: "#ffe45a", borda: "#a8206a", vida: 1, gira: 0.3 }); Cena.letreiro("+" + Math.round(x), { linha: 0, canal: "l0", tam: 44, cor: "#ffffff", vida: 0.9 }); Cena.piscar("#fff2a8", 0.35); Cena.explode(0, sL, 18, ["#ffe45a", "#ffffff"], 170, { gr: 0 }); vibrar(18); Medidas.marco("por-um-triz"); }
     else if (ev === "acerto" || ev === "imune") bateu(x, ev === "imune");
     else if (ev === "estouro") { Som.tocar("estouro"); Cena.tremer(11); Cena.piscar("#ff7a1f", 0.9); Cena.letreiro(t("estourou"), { x: 0.5, y: Cena.visao.deitado ? 0.41 : 0.46, tam: 92, cor: "#ff8a2e", borda: "#5a0f1a", vida: 1.3 }); if (!c.ativa.escudo) Cena.letreiro("-" + x, { linha: 3, canal: "l3", tam: 76, cor: "#ff4d5e", vida: 1.1 }); Cena.explode(0, c.s, 40, ["#ff7a1f", "#ffe45a", "#ffffff"], 190, { gr: 0 }); vibrar(90); Placar.perdeu(); regra(); }
-    else if (ev === "onda") { if (x === "livre" || x === "rush" || x === "multidao") { faixa(t("onda_" + x), x === "livre" ? "#58f08a" : x === "rush" ? "#ff8a2e" : "#ff5ad8"); Som.tocar("onda"); } }
-    else if (ev === "bairro") { Cena.faixa(t("bairro_" + BAIRROS[x].id), "#46d8ff", t("bem_vindo")); Som.tocar("poder"); Medidas.marco("bairro-" + BAIRROS[x].id); }
+    else if (ev === "onda") { faixa(t("onda_" + x), { livre: "#58f08a", rush: "#ff8a2e", multidao: "#ff5ad8", obras: "#ffb52b", apagao: "#8f8bff" }[x]); Som.tocar(x === "apagao" ? "apaga" : "onda"); }
+    else if (ev === "bairro") { Cena.faixa(t("bairro_" + BAIRROS[x].id), "#46d8ff", t("nivel", c.nivel)); Som.tocar("poder"); Cena.zoom(0.03); if (c.nivel === 3 || c.nivel === 5 || c.nivel === 9) Medidas.marco("nivel-" + c.nivel); Medidas.marco("bairro-" + BAIRROS[x].id); }
+    else if (ev === "policia") { Som.tocar("sirene"); const novo = viu("policia"); Cena.faixa(novo ? t("troque") : t("policia"), "#5aa8ff", novo ? t("policia") : ""); vibrar(20); }
+    else if (ev === "et") { const o = x.coisa, d = o.lado * o.d; Som.tocar("et"); Cena.letreiro("+" + Math.round(x.pts), { d: d * 0.8, s: o.s, tam: 72, cor: "#8dff6a", borda: "#0f4a2a", vida: 1.1 }); Cena.moedas(d, o.s, 16); Cena.faiscas(d, o.s, 26, ["#8dff6a", "#ffffff", "#ffe23a"], 280); Cena.anel(d, o.s, 60, "#8dff6a", 0.45); Cena.explode(d, o.s, 14, ["#8dff6a", "#58f08a", "#ff6ac0"], 120); Cena.zoom(0.03); Cena.tremer(3); Cena.piscar("#8dff6a", 0.4); vibrar(20); Medidas.marco("acertou-et"); }
+    else if (ev === "febre") {
+      if (!x) { Som.tocar("solta"); Som.ritmo(1); Cena.anel(0, c.s, 90, "#ffffff", 0.4); return; }
+      Som.tocar("febre"); Som.ritmo(1.12); Cena.faixa(t("febre"), "#ffe23a", t("febre_sub")); Cena.piscar("#ffffff", 1); Cena.zoom(0.08); Cena.tremer(8); confete(70); Cena.ARCO.forEach(function(k, i) { Cena.anel(0, c.s, 60 + i * 22, k, 0.4 + i * 0.07); }); Cena.faiscas(0, c.s, 50, Cena.ARCO, 380); vibrar(120); Medidas.marco("febre");
+    }
+    else if (ev === "festa") { const o = x.coisa, d = o.lado * o.d; Cena.acerto(o); Som.tocar("festa"); Cena.letreiro("+" + Math.round(x.pts), { d: d * 0.8, s: o.s, tam: 60, cor: um(Cena.ARCO), vida: 0.8 }); vibrar(12); }
     else if (ev === "lugar") { Som.tocar("troca"); Save.dados.lugar = x; Placar.lugar(x); Cena.explode(-14, Corrida.posLaser(c, x), 5, [Cena.laser[0], "#ffffff"], 50, { gr: 0 }); Cena.explode(14, Corrida.posLaser(c, x), 5, [Cena.laser[0], "#ffffff"], 50, { gr: 0 }); }
     else if (ev === "habilidade" && !x.fim) { Som.tocar(x.id === "buzina" ? "buzina" : "poder"); Cena.letreiro(t("hab_" + x.id) + "!", { x: 0.5, y: 0.36, tam: 76, cor: { lento: "#8df2ff", escudo: "#6fe8ff", buzina: "#ffd23f", duplo: "#ff5ad8", reparo: "#ff8ab0" }[x.id], vida: 1.1 }); Cena.piscar("#ffffff", 0.45); Cena.explode(0, c.s, 34, ["#ffffff", "#8df2ff", "#ffd23f"], 180, { gr: 0 }); vibrar(25); Medidas.marco("usou-" + x.id); }
-    else if (ev === "acabou") { j.fimT = 1.25; Cena.semAvisos(); Som.tocar("fimZap"); Cena.tremer(14); Cena.piscar("#ff2a4a", 1); Cena.explode(0, c.s, 70, ["#ff4d5e", "#ffd23f", "#ffffff", "#5f5678"], 200); Cena.fumaca(0, c.s, 12, 40); Cena.letreiro(t("fim_titulo").toUpperCase(), { x: 0.5, y: 0.36, tam: 110, cor: "#ffffff", borda: "#a01030", vida: 1.6, sobe: 10 }); Cena.placa(null); vibrar(200); Placar.perdeu(); }
+    else if (ev === "acabou") { j.fimT = 1.25; Som.ritmo(1); Cena.zoom(0.1); Cena.anima("exp", 8, 0, c.s, 0.8); Cena.anel(0, c.s, 120, "#ffffff", 0.6); Cena.cacos(0, c.s, ["c_roda", "c_roda", "c_metal", "c_vidro"], 16, 170); Cena.faiscas(0, c.s, 60, ["#ffffff", "#ffe45a", "#ff8a2e"], 420); Cena.semAvisos(); Som.tocar("fimZap"); Cena.tremer(14); Cena.piscar("#ff2a4a", 1); Cena.explode(0, c.s, 70, ["#ff4d5e", "#ffd23f", "#ffffff", "#5f5678"], 200); Cena.fumaca(0, c.s, 12, 40); Cena.letreiro(t("fim_titulo").toUpperCase(), { x: 0.5, y: 0.36, tam: 110, cor: "#ffffff", borda: "#a01030", vida: 1.6, sobe: 10 }); Cena.placa(null); vibrar(200); Placar.perdeu(); }
   }
   function bateu(x, imune) {
     const o = x.coisa, m = COISAS[o.tipo], d = o.lado * o.d, c = j.c; Cena.acerto(o, imune); Placar.perdeu();
@@ -105,6 +113,8 @@ const Jogo = (function() {
     Cena.letreiro("-" + x.perde, { d: d * 0.72, s: o.s - 6, tam: 70, cor: "#ff4d5e", borda: "#3a0614", vida: 1 }); vibrar(45); regra();
     c.coisas.forEach(function(p) { if (p !== o && COISAS[p.tipo].gente && !p.hit && Math.abs(p.s - o.s) < 90) p.susto = c.t; });   // quem está perto leva um susto
   }
+  // dicas que aparecem só nas primeiras vezes (contadas no save)
+  function viu(k) { const d = Save.dados.viu; if ((d[k] || 0) >= 2) return false; d[k] = (d[k] || 0) + 1; return true; }
   function regra() { if (!j.avisouRegra) { j.avisouRegra = true; faixa(t("regra_500"), "#ff4d5e"); } }
 
   // ---------- fim: pontos viram moedas ----------
@@ -131,7 +141,7 @@ const Jogo = (function() {
     const c = j.c; if (!c) return;
     const k = !rodando ? 0 : j.parada > 0 ? 0 : j.lento > 0 || j.fimT > 0 ? 0.45 : 1;
     Cena.desenhar(g, c, tela === "jogo" ? (rodando ? Math.max(dt * k, 0.0001) : 0) : 0, null);
-    const a = c.raios && (c.raios["1"] || c.raios["-1"]); Sons.zumbir(rodando && c.vivo && c.atirando, c.combo, c.estouro > 0 ? "ruim" : a && a.que === "cruz" ? "cruz" : "");
+    const a = c.raios && (c.raios["1"] || c.raios["-1"]); Sons.zumbir(rodando && c.vivo && c.atirando, c.combo, c.estouro > 0 ? "ruim" : c.emFebre > 0 || a && a.que === "cruz" ? "cruz" : "");
     Placar.atualizar(c);
   }
   return { carregar: carregar, nova: nova, passo: passo, desenhar: desenhar, reviver: reviver,
@@ -156,7 +166,8 @@ const Placar = (function() {
     txt("hudPontos", milhar(Math.floor(c.pontos))); txt("perdaTexto", c.perdidos + "/" + REGRAS.limitePerdidos);
     const p = Math.round(c.perdidos / REGRAS.limitePerdidos * 100); if (u.p !== p) { u.p = p; el("perdaCheia").style.width = p + "%"; el("hudPerda").classList.toggle("perigo", p >= 70); }
     txt("comboN", "x" + c.combo); if (u.cb !== c.combo) { u.cb = c.combo; const h = el("hudCombo"); h.dataset.n = c.combo; h.classList.remove("pula"); void h.offsetWidth; h.classList.add("pula"); }
-    const k = c.combo >= REGRAS.comboMax ? 100 : Math.round((c.comboT % REGRAS.comboSeg) / REGRAS.comboSeg * 20) * 5; if (u.k !== k) { u.k = k; el("comboCheia").style.width = k + "%"; }
+    const cheia = c.combo >= REGRAS.comboMax || c.emFebre > 0; if (u.fb !== cheia) { u.fb = cheia; el("hudCombo").classList.toggle("febre", cheia); }
+    const k = c.emFebre > 0 ? Math.round(c.emFebre / REGRAS.febreDura * 50) * 2 : cheia ? Math.round(c.febre * 50) * 2 : Math.round((c.comboT % REGRAS.comboSeg) / REGRAS.comboSeg * 20) * 5; if (u.k !== k) { u.k = k; el("comboCheia").style.width = k + "%"; }
     Save.dados.usa.forEach(function(id, i) { const h = c.hab[id]; if (!h) return; const tot = HAB[id].recarga[h.nivel - 1], r = Math.round(h.recarga / tot * 40) / 40, at = c.ativa[id] > 0; if (u["r" + i] !== r + (at ? 5 : 0)) { u["r" + i] = r + (at ? 5 : 0); const b = el("hab" + (i + 1)); b.style.setProperty("--k", r); b.classList.toggle("pronta", r === 0); b.classList.toggle("ativa", at); } });
   }
   function perdeu() { const h = el("hudPerda"); h.classList.remove("bate"); void h.offsetWidth; h.classList.add("bate"); }

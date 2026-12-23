@@ -5,7 +5,7 @@ do Poki, estrutura e lições) e o `PESQUISA_POKI.md` antes de decidir o jogo.
 
 ## Onde estamos (23/12/2026)
 - O jogo atual é o **Zap Lane** (ideia do dono): carro com dois lasers numa rua infinita em pixel art, vista de cima. Regras completas no `CLAUDE.md`.
-- v1 pronta, testada no navegador automático e zipada em `entregas/`. Ainda não foi ao Poki: não há número de jogador.
+- v2 pronta, testada no navegador automático e zipada em `entregas/`. Ainda não foi ao Poki: não há número de jogador.
 - Não testado: celular e controle de verdade, e a música por um ouvido humano (só medi volume e pico).
 
 ## Jogos anteriores (inteiros nas branches; não mexer)

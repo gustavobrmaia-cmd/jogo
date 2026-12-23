@@ -117,6 +117,7 @@ body.navegando .btn:focus, body.navegando select:focus, body.navegando input:foc
 .barraCombo i { display: block; height: 100%; width: 0; background: var(--k); }
 #hudCombo[data-n="2"] { --k: #8df2ff; } #hudCombo[data-n="3"] { --k: #58f08a; } #hudCombo[data-n="4"] { --k: #ffe45a; } #hudCombo[data-n="5"] { --k: #ffb52b; } #hudCombo[data-n="6"] { --k: #ff7a3a; } #hudCombo[data-n="7"] { --k: #ff5ad8; } #hudCombo[data-n="8"] { --k: #fff; animation: arco .5s steps(6) infinite; }
 @keyframes arco { 0% { filter: drop-shadow(0 0 calc(1 * var(--u)) #ff3b6b); } 33% { filter: drop-shadow(0 0 calc(1 * var(--u)) #ffd23f); } 66% { filter: drop-shadow(0 0 calc(1 * var(--u)) #46d8ff); } 100% { filter: drop-shadow(0 0 calc(1 * var(--u)) #ff3b6b); } }
+#hudCombo.febre .barraCombo i { background: linear-gradient(90deg, #ff3b5e, #ff8a2e, #ffe23a, #58f08a, #35d0ff, #7a7aff, #ff5ad8); background-size: calc(34 * var(--u)) 100%; }   /* combo no máximo: a barra enche a FEBRE */
 #hudCombo.pula #comboN { animation: salta .25s steps(5); }
 @keyframes salta { 0% { transform: scale(1.9); } 100% { transform: scale(1); } }
 #hudCombo.quebra #comboN { animation: treme .3s linear; }

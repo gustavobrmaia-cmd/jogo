@@ -54,7 +54,6 @@ TEXTOS.ro = {
   onda_livre: "DRUM LIBER! ȚINE!",
   onda_rush: "ORĂ DE VÂRF!",
   onda_multidao: "MULȚIME!",
-  bem_vindo: "BINE AI VENIT ÎN",
   bairro_bairro: "SATUL VERDE",
   bairro_centro: "CENTRU",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.ro = {
   carro_tubarao: "Rechin",
   carro_neon: "Neon",
   carro_ovni: "OZN",
-  carro_ouro: "Regele de aur"
+  carro_ouro: "Regele de aur",
+  nivel: "NIVELUL {0}",
+  onda_obras: "LUCRĂRI PE DRUM!",
+  onda_apagao: "PANĂ DE CURENT!",
+  policia: "POLIȚIA!",
+  troque: "SCHIMBĂ FAȚĂ/SPATE!",
+  acerte_et: "LOVEȘTE EXTRATERESTRUL!",
+  febre: "MOD FEBRĂ!",
+  febre_sub: "TOTUL DĂ PUNCTE!"
 };

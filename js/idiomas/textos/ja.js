@@ -54,7 +54,6 @@ TEXTOS.ja = {
   onda_livre: "チャンス！押しつづけろ！",
   onda_rush: "ラッシュアワー！",
   onda_multidao: "人だかり！",
-  bem_vindo: "ようこそ",
   bairro_bairro: "グリーンタウン",
   bairro_centro: "ダウンタウン",
   bairro_neon: "ネオンシティ",
@@ -86,5 +85,13 @@ TEXTOS.ja = {
   carro_tubarao: "サメ",
   carro_neon: "ネオン",
   carro_ovni: "UFO",
-  carro_ouro: "ゴールドキング"
+  carro_ouro: "ゴールドキング",
+  nivel: "レベル {0}",
+  onda_obras: "工事中！",
+  onda_apagao: "停電だ！",
+  policia: "警察だ！",
+  troque: "前後を切りかえ！",
+  acerte_et: "宇宙人をねらえ！",
+  febre: "フィーバー！",
+  febre_sub: "ぜんぶ得点！"
 };

@@ -54,7 +54,6 @@ TEXTOS.vi = {
   onda_livre: "ĐƯỜNG TRỐNG! GIỮ!",
   onda_rush: "GIỜ CAO ĐIỂM!",
   onda_multidao: "ĐÔNG NGƯỜI!",
-  bem_vindo: "CHÀO MỪNG ĐẾN",
   bairro_bairro: "PHỐ XANH",
   bairro_centro: "TRUNG TÂM",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.vi = {
   carro_tubarao: "Cá mập",
   carro_neon: "Neon",
   carro_ovni: "UFO",
-  carro_ouro: "Vua vàng"
+  carro_ouro: "Vua vàng",
+  nivel: "CẤP {0}",
+  onda_obras: "ĐANG SỬA ĐƯỜNG!",
+  onda_apagao: "MẤT ĐIỆN!",
+  policia: "CẢNH SÁT!",
+  troque: "ĐỔI TRƯỚC/SAU!",
+  acerte_et: "BẮN TRÚNG ALIEN!",
+  febre: "CHẾ ĐỘ CUỒNG NHIỆT!",
+  febre_sub: "BẮN GÌ CŨNG CÓ ĐIỂM!"
 };

@@ -54,7 +54,6 @@ TEXTOS.it = {
   onda_livre: "VIA LIBERA! TIENI!",
   onda_rush: "ORA DI PUNTA!",
   onda_multidao: "FOLLA!",
-  bem_vindo: "BENVENUTO A",
   bairro_bairro: "VILLA VERDE",
   bairro_centro: "CENTRO",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.it = {
   carro_tubarao: "Squalo",
   carro_neon: "Neon",
   carro_ovni: "UFO",
-  carro_ouro: "Re d'oro"
+  carro_ouro: "Re d'oro",
+  nivel: "LIVELLO {0}",
+  onda_obras: "LAVORI IN CORSO!",
+  onda_apagao: "BLACKOUT!",
+  policia: "POLIZIA!",
+  troque: "CAMBIA DAVANTI/DIETRO!",
+  acerte_et: "COLPISCI L'ALIENO!",
+  febre: "MODALITÀ FEBBRE!",
+  febre_sub: "TUTTO DÀ PUNTI!"
 };

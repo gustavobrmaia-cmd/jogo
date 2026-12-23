@@ -10,7 +10,7 @@
 const Save = (function() {
   const CHAVE = "jogo-" + CONFIG.nome;
   function configPadrao() { return { idioma: "", volMusica: 70, volEfeitos: 90, mudo: false, vibrar: CONFIG.vibrar }; }
-  function dadosPadrao() { return { recorde: 0, partidas: 0, moedas: 0, carros: ["vermelho"], carro: "vermelho", habs: {}, usa: [], lugar: "frente", aprendeu: false }; }
+  function dadosPadrao() { return { recorde: 0, partidas: 0, moedas: 0, carros: ["vermelho"], carro: "vermelho", habs: {}, usa: [], lugar: "frente", aprendeu: false, viu: {} }; }
   const s = { versao: CONFIG.versaoSave, config: configPadrao(), dados: dadosPadrao(), primeiraVez: Date.now(), visitas: 0 };
   let persistente = true, agendado = 0;
 

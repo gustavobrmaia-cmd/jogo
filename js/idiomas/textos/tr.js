@@ -54,7 +54,6 @@ TEXTOS.tr = {
   onda_livre: "YOL BOŞ! BASILI TUT!",
   onda_rush: "TRAFİK SAATİ!",
   onda_multidao: "KALABALIK!",
-  bem_vindo: "HOŞ GELDİN",
   bairro_bairro: "YEŞİL KENT",
   bairro_centro: "ŞEHİR MERKEZİ",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.tr = {
   carro_tubarao: "Köpekbalığı",
   carro_neon: "Neon",
   carro_ovni: "UFO",
-  carro_ouro: "Altın kral"
+  carro_ouro: "Altın kral",
+  nivel: "SEVİYE {0}",
+  onda_obras: "YOL ÇALIŞMASI!",
+  onda_apagao: "ELEKTRİK KESİNTİSİ!",
+  policia: "POLİS!",
+  troque: "ÖN/ARKA DEĞİŞTİR!",
+  acerte_et: "UZAYLIYI VUR!",
+  febre: "ATEŞ MODU!",
+  febre_sub: "HER ŞEY PUAN!"
 };

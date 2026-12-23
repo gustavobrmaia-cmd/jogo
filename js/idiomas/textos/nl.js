@@ -54,7 +54,6 @@ TEXTOS.nl = {
   onda_livre: "VRIJE BAAN! HOUD VAST!",
   onda_rush: "SPITSUUR!",
   onda_multidao: "DRUKTE!",
-  bem_vindo: "WELKOM IN",
   bairro_bairro: "GROENDORP",
   bairro_centro: "CENTRUM",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.nl = {
   carro_tubarao: "Haai",
   carro_neon: "Neon",
   carro_ovni: "Ufo",
-  carro_ouro: "Goudkoning"
+  carro_ouro: "Goudkoning",
+  nivel: "LEVEL {0}",
+  onda_obras: "WERK AAN DE WEG!",
+  onda_apagao: "STROOMUITVAL!",
+  policia: "POLITIE!",
+  troque: "WISSEL VOOR/ACHTER!",
+  acerte_et: "RAAK DE ALIEN!",
+  febre: "KOORTSMODUS!",
+  febre_sub: "ALLES GEEFT PUNTEN!"
 };

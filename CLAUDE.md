@@ -4,13 +4,15 @@ Dono brasileiro: responder em português, simples e direto. Objetivo: ter um jog
 depois Web Fit Test). Prazo que o dono deu: **30/12/2026** (em 23/12, com o jogo ainda por fazer, já não dá para completar o Web Fit
 até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
 
-**Estado (23/12/2026):** Zap Lane v1 pronta e testada (`entregas/zap-lane-v1.zip`). Falta o dono jogar, aprovar e enviar ao Poki pelo computador.
+**Estado (23/12/2026):** Zap Lane v2 pronta e testada (`entregas/zap-lane-v2.zip`): mais difícil, com polícia, ET, febre, obras e apagão, e desenhos e efeitos refeitos. Falta o dono jogar, aprovar e enviar ao Poki pelo computador.
 
 ## O jogo (ideia do dono, 23/12)
 Rua infinita vista de cima, tudo em pixel art. O carro vai reto sozinho, em cima da linha do meio de uma rua de duas faixas. **Segurar** (espaço, dedo, mouse,
 botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jogador escolhe e troca na hora: setas ou o botão da esquerda).
 - Laser em parede = pontos enquanto acerta; em **cruzamento vazio** = 3x mais. Combo sobe 1 a cada 1,5 s limpo, até x8.
-- Laser em pessoa, árvore, objeto ou veículo (andando ou parado) = perde pontos (5 a 40) e zera o combo.
+- Laser em pessoa, árvore, objeto ou veículo (andando ou parado) = perde pontos (5 a 50 no nível 1, +20% por nível, até o triplo) e zera o combo.
+- (v2, pedido do dono: "mais difícil e legal") Cada bairro sobe 1 nível. Polícia emparelha e tapa um dos lasers: trocar frente/trás resolve. ET no meio do
+  povo: acertar é bom. Combo x8 enche a FEBRE: 6 s em que tudo dá ponto. Ondas: rua livre, rush, multidão, obras (cavaletes em ritmo) e apagão (só faróis).
 - No máximo **5 s sem atirar**: depois o laser **estoura sozinho** e custa 40. É daí que vem o dilema.
 - **500 pontos perdidos no total = fim** (por isso apertar sem parar não adianta: dura ~35 s no simulador).
 - No fim, pontos viram moedas (1 para 1): 12 carros (só visual, cada um com a cor do seu laser) e 5 poderes com 3 níveis (leva 2).
@@ -82,6 +84,8 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 ## Cuidados aprendidos no Zap Lane
 - Nunca ler pixels de imagem no jogo (`getImageData`, `toDataURL`): num quadro isolado de outro site o navegador proíbe e o jogo trava no
   carregamento. O que precisar de cor sai pronto de `desenha.py` (`LATERAIS`). O teste "quadro isolado" vigia isso.
+- Desenho no canvas: o que pesa é a quantidade de `fillRect`/`drawImage` por quadro (faísca ponto a ponto e anel de pontinhos custaram metade da velocidade;
+  risco em poucos pedaços e anel com `arc` resolveram). Para achar o vilão, ligar e desligar cada efeito na MESMA cena parada: rodadas diferentes variam 2x.
 - Música sintetizada: montar em partes (4 trechos levam ~4 s num processador comum; inteira levava ~9 s).
 
 ## Fazer uma versão nova
@@ -109,7 +113,7 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - Estimar a média pelos marcos playtime/<tempo>: área da curva de "ainda jogando" (bateu com os resultados reais).
 
 ## Pendências
-1. O dono jogar a v1 e dizer o que mudar (nome, música, dificuldade).
+1. O dono jogar a v2 e dizer o que mudar (nome, música, dificuldade).
 2. Enviar ao Poki pelo computador e fazer o 1º PFT cedo, antes de polir mais. Olhar `playtime/*`, `milestone/tutorial-ok`, `por-um-triz`, `combo-max`, `bairro-*`,
    `comprou-carro` e `comprou-habilidade`.
 3. Miniatura estática e animada (1080x1080) só quando passar do PFT.

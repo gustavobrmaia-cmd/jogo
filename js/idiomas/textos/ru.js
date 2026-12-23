@@ -54,7 +54,6 @@ TEXTOS.ru = {
   onda_livre: "ПУТЬ СВОБОДЕН! ДЕРЖИ!",
   onda_rush: "ЧАС ПИК!",
   onda_multidao: "ТОЛПА!",
-  bem_vindo: "ДОБРО ПОЖАЛОВАТЬ",
   bairro_bairro: "ГРИНТАУН",
   bairro_centro: "ЦЕНТР",
   bairro_neon: "НЕОН-СИТИ",
@@ -86,5 +85,13 @@ TEXTOS.ru = {
   carro_tubarao: "Акула",
   carro_neon: "Неон",
   carro_ovni: "НЛО",
-  carro_ouro: "Золотой король"
+  carro_ouro: "Золотой король",
+  nivel: "УРОВЕНЬ {0}",
+  onda_obras: "ДОРОЖНЫЕ РАБОТЫ!",
+  onda_apagao: "СВЕТ ПОГАС!",
+  policia: "ПОЛИЦИЯ!",
+  troque: "СМЕНИ ПЕРЕД/ЗАД!",
+  acerte_et: "ПОПАДИ В ПРИШЕЛЬЦА!",
+  febre: "РЕЖИМ УГАРА!",
+  febre_sub: "ВСЁ ДАЁТ ОЧКИ!"
 };

@@ -70,3 +70,20 @@ def empacota(pecas, larg=512):
     img = Image.new('RGBA', (larg, y + linha + 1), (0, 0, 0, 0))
     for nome, t in ordem: img.paste(t.img(), tuple(pos[nome][:2]))
     return img, pos
+
+def volume(D, bolas, cor, sem=1, textura=0.0, n=7, claro=0.42, escuro=0.58, fresta=0.55, H=None, luz=(-0.55, -0.62, 0.56)):
+    """forma com volume: bolas = [(x, y, raio, altura)]; a luz vem de cima à esquerda, com fresta escura entre uma bola e outra.
+    textura > 0 põe folhinhas. É a base das copas, da fumaça e do que for redondo."""
+    H = H or D; t = Tela(D, H); r = np.array(rampa(cor, n, claro, escuro), np.uint8); rs = np.random.RandomState(sem)
+    Y, X = np.mgrid[0:H, 0:D].astype(float); topo = np.full((H, D), -99.0); seg = np.full((H, D), -99.0); NX = np.zeros((H, D)); NY = np.zeros((H, D)); NZ = np.ones((H, D))
+    for x, y, q, h in bolas:
+        d2 = ((X - x) ** 2 + (Y - y) ** 2) / (q * q); m = d2 <= 1; z = np.where(m, h + q * np.sqrt(np.clip(1 - d2, 0, 1)), -99.0); novo = z > topo
+        seg = np.where(novo, topo, np.maximum(seg, z)); topo = np.where(novo, z, topo)
+        NX = np.where(novo, (X - x) / q, NX); NY = np.where(novo, (Y - y) / q, NY); NZ = np.where(novo, np.sqrt(np.clip(1 - d2, 0, 1)), NZ)
+    dentro = topo > -90; L = NX * luz[0] + NY * luz[1] + NZ * luz[2]
+    cx, cy = (D - 1) / 2, (H - 1) / 2; geral = -((X - cx) / cx + (Y - cy) / cy) * 0.22
+    tom = 0.42 + L * 0.42 + geral
+    tom -= np.where((seg > -90) & (topo - seg < 1.3), fresta * 0.3, 0)
+    if textura:
+        f = rs.rand(H, D); tom += np.where(f > 0.80, textura, np.where(f < 0.16, -textura, 0)); tom[1:] += np.where(f[:-1] > 0.80, -textura * 0.5, 0)
+    k = np.clip(np.rint(tom * (n - 1)), 0, n - 1).astype(int); t.a[dentro, :3] = r[k[dentro]]; t.a[dentro, 3] = 255; return t

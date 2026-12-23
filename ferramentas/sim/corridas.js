@@ -1,6 +1,6 @@
 "use strict";
 // SIMULADOR: node ferramentas/sim/corridas.js [partidas]  -> tempo, pontos e motivo das perdas para jogadores de vários níveis.
-// Serve para equilibrar (dados.js): quem nunca jogou deve durar ~1 min; quem joga médio, 2 a 3 min; quem joga bem, 5 min ou mais.
+// Serve para equilibrar (dados.js): (v2, mais difícil) quem nunca jogou deve durar ~1 min; quem joga médio, ~2 min; quem joga bem, 3 a 4 min; o craque, 6 min ou mais.
 const Corrida = require("../../js/jogo/motor.js"), N = +(process.argv[2] || 60), DT = 1 / 60;
 const JOGADORES = [
   ["não solta o botão", () => true],
@@ -15,12 +15,12 @@ const JOGADORES = [
 const SO = process.argv[3] || "";
 JOGADORES.forEach(function(j) {
   if (SO && j[0].indexOf(SO) < 0) return;
-  const ts = [], ps = [], cb = []; let est = 0, tipos = {}, ac = 0, tr = 0;
+  const ts = [], ps = [], cb = []; let est = 0, tipos = {}, ac = 0, tr = 0, fb = 0, et = 0, nv = [];
   for (let n = 0; n < N; n++) {
     const c = Corrida.nova({ avisar: function(e) { if (e === "estouro") est++; if (e === "triz") tr++; } }), p = typeof j[1] === "function" ? null : Object.assign({}, j[1]);
     while (c.vivo && c.t < 1200) Corrida.passo(c, DT, p ? Corrida.piloto(c, p) : j[1](c));
-    ts.push(c.t); ps.push(c.pontos); cb.push(c.maiorCombo); ac += c.acertos; for (const k in c.tipos) tipos[k] = (tipos[k] || 0) + c.tipos[k];
+    ts.push(c.t); ps.push(c.pontos); cb.push(c.maiorCombo); ac += c.acertos; fb += c.febres; et += c.ets; nv.push(c.nivel); for (const k in c.tipos) tipos[k] = (tipos[k] || 0) + c.tipos[k];
   }
   ts.sort((a, b) => a - b); ps.sort((a, b) => a - b); const m = (l, q) => l[Math.floor((l.length - 1) * q)];
-  console.log(j[0].padEnd(18), "tempo", m(ts, 0.1).toFixed(0) + "/" + m(ts, 0.5).toFixed(0) + "/" + m(ts, 0.9).toFixed(0) + " s", " pontos", Math.round(m(ps, 0.5)), " combo", Math.max.apply(null, cb), " acertos", (ac / N).toFixed(1), " estouros", (est / N).toFixed(1), " trizes", (tr / N).toFixed(1));
+  console.log(j[0].padEnd(18), "tempo", m(ts, 0.1).toFixed(0) + "/" + m(ts, 0.5).toFixed(0) + "/" + m(ts, 0.9).toFixed(0) + " s", " pontos", Math.round(m(ps, 0.5)), " combo", Math.max.apply(null, cb), " acertos", (ac / N).toFixed(1), " estouros", (est / N).toFixed(1), " trizes", (tr / N).toFixed(1), " febres", (fb / N).toFixed(1), " ETs", (et / N).toFixed(1), " nível", nv.sort((a, b) => a - b)[N >> 1], SO ? " pol " + ((tipos.policia || 0) / N).toFixed(1) + " obras " + ((tipos.barreira || 0) / N).toFixed(1) : "");
 });

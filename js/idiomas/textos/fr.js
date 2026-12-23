@@ -54,7 +54,6 @@ TEXTOS.fr = {
   onda_livre: "VOIE LIBRE ! TIENS BON !",
   onda_rush: "HEURE DE POINTE !",
   onda_multidao: "FOULE !",
-  bem_vindo: "BIENVENUE À",
   bairro_bairro: "VERTVILLE",
   bairro_centro: "CENTRE-VILLE",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.fr = {
   carro_tubarao: "Requin",
   carro_neon: "Néon",
   carro_ovni: "Ovni",
-  carro_ouro: "Roi d'or"
+  carro_ouro: "Roi d'or",
+  nivel: "NIVEAU {0}",
+  onda_obras: "TRAVAUX !",
+  onda_apagao: "PANNE DE COURANT !",
+  policia: "POLICE !",
+  troque: "CHANGE AVANT/ARRIÈRE !",
+  acerte_et: "VISE L'ALIEN !",
+  febre: "MODE FIÈVRE !",
+  febre_sub: "TOUT RAPPORTE !"
 };

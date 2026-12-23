@@ -54,7 +54,6 @@ TEXTOS.de = {
   onda_livre: "FREIE BAHN! HALTEN!",
   onda_rush: "RUSHHOUR!",
   onda_multidao: "MENSCHENMENGE!",
-  bem_vindo: "WILLKOMMEN IN",
   bairro_bairro: "GRÜNSTADT",
   bairro_centro: "INNENSTADT",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.de = {
   carro_tubarao: "Hai",
   carro_neon: "Neon",
   carro_ovni: "UFO",
-  carro_ouro: "Goldkönig"
+  carro_ouro: "Goldkönig",
+  nivel: "LEVEL {0}",
+  onda_obras: "BAUSTELLE!",
+  onda_apagao: "STROMAUSFALL!",
+  policia: "POLIZEI!",
+  troque: "WECHSLE VORN/HINTEN!",
+  acerte_et: "TRIFF DAS ALIEN!",
+  febre: "FIEBERMODUS!",
+  febre_sub: "ALLES GIBT PUNKTE!"
 };

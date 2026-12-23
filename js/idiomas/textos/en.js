@@ -54,7 +54,6 @@ TEXTOS.en = {
   onda_livre: "CLEAR ROAD! HOLD IT!",
   onda_rush: "RUSH HOUR!",
   onda_multidao: "CROWD AHEAD!",
-  bem_vindo: "WELCOME TO",
   bairro_bairro: "GREEN TOWN",
   bairro_centro: "DOWNTOWN",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.en = {
   carro_tubarao: "Shark",
   carro_neon: "Neon",
   carro_ovni: "UFO",
-  carro_ouro: "Gold king"
+  carro_ouro: "Gold king",
+  nivel: "LEVEL {0}",
+  onda_obras: "ROADWORKS!",
+  onda_apagao: "BLACKOUT!",
+  policia: "POLICE!",
+  troque: "SWITCH FRONT/BACK!",
+  acerte_et: "ZAP THE ALIEN!",
+  febre: "FEVER MODE!",
+  febre_sub: "EVERYTHING SCORES!"
 };

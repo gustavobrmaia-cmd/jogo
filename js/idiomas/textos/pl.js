@@ -54,7 +54,6 @@ TEXTOS.pl = {
   onda_livre: "WOLNA DROGA! TRZYMAJ!",
   onda_rush: "GODZINY SZCZYTU!",
   onda_multidao: "TŁUM!",
-  bem_vindo: "WITAJ W",
   bairro_bairro: "ZIELONA WIEŚ",
   bairro_centro: "CENTRUM",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.pl = {
   carro_tubarao: "Rekin",
   carro_neon: "Neon",
   carro_ovni: "UFO",
-  carro_ouro: "Złoty król"
+  carro_ouro: "Złoty król",
+  nivel: "POZIOM {0}",
+  onda_obras: "ROBOTY DROGOWE!",
+  onda_apagao: "BRAK PRĄDU!",
+  policia: "POLICJA!",
+  troque: "ZMIEŃ PRZÓD/TYŁ!",
+  acerte_et: "TRAF KOSMITĘ!",
+  febre: "TRYB GORĄCZKI!",
+  febre_sub: "WSZYSTKO PUNKTUJE!"
 };

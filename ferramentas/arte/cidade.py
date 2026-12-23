@@ -50,10 +50,15 @@ def flores(t, x, y, w, sem=1):
     for i in range(w): t.px(x + i, y, rnd.choice(['#3fae4a', '#3fae4a', '#ff5a8a', '#ffd23f', '#ffffff']))
 
 # ---------- fachadas ----------
-def casa(cor, port, ven, sem, tipo='tabua', H=15):
-    L = 62; t, r = parede(L, H, cor, tipo, sem); b = '#ffffff'
-    janela(t, 8, 4, 9, 6, b, None, ven); janela(t, 45, 4, 9, 6, b, None, ven); flores(t, 6, 11, 13, sem); flores(t, 43, 11, 13, sem + 1)
-    porta(t, 28, 4, 7, H - 5, port); t.ret(25, 2, 13, 2, '#ffffff'); t.ret(25, 3, 13, 1, '#c9c2dc'); t.ret(26, H - 2, 11, 2, '#d8d0e4'); t.px(39, 6, JAN); return t
+def casa(cor, port, ven, sem, tipo='tabua', H=22):
+    L = 62; t, r = parede(L, H, cor, tipo, sem); b = '#ffffff'; rnd = random.Random(sem)
+    t.ret(0, 0, L, 2, '#ffffff'); t.ret(0, 2, L, 1, r[1]); t.ret(0, 3, L, 1, r[2])                              # beiral com sombra
+    t.ret(0, H - 5, L, 5, '#b9a8b4'); t.ret(0, H - 5, L, 1, '#e0d4dc'); [t.ret(x + (y % 2) * 3, H - 4 + y * 2, 1, 2, '#94849a') for y in range(2) for x in range(2, L, 6)]   # base de pedra
+    for x in (7, 45): janela(t, x, 6, 10, 7, b, None, ven); flores(t, x - 2, 14, 14, sem + x); t.ret(x - 2, 16, 14, 1, r[1])
+    t.arred(23, 4, 16, 3, '#ffffff'); t.ret(23, 6, 16, 1, '#b9b2cc'); t.ret(24, 7, 14, H - 9, r[1]); t.ret(24, 7, 2, H - 9, '#ffffff'); t.ret(36, 7, 2, H - 9, '#d8d0e4')          # varanda
+    porta(t, 28, 8, 7, H - 11, port); t.ret(26, H - 3, 11, 1, '#ffffff'); t.ret(24, H - 2, 15, 2, '#d8d0e4'); t.ret(29, H - 1, 6, 1, '#d8485a'); t.ret(40, 9, 2, 3, JAN); t.px(40, 8, CONT); t.px(41, 8, CONT)
+    for x in (2, 59) if sem % 2 else (19, 42): t.oval(x, H - 3, 2.6, 2.4, '#2f7a3a'); t.oval(x - 0.5, H - 3.6, 1.8, 1.5, '#6fc04a'); t.px(x, H - 4, rnd.choice(['#ff7ab8', '#ffd23f', '#ffffff']))
+    return t
 def sebe(sem):
     L, H = 58, 9; t = Tela(L, H); r = rampa('#3f9a45'); rnd = random.Random(sem); t.ret(0, 0, L, H, r[2])
     for i in range(170): x, y = rnd.randrange(L), rnd.randrange(H); t.px(x, y, r[4 if y < 4 else 3 if y < 6 else 1])
@@ -65,19 +70,24 @@ def cerca(sem):
     for x in range(0, L, 4): t.ret(x, 0, 3, H, '#ffffff'); t.px(x + 2, 1, '#c9c2dc'); t.ret(x + 2, 1, 1, H - 1, '#d8d0e8'); t.px(x, 0, '#6fbf5a'); t.px(x + 2, 0, '#6fbf5a')
     t.ret(0, 3, L, 1, '#e8e2f2'); t.ret(0, 6, L, 1, '#c9c2dc'); return t
 def predio(cor, L, H, sem, tipo='tijolo', loja=None, acesa=0.0, quadro='#f4eefc'):
-    t, r = parede(L, H, cor, tipo, sem); rnd = random.Random(sem); base = 10 if loja else 0; y = 3
+    t, r = parede(L, H, cor, tipo, sem); rnd = random.Random(sem); base = 12 if loja else 0; y = 5
+    t.ret(0, 0, L, 2, r[5]); t.ret(0, 2, L, 1, r[1]); [t.ret(x, 2, 2, 1, r[5]) for x in range(1, L, 4)]
     while y + 5 < H - base - 1:
         n = L // 13; e = (L - n * 13) // 2
-        for i in range(n): janela(t, e + 3 + i * 13, y, 7, 4, quadro, rnd.choice([JAN, JAN2]) if rnd.random() < acesa else None)
+        for i in range(n):
+            x = e + 3 + i * 13; janela(t, x, y, 7, 5, quadro, rnd.choice([JAN, JAN2]) if rnd.random() < acesa else None); q = rnd.random()
+            if q < 0.22: t.ret(x, y + 3, 6, 3, '#c9d0e4'); t.ret(x, y + 3, 6, 1, '#ffffff'); t.ret(x + 1, y + 5, 3, 1, '#6a6488')                      # ar-condicionado
+            elif q < 0.45: flores(t, x - 1, y + 4, 9, sem + i)
+            elif q < 0.6: t.ret(x, y, 3, 5, '#ff9ab0' if i % 2 else '#ffe0a0'); t.ret(x + 5, y, 2, 5, '#ff9ab0' if i % 2 else '#ffe0a0')                 # cortina
         y += 8
     if loja:
         a, b, letra = loja; yy = H - base; t.ret(0, yy - 1, L, base + 1, r[1]); w = (L - 16) // 2
         for x in (3, L - 3 - w):
-            t.ret(x, yy + 3, w, 5, JAN if acesa else VID[1]); t.moldura(x - 1, yy + 2, w + 2, 7, quadro)
+            t.ret(x, yy + 3, w, 7, JAN if acesa else VID[1]); t.moldura(x - 1, yy + 2, w + 2, 9, quadro)
             if not acesa:
-                for j in range(5): t.px(x + 6 - j, yy + 3 + j, VID[3]); t.px(x + 9 - j, yy + 3 + j, VID[2])
-            for k in range(x + 2, x + w - 2, 5): t.ret(k, yy + 6, 2, 2, rnd.choice(['#ff5a7a', '#ffd23f', '#3fc46a', '#8a5ae0']))
-        porta(t, L // 2 - 3, yy + 2, 6, base - 3, '#7a4a2a'); toldo(t, 1, yy - 2, L - 2, 3, a, b); letreiro(t, L // 2 - 14, yy - 7, 28, 5, letra, '#ffffff', sem + 3)
+                for j in range(7): t.px(x + 8 - j, yy + 3 + j, VID[3]); t.px(x + 9 - j, yy + 3 + j, VID[3]); t.px(x + 12 - j, yy + 3 + j, VID[2])
+            for k in range(x + 2, x + w - 3, 5): q = rampa(rnd.choice(['#ff5a7a', '#ffd23f', '#3fc46a', '#8a5ae0', '#ff8a2e'])); t.ret(k, yy + 7, 3, 3, q[3]); t.ret(k, yy + 7, 3, 1, q[5])
+        porta(t, L // 2 - 3, yy + 2, 6, base - 3, '#7a4a2a'); t.ret(1, yy + 2, L - 2, 1, r[0]); toldo(t, 1, yy - 3, L - 2, 5, a, b); t.ret(L // 2 - 16, yy - 10, 32, 7, rampa(letra)[1]); letreiro(t, L // 2 - 15, yy - 10, 30, 6, letra, '#ffffff', sem + 3); t.ret(L // 2 - 15, yy - 10, 30, 1, rampa(letra)[5])
     return t
 def vidro(L, H, cor, sem, acesa=0.0):
     t = Tela(L, H); r = rampa(cor); rnd = random.Random(sem); t.ret(0, 0, L, H, r[1])
@@ -90,15 +100,17 @@ def vidro(L, H, cor, sem, acesa=0.0):
     t.ret(0, 0, L, 1, '#ffffff'); return t
 def neon(L, H, cor, sem, c1, c2):
     t, r = parede(L, H, cor, 'liso', sem); rnd = random.Random(sem)
-    for i in range(L // 12): janela(t, 4 + i * 12, 3, 7, 4, r[5], rnd.choice([JAN, NEO[1], NEO[0], None, JAN2]))
-    y = H - 11; t.ret(3, y - 6, L - 6, 6, '#120c24'); t.moldura(3, y - 6, L - 6, 6, c1); letreiro(t, 6, y - 5, L - 12, 4, '#120c24', c2, sem)
+    t.ret(0, 0, L, 1, c2); t.ret(0, 2, L, 1, r[1])
+    for i in range(L // 12): janela(t, 4 + i * 12, 4, 7, 5, r[5], rnd.choice([JAN, NEO[1], NEO[0], None, JAN2]))
+    for x in (1, L - 3): t.ret(x, 11, 2, H - 14, c1); [t.px(x + (y % 2), y, '#ffffff') for y in range(12, H - 4, 3)]
+    y = H - 11; t.ret(5, y - 8, L - 10, 8, '#120c24'); t.moldura(5, y - 8, L - 10, 8, c1); letreiro(t, 9, y - 7, L - 18, 6, '#120c24', c2, sem)
     t.ret(4, y + 2, L // 2 - 8, 7, c2); t.ret(5, y + 3, L // 2 - 10, 5, '#2a1f52'); t.ret(L // 2 + 5, y + 2, L // 2 - 9, 7, c1); t.ret(L // 2 + 6, y + 3, L // 2 - 11, 5, '#2a1f52')
     for x in range(7, L // 2 - 7, 4): t.ret(x, y + 5, 2, 3, rnd.choice(NEO))
     for x in range(L // 2 + 8, L - 8, 4): t.ret(x, y + 5, 2, 3, rnd.choice(NEO))
     porta(t, L // 2 - 3, y + 2, 6, 8, '#8f6bff'); t.ret(0, H - 1, L, 1, c1); return t
 def praia(cor, L, H, sem, a, b):
-    t, r = parede(L, H, cor, 'tabua', sem); rnd = random.Random(sem); janela(t, 7, 3, 9, 5, '#ffffff'); janela(t, L - 16, 3, 9, 5, '#ffffff'); toldo(t, 4, H - 9, L - 8, 3, a, b)
-    t.ret(5, H - 5, L - 10, 3, VID[1]); porta(t, L // 2 - 3, H - 8, 6, 7, '#2f9ae0'); letreiro(t, L // 2 - 9, 2, 18, 5, '#ffffff', a, sem)
+    t, r = parede(L, H, cor, 'tabua', sem); rnd = random.Random(sem); t.ret(0, 0, L, 2, '#ffffff'); t.ret(0, 2, L, 1, r[1]); janela(t, 7, 5, 9, 6, '#ffffff', None, a); janela(t, L - 16, 5, 9, 6, '#ffffff', None, a); t.ret(4, H - 6, L - 8, 1, r[0]); toldo(t, 3, H - 11, L - 6, 5, a, b)
+    t.ret(5, H - 5, L - 10, 3, VID[1]); porta(t, L // 2 - 3, H - 8, 6, 7, '#2f9ae0'); t.ret(L // 2 - 11, 3, 22, 8, a); letreiro(t, L // 2 - 10, 4, 20, 6, '#ffffff', a, sem)
     for i, x in enumerate(range(8, L - 10, 7)):
         if abs(x - L // 2) > 6: t.arred(x, H - 6, 3, 5, ['#ff5a7a', '#ffd23f', '#2aa8d8', '#3fc46a'][i % 4], 1); t.ret(x + 1, H - 5, 1, 3, '#ffffff')
     return t
@@ -197,7 +209,7 @@ def cruzamento(id):
         for y0 in (0, CRUZ - 2): t.ret(m + 84 if l > 0 else 0, y0, LARG // 2 - 84, 2, rampa(C[2])[3])
     return t
 
-def muro(id, L=96, H=10):
+def muro(id, L=96, H=12):
     if id == 'bairro': t = Tela(L, H); a, b = cerca(1), cerca(1); t.cola(a, 0, 1); t.cola(b, 56, 1); t.ret(0, 0, L, 1, '#6fbf5a'); return t
     if id == 'praia': t, r = parede(L, H, '#f0c890', 'tabua', 3); [t.ret(x, 0, 1, H, r[1]) for x in range(0, L, 12)]; return t
     t, r = parede(L, H, '#a8788a' if id == 'centro' else '#3f3a74', 'tijolo', 4); rnd = random.Random(3)
@@ -207,12 +219,12 @@ def muro(id, L=96, H=10):
 FACH = {   # nome: (fachada, telhado). O jogo sorteia por bairro
     'bairro': [(casa('#ffd98a', '#c8443a', '#3f8f6a', 1), telha(62, '#e0574a')), (casa('#a8dcf0', '#ffffff', '#2f6ab0', 2), telha(62, '#5a7ae0')), (casa('#ffb8c4', '#6a4ae0', '#ffffff', 3), telha(62, '#a85ac0')),
                (casa('#c8ec9a', '#ff8a2e', '#3f7a3a', 4), telha(62, '#e88a3a')), (sebe(1), quintal(58, 1)), (cerca(1), quintal(56, 2)), (casa('#fff4e0', '#2f9a8a', '#2f9a8a', 6), telha(62, '#3f9a9a'))],
-    'centro': [(predio('#c8583f', 68, 24, 1, 'tijolo', ('#2fae5a', '#ffffff', '#1f7a44')), laje(68, '#9a8f9f', 1)), (predio('#e0b070', 74, 22, 2, 'liso', ('#ff4d5e', '#ffffff', '#c8243c')), laje(74, '#b09a8a', 2)), (vidro(72, 27, '#4a9ad0', 3), laje(72, '#8a94b0', 3)),
-               (predio('#8a6ab0', 66, 25, 4, 'tijolo', ('#ffc21a', '#ffffff', '#a8620a')), laje(66, '#8f86a6', 4)), (predio('#5f8fa8', 70, 23, 5, 'tijolo', ('#ff8a2e', '#fff0d0', '#c8500a')), laje(70, '#7f8f9f', 5)), (vidro(64, 25, '#3fb0a0', 6), laje(64, '#8fa89f', 6))],
-    'neon': [(neon(72, 25, '#4a3a86', 1, NEO[0], NEO[1]), laje(72, '#4a4078', 1, NEO[0])), (neon(66, 23, '#2f4a8a', 2, NEO[1], NEO[3]), laje(66, '#3a4678', 2, NEO[1])), (neon(76, 26, '#6a2f7a', 3, NEO[3], NEO[0]), laje(76, '#54386a', 3, NEO[3])),
-             (vidro(64, 27, '#3a4aa0', 4, 0.5), laje(64, '#3f4478', 4, NEO[5])), (neon(70, 24, '#2f5f7a', 5, NEO[4], NEO[2]), laje(70, '#38506a', 5, NEO[2]))],
-    'praia': [(praia('#8fe0d8', 64, 18, 1, '#ff5a7a', '#ffffff'), telha(64, '#ff8a6a')), (praia('#ffc4a0', 70, 18, 2, '#2aa8d8', '#ffffff'), telha(70, '#3fb0c8')), (praia('#fff0a8', 62, 17, 3, '#ff8a2e', '#fff6d8'), laje(62, '#f0dcc0', 3)),
-              (praia('#e8b8f0', 66, 18, 4, '#2fae7a', '#ffffff'), telha(66, '#a878d8')), (sebe(5), quintal(58, 3)), (praia('#ffffff', 68, 18, 6, '#2f6ae0', '#ffffff'), telha(68, '#4a8ae8'))]}
+    'centro': [(predio('#c8583f', 68, 30, 1, 'tijolo', ('#2fae5a', '#ffffff', '#1f7a44')), laje(68, '#9a8f9f', 1)), (predio('#e0b070', 74, 31, 2, 'liso', ('#ff4d5e', '#ffffff', '#c8243c')), laje(74, '#b09a8a', 2)), (vidro(72, 31, '#4a9ad0', 3), laje(72, '#8a94b0', 3)),
+               (predio('#8a6ab0', 66, 32, 4, 'tijolo', ('#ffc21a', '#ffffff', '#a8620a')), laje(66, '#8f86a6', 4)), (predio('#5f8fa8', 70, 30, 5, 'tijolo', ('#ff8a2e', '#fff0d0', '#c8500a')), laje(70, '#7f8f9f', 5)), (vidro(64, 30, '#3fb0a0', 6), laje(64, '#8fa89f', 6))],
+    'neon': [(neon(72, 31, '#4a3a86', 1, NEO[0], NEO[1]), laje(72, '#4a4078', 1, NEO[0])), (neon(66, 29, '#2f4a8a', 2, NEO[1], NEO[3]), laje(66, '#3a4678', 2, NEO[1])), (neon(76, 32, '#6a2f7a', 3, NEO[3], NEO[0]), laje(76, '#54386a', 3, NEO[3])),
+             (vidro(64, 31, '#3a4aa0', 4, 0.5), laje(64, '#3f4478', 4, NEO[5])), (neon(70, 30, '#2f5f7a', 5, NEO[4], NEO[2]), laje(70, '#38506a', 5, NEO[2]))],
+    'praia': [(praia('#8fe0d8', 64, 25, 1, '#ff5a7a', '#ffffff'), telha(64, '#ff8a6a')), (praia('#ffc4a0', 70, 25, 2, '#2aa8d8', '#ffffff'), telha(70, '#3fb0c8')), (praia('#fff0a8', 62, 24, 3, '#ff8a2e', '#fff6d8'), laje(62, '#f0dcc0', 3)),
+              (praia('#e8b8f0', 66, 25, 4, '#2fae7a', '#ffffff'), telha(66, '#a878d8')), (sebe(5), quintal(58, 3)), (praia('#ffffff', 68, 25, 6, '#2f6ae0', '#ffffff'), telha(68, '#4a8ae8'))]}
 def brilho(t):
     o = Tela(t.w, t.h)
     for c in set(LUZ): m = (t.a[:, :, 0] == c[0]) & (t.a[:, :, 1] == c[1]) & (t.a[:, :, 2] == c[2]) & (t.a[:, :, 3] > 0); o.a[m] = t.a[m]

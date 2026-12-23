@@ -54,7 +54,6 @@ TEXTOS.es = {
   onda_livre: "¡VÍA LIBRE! ¡MANTÉN!",
   onda_rush: "¡HORA PUNTA!",
   onda_multidao: "¡MULTITUD!",
-  bem_vindo: "LLEGASTE A",
   bairro_bairro: "VILLA VERDE",
   bairro_centro: "CENTRO",
   bairro_neon: "NEON CITY",
@@ -86,5 +85,13 @@ TEXTOS.es = {
   carro_tubarao: "Tiburón",
   carro_neon: "Neón",
   carro_ovni: "Ovni",
-  carro_ouro: "Rey de oro"
+  carro_ouro: "Rey de oro",
+  nivel: "NIVEL {0}",
+  onda_obras: "¡OBRAS!",
+  onda_apagao: "¡APAGÓN!",
+  policia: "¡POLICÍA!",
+  troque: "¡CAMBIA DELANTE/ATRÁS!",
+  acerte_et: "¡DALE AL ALIEN!",
+  febre: "¡MODO FIEBRE!",
+  febre_sub: "¡TODO DA PUNTOS!"
 };
