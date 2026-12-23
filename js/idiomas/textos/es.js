@@ -93,5 +93,18 @@ TEXTOS.es = {
   troque: "¡CAMBIA DELANTE/ATRÁS!",
   acerte_et: "¡DALE AL ALIEN!",
   febre: "¡MODO FIEBRE!",
-  febre_sub: "¡TODO DA PUNTOS!"
+  febre_sub: "¡TODO DA PUNTOS!",
+  bairro_neve: "NIEVE",
+  escolha: "¡ELIGE UN LADO!",
+  rota_ouro: "ORO",
+  rota_ets: "ALIENS",
+  rota_calma: "CALMA",
+  ev_ladrao: "¡ATRAPA AL LADRÓN!",
+  ev_patos: "¡PATITOS! ¡NO DISPARES!",
+  ev_ovni: "¡PLATILLO VOLADOR!",
+  ev_raio: "¡TORMENTA DE RAYOS!",
+  ev_turbo: "¡TURBO! ¡PUNTOS x2!",
+  ev_caminhao: "¡DALE A LOS REGALOS!",
+  salvos: "¡PATITOS A SALVO!",
+  pegou: "¡ATRAPADO!"
 };

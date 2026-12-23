@@ -190,6 +190,21 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     // ---- usar o poder na corrida: tecla 2 no PC, dedo no botão no celular ----
     await limpar(pg); if (tipo === "toque") await toca("#hab2"); else { await pg.keyboard.press("Digit2", { delay: 60 }); await espera(60); }
     confere("poder na corrida: câmera lenta liga e a recarga começa", await pg.ev(() => { const c = Jogo._estado.c; return c.ativa.lento > 3 && c.hab.lento.recarga > 20 && !el("hab2").classList.contains("pronta") && el("hab1").classList.contains("pronta"); }), JSON.stringify(await corrida(pg, "[c.ativa, c.hab]")));
+    // ---- bifurcação: escolher com o cartão (dedo ou clique) e com as teclas, virar de verdade; e cada evento desenhado ----
+    const irFork = () => pg.ev(() => { Jogo.nova(); const c = Jogo._estado.c; let i = 0; while (!(c.fork && c.fork.fork.visto) && i++ < 9000) { c.semTiro = 0; Corrida.passo(c, 1 / 60, false); c.perdidos = 0; } c.coisas.length = 0; window._jp = window._jp || Jogo.passo; return c.fork.fork.escolha; });
+    await irFork(); await espera(400);   // os cartões entram com uma animação curta
+    const cart = await pg.ev(() => { const r = (id) => el(id).getBoundingClientRect(), a = r("cartaE"), b = r("cartaD"), sob = (p, q) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1, outros = ["btnLugar", "hab1", "hab2", "btnPausa", "hudPerda", "hudMeio"].map(r).filter((q) => q.width);
+      return { ve: !el("fork").classList.contains("escondido"), lado: innerWidth > innerHeight ? a.bottom < b.top : a.right < b.left, dentro: [a, b].every((q) => q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight && Math.min(q.width, q.height) >= 40), livre: ![a, b].some((q) => outros.some((o) => sob(q, o))) }; });
+    confere("bifurcação: 2 cartões (esquerda/direita em pé, em cima/embaixo deitado), grandes, dentro da tela e sem cobrir nada", cart.ve && cart.lado && cart.dentro && cart.livre, JSON.stringify(cart));
+    await toca("#cartaD"); const esc1 = await pg.ev(() => { const c = Jogo._estado.c; return [c.fork && c.fork.fork.escolha, el("cartaD").classList.contains("sim"), c.raioT > 0.4].join(); });
+    await pg.keyboard.press(await pg.ev(() => innerWidth > innerHeight ? "ArrowUp" : "ArrowLeft"), { delay: 50 }); await espera(70); const esc2 = await pg.ev(() => Jogo._estado.c.fork.fork.escolha);
+    confere("bifurcação: o cartão e as setas do teclado escolhem o lado (e o cartão não solta o laser)", esc1 === "1,true,false" && esc2 === -1, esc1 + " " + esc2);
+    const virou = await pg.ev(async () => { const c = Jogo._estado.c, op = c.fork.fork.op[0]; let i = 0, q = 0; while (!c.viradas && i++ < 600) { c.semTiro = 0; Jogo.passo(1 / 60); } while (c.curva && q < 80) { Jogo.passo(1 / 60); Jogo.desenhar(Visor.comecar(), 1 / 60, true); q++; } return [c.viradas, c.bairro === op.bairro, q > 15 && q < 60, el("fork").classList.contains("escondido")].join(); });
+    confere("bifurcação: o carro vira, entra no bairro escolhido e os cartões somem", virou === "1,true,true,true", virou);
+    const evs = await pg.ev(async () => { const r = []; for (const e of EVENTOS) { Jogo.nova(); const c = Jogo._estado.c; c.t = 20; let i = 0; while (!c.evento && i++ < 900) { c.saco = [e]; c.proxEvento = 0; c.semTiro = 0; c.perdidos = 0; Jogo.passo(1 / 60); } const ok = c.evento && c.evento.tipo === e; i = 0; while (c.evento && i++ < 200) { for (let k = 0; k < 5; k++) { c.semTiro = 0; c.perdidos = 0; Jogo.passo(1 / 60); } Jogo.desenhar(Visor.comecar(), 1 / 12, true); if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); } if (!ok) r.push(e); } return r.join(); });
+    confere("os 6 eventos começam e são desenhados do começo ao fim sem erro", evs === "" && !pg.erros.length, evs + " " + pg.erros.slice(0, 2).join("|"));
+    const cab = await pg.ev(() => { const r = []; for (const l of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) { trocarIdioma(l); el("fork").classList.remove("escondido"); ["ouro", "dobro", "ets", "calma", "cura"].forEach((b) => { const s = el("cartaE").querySelector("span"); s.textContent = Jogo.rotulo(b); if (s.scrollWidth > s.clientWidth + 1) r.push(l + ":" + b); }); const t = el("forkTitulo"); t.classList.remove("escondido"); if (t.getBoundingClientRect().left < 0) r.push(l + ":titulo"); } trocarIdioma("en"); return r.join(" "); });
+    confere("bifurcação: nome do prêmio cabe no cartão nos 15 idiomas", cab === "", cab);
     log = await pg.ev(() => window.__poki.log);
     confere("gameplayStart/Stop nunca repetem seguidos", semRepetir(log));
     confere("nenhum evento durante anúncio (nem Game Events)", nadaNoAnuncio(log));
@@ -241,14 +256,14 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   await pg.keyboard.press("Enter", { delay: 50 }); await espera(300);
   confere("Enter no menu começa direto (sem anúncio na 1ª partida, sem esperar outro toque)", await pg.ev(() => Telas.atual === "jogo" && window.__poki.log.includes("gameplayStart") && !window.__poki.log.includes("commercialBreak") && Jogo._estado.c.s > 5));
   await pg.context().close();
-  // uma corrida inteira de verdade, com um jogador mediano, passando pelos 4 bairros, sem erro
+  // uma corrida inteira de verdade, com um jogador mediano, passando por pelo menos 4 dos 5 bairros, sem erro
   pg = await abrir({ viewport: { width: 836, height: 470 } });
   await pg.mouse.click(400, 200); await espera(200);
   const longa = await pg.ev(async () => {
     const vistos = {}, c = Jogo._estado.c, p = { atraso: 0.1, erro: 0.13, folga: 0.28, medo: 4.2, cego: 0.2 }, era = Entrada.segurando; Entrada.segurando = (a) => a === "acao1" ? Corrida.piloto(c, p) : era(a); let q = 0;
     while (c.t < 125 && Telas.atual === "jogo") { for (let i = 0; i < 30; i++) { Jogo.passo(1 / 60); if (c.perdidos > 420) c.perdidos = 200; } vistos[c.bairro] = 1; if (q++ % 3 === 0) { Jogo.desenhar(Visor.comecar(), 0.05, true); await new Promise((r) => setTimeout(r, 0)); } }
     Entrada.segurando = era; return { t: Math.round(c.t), bairros: Object.keys(vistos).length, pontos: Math.round(c.pontos), coisas: c.coisas.length, quadras: c.quadras.length, part: Cena.particulas.length }; });
-  confere("2 minutos de corrida pelos 4 bairros sem erro e sem acumular coisas", longa.t >= 124 && longa.bairros === 4 && longa.pontos > 1000 && longa.coisas < 220 && longa.quadras < 12 && longa.part <= 520 && !pg.erros.length, JSON.stringify(longa) + " " + pg.erros.slice(0, 2).join("|"));
+  confere("2 minutos de corrida por 4 bairros ou mais sem erro e sem acumular coisas", longa.t >= 124 && longa.bairros >= 4 && longa.pontos > 1000 && longa.coisas < 220 && longa.quadras < 12 && longa.part <= 520 && !pg.erros.length, JSON.stringify(longa) + " " + pg.erros.slice(0, 2).join("|"));
   await pg.context().close();
   // dentro de um quadro isolado (iframe sandbox sem a mesma origem): nada de ler pixels nem depender de localStorage ou fonte
   const cxq = await br.newContext({ viewport: { width: 836, height: 470 } }), pgq = await cxq.newPage(), errosq = []; pgq.on("pageerror", (e) => errosq.push(e.message)); await pgq.route(/poki\.com/, (r) => r.abort());

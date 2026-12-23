@@ -93,5 +93,18 @@ TEXTOS.tr = {
   troque: "ÖN/ARKA DEĞİŞTİR!",
   acerte_et: "UZAYLIYI VUR!",
   febre: "ATEŞ MODU!",
-  febre_sub: "HER ŞEY PUAN!"
+  febre_sub: "HER ŞEY PUAN!",
+  bairro_neve: "KAR",
+  escolha: "BİR YÖN SEÇ!",
+  rota_ouro: "ALTIN",
+  rota_ets: "UZAYLI",
+  rota_calma: "SAKİN",
+  ev_ladrao: "HIRSIZI YAKALA!",
+  ev_patos: "ÖRDEKLER! ATEŞ ETME!",
+  ev_ovni: "UÇAN DAİRE!",
+  ev_raio: "YILDIRIM FIRTINASI!",
+  ev_turbo: "TURBO! PUAN x2!",
+  ev_caminhao: "HEDİYELERİ VUR!",
+  salvos: "ÖRDEKLER KURTULDU!",
+  pegou: "YAKALANDI!"
 };

@@ -93,5 +93,18 @@ TEXTOS.ro = {
   troque: "SCHIMBĂ FAȚĂ/SPATE!",
   acerte_et: "LOVEȘTE EXTRATERESTRUL!",
   febre: "MOD FEBRĂ!",
-  febre_sub: "TOTUL DĂ PUNCTE!"
+  febre_sub: "TOTUL DĂ PUNCTE!",
+  bairro_neve: "ZĂPADĂ",
+  escolha: "ALEGE O PARTE!",
+  rota_ouro: "AUR",
+  rota_ets: "ALIENI",
+  rota_calma: "LINIȘTE",
+  ev_ladrao: "PRINDE HOȚUL!",
+  ev_patos: "RĂȚUȘTE! NU TRAGE!",
+  ev_ovni: "FARFURIE ZBURĂTOARE!",
+  ev_raio: "FURTUNĂ CU FULGERE!",
+  ev_turbo: "TURBO! PUNCTE x2!",
+  ev_caminhao: "LOVEȘTE CADOURILE!",
+  salvos: "RĂȚUȘTE SALVATE!",
+  pegou: "PRINS!"
 };

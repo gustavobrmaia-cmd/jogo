@@ -93,5 +93,18 @@ TEXTOS.en = {
   troque: "SWITCH FRONT/BACK!",
   acerte_et: "ZAP THE ALIEN!",
   febre: "FEVER MODE!",
-  febre_sub: "EVERYTHING SCORES!"
+  febre_sub: "EVERYTHING SCORES!",
+  bairro_neve: "SNOW",
+  escolha: "PICK A SIDE!",
+  rota_ouro: "GOLD",
+  rota_ets: "ALIENS",
+  rota_calma: "CALM",
+  ev_ladrao: "CATCH THE THIEF!",
+  ev_patos: "DUCKLINGS! HOLD FIRE!",
+  ev_ovni: "FLYING SAUCER!",
+  ev_raio: "LIGHTNING STORM!",
+  ev_turbo: "TURBO! POINTS x2!",
+  ev_caminhao: "ZAP THE GIFTS!",
+  salvos: "DUCKLINGS SAVED!",
+  pegou: "GOTCHA!"
 };

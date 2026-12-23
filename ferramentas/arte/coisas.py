@@ -62,6 +62,45 @@ def pombo(q):
         t.oval(6, 6.5, 1.8, 3.6, c[1]); t.oval(6, 3, 1.5, 1.5, '#4fae9a'); t.px(6, 1, '#ff9d2e'); t.ret(5, 10, 3, 2, '#ffffff')
     return t.contorno(CONT)
 
+# ---------- bichos e coisas dos eventos ----------
+def pata(q, filhote=False):
+    D = 13 if filhote else 17; t = Tela(D, D); c = (D - 1) / 2; b = [0, 1, 0, -1][q]; cor = '#ffe23a' if filhote else '#ffffff'; r = rampa(cor); k = 0.72 if filhote else 1
+    for l in (-1, 1): t.ret(round(c + l * 3 * k - 0.5), round(c - 2 * k - (b * l) * 1.4), 2, 3, '#ff8a1f')
+    t.oval(c + b * 0.3, c + 1.6 * k, 4.6 * k, 5.6 * k, r[2]); t.oval(c + b * 0.3 - 0.5, c + 1.1 * k, 3.7 * k, 4.6 * k, r[4])
+    if not filhote:
+        for l in (-1, 1): t.oval(c + l * 3.2, c + 2.4, 1.6, 3.6, '#c9d0e4'); t.oval(c + l * 3.0, c + 2.0, 1.1, 2.8, '#ffffff')
+        t.ret(round(c) - 1, round(c + 6), 3, 1, '#c9d0e4')
+    t.oval(c, c - 3.4 * k, 2.9 * k, 2.8 * k, r[2]); t.oval(c - 0.3, c - 3.7 * k, 2.3 * k, 2.2 * k, r[5] if filhote else '#ffffff'); t.ret(round(c - 1), round(c - 7.4 * k), 3, 2, '#ff8a1f'); t.px(round(c - 1), round(c - 7.4 * k), '#ffc05c')
+    for l in (-1, 1): t.px(round(c + l * 1.6), round(c - 4.2 * k), CONT)
+    return t.contorno(CONT)
+def caixa():
+    t = Tela(16, 16); t.arred(0, 0, 16, 16, '#9a6230', 1); t.ret(1, 0, 14, 14, '#d8a05c'); t.ret(1, 0, 14, 1, '#f0c890'); t.ret(6, 0, 4, 15, '#f4e0b0'); t.ret(6, 0, 4, 1, '#ffffff'); t.ret(2, 10, 3, 1, '#8a5428'); t.ret(2, 12, 3, 1, '#8a5428'); t.ret(12, 3, 2, 3, '#c8443a'); return t.contorno(CONT)
+def presente():
+    t = Tela(17, 17); t.arred(1, 2, 15, 14, '#b81e5a', 1); t.arred(1, 2, 15, 12, '#ff4d8a', 1); t.ret(2, 2, 13, 1, '#ffb0cc'); t.ret(7, 2, 3, 14, '#ffe23a'); t.ret(1, 8, 15, 3, '#ffe23a'); t.ret(7, 2, 1, 14, '#fff6b0'); t.ret(1, 8, 15, 1, '#fff6b0')
+    for l in (-1, 1): t.oval(8 + l * 3.4, 7.6, 2.8, 2.1, '#e0a010'); t.oval(8 + l * 3.4, 7.2, 2.2, 1.5, '#ffe23a'); t.px(8 + l * 3, 7, '#fff6b0')
+    t.oval(8, 7.5, 1.5, 1.5, '#ffc21a'); return t.contorno(CONT)
+def boneco():
+    t = Tela(20, 20); t.cola(volume(19, [(9, 10.5, 7.6, 0)], '#e4ecf8', 1, 0, claro=0.9, escuro=0.28), 0, 0); t.cola(volume(13, [(6, 6, 5, 0)], '#f2f6fc', 1, 0, claro=0.9, escuro=0.25), 3, 1)
+    t.linha(1, 9, -1, 6, '#6a4a2a'); t.linha(17, 9, 19, 5, '#6a4a2a'); t.ret(4, 9, 11, 2, '#ff4d5e'); t.ret(12, 10, 2, 5, '#c8243c'); t.oval(9, 5.6, 3.6, 3.4, '#2a2238'); t.oval(8.7, 5.2, 2.6, 2.4, '#4b4663'); t.ret(8, 1, 3, 2, '#ff8a1f'); return t.contorno(CONT)
+def pinheiro(D, sem):   # visto de cima: três camadas de pontas com neve e bolinhas
+    t = Tela(D, D); c = (D - 1) / 2; rnd = random.Random(sem); r = rampa('#2f8a5a', 7)
+    for camada, (R0, n) in enumerate(((0.49, 11), (0.36, 9), (0.22, 7))):
+        for y in range(D):
+            for x in range(D):
+                dx, dy = x - c, y - c; q = math.hypot(dx, dy) / D; a = math.atan2(dy, dx) + camada * 0.4; b = R0 * (0.80 + 0.20 * abs(math.cos(a * n / 2)))
+                if q <= b: luz = 2.2 + camada * 0.8 - (dx + dy) / D * 2.6; t.px(x, y, '#ffffff' if q > b - 0.07 and dx + dy < D * 0.22 else '#cfdcf0' if q > b - 0.05 else r[max(0, min(6, int(round(luz))))])
+    for i in range(7): a = i / 7 * math.tau + 0.3; q = D * (0.2 if i % 2 else 0.33); x, y = round(c + math.cos(a) * q), round(c + math.sin(a) * q); co = ['#ff4d5e', '#ffd23f', '#35a0ff'][i % 3]; t.ret(x, y, 2, 2, co); t.px(x, y, '#ffffff')
+    t.oval(c, c, 2.4, 2.4, '#ffd23f'); t.px(round(c), round(c), '#ffffff'); return t.contorno(CONT)
+def disco(q):
+    """disco voador grande visto de cima"""
+    D = 58; t = Tela(D, D); c = (D - 1) / 2; r = rampa('#8f9ac8', 7)
+    for y in range(D):
+        for x in range(D):
+            dx, dy = x - c, y - c; d = math.hypot(dx, dy)
+            if d <= 28.4: a = math.atan2(dy, dx); luz = 3.1 - (dx + dy) / 28 * 1.5 + (0.9 if d > 26 else 0) - (1.2 if 17.5 < d < 19 else 0) - (0.7 if int((a + math.pi) / math.tau * 16) % 2 and d > 19 else 0); t.px(x, y, r[max(0, min(6, int(round(luz))))])
+    for i in range(12): a = i / 12 * math.tau; x, y = c + math.cos(a) * 23, c + math.sin(a) * 23; co = ['#58f08a', '#ff5ad8', '#ffe23a'][(i + q) % 3]; t.oval(x, y, 2.1, 2.1, rampa(co)[1 if (i + q) % 2 else 3]); t.px(round(x - 0.6), round(y - 0.6), '#ffffff' if (i + q) % 2 == 0 else rampa(co)[4])
+    t.cola(volume(29, [(14, 14, 13, 0)], '#3fd8a0', 2, 0, claro=0.7), round(c - 14), round(c - 14)); g = et(0); t.cola(g, round(c - 14), round(c - 14)); t.oval(c - 6, c - 8, 3, 1.6, '#ffffff', 200); return t.contorno(CONT)
+
 # ---------- plantas ----------
 def copa(D, cor, semente, flor=None):
     rnd = random.Random(semente); c = (D - 1) / 2; b = [(c, c, D * 0.30, 0)]
@@ -195,6 +234,9 @@ def caco(tipo):
     if tipo == 'fruta': t.oval(3.5, 4, 2.8, 2.8, '#ff8a1f'); t.oval(3, 3.5, 1.6, 1.6, '#ffc05c'); t.ret(3, 0, 2, 1, '#3f9a45')
     if tipo == 'pano': t.arred(0, 1, 8, 5, '#ff4d5e'); t.ret(2, 1, 2, 5, '#ffffff'); t.ret(6, 1, 1, 5, '#ffffff'); t.ret(0, 5, 8, 1, '#b8243c')
     return t.contorno(CONT) if tipo in ('roda', 'fruta', 'metal') else t
+def nota(): t = Tela(9, 6); t.ret(0, 0, 9, 6, '#3f9a5a'); t.ret(0, 0, 9, 5, '#8fe08a'); t.oval(4, 2, 1.4, 1.4, '#3f9a5a'); t.px(1, 1, '#ffffff'); t.px(7, 3, '#ffffff'); return t
+def pena(): t = Tela(7, 5); t.oval(3, 2, 3, 1.4, '#ffffff'); t.linha(0, 3, 6, 1, '#c9d0e4'); return t
+def neveCaco(): t = Tela(6, 6); t.oval(2.5, 2.5, 2.5, 2.5, '#ffffff'); t.px(4, 4, '#cfdcf0'); t.px(3, 5, '#cfdcf0'); return t
 def estrela(q):
     t = Tela(13, 13); m = [6, 4, 2, 4][q]
     for d in range(m + 1):
@@ -263,6 +305,9 @@ def todos():
     for k in ('tijolo', 'vidro', 'madeira', 'folha', 'roda', 'metal', 'carta', 'fruta', 'pano'): p['c_' + k] = caco(k)
     p['chamusco'] = chamusco(); p['d_poca'] = poca(); p['d_pocaN'] = poca(True); p['d_seta'] = seta(); p['d_bueiro'] = bueiro(); p['d_folhas'] = folhas(['#7ad13f', '#3f9a45', '#ffd23f'], 3); p['d_folhasO'] = folhas(['#f0962e', '#c8502a', '#ffd23f'], 5); p['d_petalas'] = folhas(['#ff9ad0', '#ffffff', '#f08ac0'], 7); p['d_amarelinha'] = amarelinha(); p['d_grade'] = grade()
     p['arvore0'] = copa(34, '#3fae4a', 3); p['arvore1'] = copa(32, '#5cb832', 11); p['arvore2'] = copa(33, '#f07ab8', 5, '#ffd0e8'); p['arvore3'] = copa(33, '#f08a2a', 9); p['arvoreX'] = queimada(29, 4)
+    for q in range(4): p['pata%d' % q] = pata(q); p['pato%d' % q] = pata(q, True)
+    for q in range(2): p['disco%d' % q] = disco(q)
+    p['caixa'] = caixa(); p['presente'] = presente(); p['boneco'] = boneco(); p['pinheiro0'] = pinheiro(34, 1); p['pinheiro1'] = pinheiro(31, 5); p['c_nota'] = nota(); p['c_pena'] = pena(); p['c_neve'] = neveCaco()
     p['palmeira0'] = palmeira(); p['palmeira1'] = palmeira('#58b83a'); p['palmeiraX'] = queimada(31, 8)
     p['hidrante'] = hidrante(); p['lixeira'] = lixeira(); p['lixeiraX'] = lixeira(True); p['correio'] = correio(); p['banco'] = banco(); p['cone'] = cone(); p['vaso0'] = vaso('#ff5a8a'); p['vaso1'] = vaso('#ffd23f')
     p['barraca0'] = barraca(0); p['barraca1'] = barraca(1); p['mesa0'] = mesa('#2aa8d8', '#ffffff'); p['mesa1'] = mesa('#ff8a2e', '#fff0d0')

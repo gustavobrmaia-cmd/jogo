@@ -1,4 +1,4 @@
-# Fachadas (vistas de frente, o jogo deita na lateral da rua com perspectiva), telhados e chão dos 4 bairros.
+# Fachadas (vistas de frente, o jogo deita na lateral da rua com perspectiva), telhados e chão dos 5 bairros.
 import math, random
 from pincel import Tela, rampa, hexa
 from coisas import copa, guarda
@@ -116,6 +116,22 @@ def praia(cor, L, H, sem, a, b):
     return t
 
 # ---------- telhados (L ao longo da rua x 64 de fundo; a borda de baixo encosta na rua) ----------
+def nevada(t, sem):   # neve no beiral, pisca-pisca e montinhos no pé da parede
+    rnd = random.Random(sem); L, H = t.w, t.h; t.ret(0, 0, L, 3, '#ffffff')
+    for x in range(L):
+        k = 3 + int(1.4 + 1.4 * math.sin(x * 0.55 + sem)); t.ret(x, 3, 1, k - 3, '#ffffff'); t.px(x, k, '#b8cbe8')
+    for i, x in enumerate(range(3, L - 2, 5)): t.px(x, 6 + (i % 2), ['#ff4d5e', '#ffd23f', '#3fc46a', '#35a0ff'][i % 4]); t.px(x, 5 + (i % 2), '#3a4470')
+    for x in range(L):
+        k = int(1.6 + 1.5 * math.sin(x * 0.3 + sem * 2)); t.ret(x, H - 1 - max(0, k), 1, max(0, k) + 1, '#ffffff')
+    return t
+def telhaneve(L, cor, sem):
+    from coisas import ruido
+    t = telha(L, cor); n = ruido(64, sem, (3, 6, 12)); m = lambda k: '#%02x%02x%02x' % tuple(round(a * (1 - k) + b * k) for a, b in zip(hexa(cor)[:3], (244, 249, 255))); r = [m(0.55), m(0.74), m(0.86)]
+    for y in range(64):
+        for x in range(L):
+            v = n[y, x % 64] + (0.24 if 5 < y < 61 else 0.02)
+            if v > 0.45: t.px(x, y, r[0] if v < 0.49 else r[1] if v < 0.55 or y > 26 and y % 8 == 0 else r[2])
+    t.ret(0, 24, L, 4, '#ffffff'); t.ret(0, 28, L, 1, r[0]); t.ret(L - 1, 0, 1, 64, r[0]); t.ret(0, 0, 1, 64, '#ffffff'); return t
 def telha(L, cor):
     D = 64; t = Tela(L, D); r = rampa(cor)
     for y in range(D):
@@ -160,7 +176,8 @@ def quintal(L, sem):
 LARG, PER, CRUZ = 320, 128, 74
 CHAO = {   # asfalto, faixa, meio-fio, calçada, junta, detalhe, terreno
     'bairro': ('#7b7f96', '#ffffff', '#d8d2e0', '#cfc6cc', '#b0a5b2', '#74c04e', '#6cc04a'), 'centro': ('#736d86', '#ffd95a', '#cfc4cc', '#b9aab4', '#988a9a', '#a08fa0', '#5a4f6a'),
-    'neon': ('#4a4672', '#5ff0ff', '#a884e8', '#6a5a9a', '#54457f', '#7f6cb8', '#2a2248'), 'praia': ('#95909e', '#ffffff', '#fff0d0', '#f2d79a', '#d8b878', '#ffe9b8', '#f6dfa4')}
+    'neon': ('#4a4672', '#5ff0ff', '#a884e8', '#6a5a9a', '#54457f', '#7f6cb8', '#2a2248'), 'praia': ('#95909e', '#ffffff', '#fff0d0', '#f2d79a', '#d8b878', '#ffe9b8', '#f6dfa4'),
+    'neve': ('#8c98b4', '#ffe27a', '#ffffff', '#dfe8f6', '#bccbe4', '#ffffff', '#eef4fc')}
 def asfalto(t, x0, y0, w, h, cor, rnd):
     r = rampa(cor, 7, 0.3, 0.3); t.ret(x0, y0, w, h, r[3])
     for i in range(w * h // 16): t.px(x0 + rnd.randrange(w), y0 + rnd.randrange(h), r[4] if i % 2 else r[2])
@@ -209,7 +226,18 @@ def cruzamento(id):
         for y0 in (0, CRUZ - 2): t.ret(m + 84 if l > 0 else 0, y0, LARG // 2 - 84, 2, rampa(C[2])[3])
     return t
 
+def cruzGrande(id):
+    """o miolo do cruzamento da bifurcação: 172x172 e igual dos 4 lados, para o mundo poder girar 90 graus em cima dele sem emenda"""
+    import numpy as np
+    N = 172; C = CHAO[id]; t = Tela(N, N); rnd = random.Random(12); f = '#ffffff' if id != 'neon' else '#c9b8ff'; r = asfalto(t, 0, 0, N, N, C[0], rnd); k = rampa(C[2]); s = rampa(C[3], 7, 0.35, 0.3)
+    canto = Tela(N, N); canto.ret(0, 0, 21, 21, s[3]); [canto.ret(0, y, 21, 1, C[4]) for y in (6, 13)]; [canto.ret(x, 0, 1, 21, C[4]) for x in (6, 13)]; canto.ret(19, 0, 2, 21, k[4]); canto.ret(0, 19, 21, 2, k[4]); canto.ret(21, 0, 1, 22, r[1]); canto.ret(0, 21, 22, 1, r[1]); canto.a[20, 20] = 0; canto.a[21, 21] = 0
+    for x in range(24, 146, 10): canto.ret(x, 5, 6, 12, f); canto.ret(x + 5, 5, 1, 12, rampa(f)[2])
+    for q in range(4): m = np.rot90(canto.a, q); v = m[:, :, 3] > 0; t.a[v] = m[v]
+    for q in range(4):   # seta fina apontando para cada saída
+        z = Tela(N, N); y = 34; [z.ret(85 - i, y + i, 2 + i * 2, 1, C[1]) for i in range(7)]; z.ret(84, y + 7, 4, 13, C[1]); m = np.rot90(z.a, q); v = m[:, :, 3] > 0; t.a[v] = (t.a[v] * 0.45 + m[v] * 0.55).astype('uint8'); t.a[v, 3] = 255
+    return t
 def muro(id, L=96, H=12):
+    if id == 'neve': t = Tela(L, H); a = cerca(1); t.cola(a, 0, 1); t.cola(a, 56, 1); t.ret(0, 0, L, 3, '#ffffff'); t.ret(0, H - 2, L, 2, '#ffffff'); return t
     if id == 'bairro': t = Tela(L, H); a, b = cerca(1), cerca(1); t.cola(a, 0, 1); t.cola(b, 56, 1); t.ret(0, 0, L, 1, '#6fbf5a'); return t
     if id == 'praia': t, r = parede(L, H, '#f0c890', 'tabua', 3); [t.ret(x, 0, 1, H, r[1]) for x in range(0, L, 12)]; return t
     t, r = parede(L, H, '#a8788a' if id == 'centro' else '#3f3a74', 'tijolo', 4); rnd = random.Random(3)
@@ -224,7 +252,9 @@ FACH = {   # nome: (fachada, telhado). O jogo sorteia por bairro
     'neon': [(neon(72, 31, '#4a3a86', 1, NEO[0], NEO[1]), laje(72, '#4a4078', 1, NEO[0])), (neon(66, 29, '#2f4a8a', 2, NEO[1], NEO[3]), laje(66, '#3a4678', 2, NEO[1])), (neon(76, 32, '#6a2f7a', 3, NEO[3], NEO[0]), laje(76, '#54386a', 3, NEO[3])),
              (vidro(64, 31, '#3a4aa0', 4, 0.5), laje(64, '#3f4478', 4, NEO[5])), (neon(70, 30, '#2f5f7a', 5, NEO[4], NEO[2]), laje(70, '#38506a', 5, NEO[2]))],
     'praia': [(praia('#8fe0d8', 64, 25, 1, '#ff5a7a', '#ffffff'), telha(64, '#ff8a6a')), (praia('#ffc4a0', 70, 25, 2, '#2aa8d8', '#ffffff'), telha(70, '#3fb0c8')), (praia('#fff0a8', 62, 24, 3, '#ff8a2e', '#fff6d8'), laje(62, '#f0dcc0', 3)),
-              (praia('#e8b8f0', 66, 25, 4, '#2fae7a', '#ffffff'), telha(66, '#a878d8')), (sebe(5), quintal(58, 3)), (praia('#ffffff', 68, 25, 6, '#2f6ae0', '#ffffff'), telha(68, '#4a8ae8'))]}
+              (praia('#e8b8f0', 66, 25, 4, '#2fae7a', '#ffffff'), telha(66, '#a878d8')), (sebe(5), quintal(58, 3)), (praia('#ffffff', 68, 25, 6, '#2f6ae0', '#ffffff'), telha(68, '#4a8ae8'))],
+    'neve': [(nevada(casa('#e07a5a', '#3f7a4a', '#ffffff', 7), 1), telhaneve(62, '#a8483a', 1)), (nevada(casa('#6aa8c8', '#c8443a', '#ffffff', 8), 2), telhaneve(62, '#3f6a9a', 2)), (nevada(casa('#f0c878', '#2f6ab0', '#c8443a', 9), 3), telhaneve(62, '#8a5a3a', 3)),
+             (nevada(casa('#8fb88a', '#ffffff', '#c8443a', 10), 4), telhaneve(62, '#4a7a4a', 4)), (nevada(casa('#c89ad0', '#6a4ae0', '#ffffff', 11), 5), telhaneve(62, '#6a4a8a', 5))]}
 def brilho(t):
     o = Tela(t.w, t.h)
     for c in set(LUZ): m = (t.a[:, :, 0] == c[0]) & (t.a[:, :, 1] == c[1]) & (t.a[:, :, 2] == c[2]) & (t.a[:, :, 3] > 0); o.a[m] = t.a[m]
@@ -235,7 +265,7 @@ def todos():
         for i, (f, te) in enumerate(l):
             p['f_%s%d' % (b, i)] = f; p['t_%s%d' % (b, i)] = te
             if b == 'neon': p['f_%s%d_e' % (b, i)] = brilho(f); p['t_%s%d_e' % (b, i)] = brilho(te)
-        m = muro(b); p['f_%s_m' % b] = m; p['t_%s_m' % b] = quintal(96, 4) if b in ('bairro', 'praia') else laje(96, '#8a7f94' if b == 'centro' else '#3a3564', 9)
+        m = muro(b); p['f_%s_m' % b] = m; p['t_%s_m' % b] = quintal(96, 4) if b in ('bairro', 'praia') else telhaneve(96, '#7a6a8a', 9) if b == 'neve' else laje(96, '#8a7f94' if b == 'centro' else '#3a3564', 9)
         if b == 'neon': p['f_neon_m_e'] = brilho(m)
-        p['rua_' + b] = rua(b); p['cruz_' + b] = cruzamento(b)
+        p['rua_' + b] = rua(b); p['cruz_' + b] = cruzamento(b); p['cruzG_' + b] = cruzGrande(b)
     return p

@@ -9,10 +9,12 @@
 // (aí ele estoura sozinho); 500 pontos perdidos no total = fim.
 // Também: a cada bairro sobe o NÍVEL (perdas maiores); ET entre as pessoas (acertar dá ponto); POLÍCIA que cola do lado e tapa o laser da
 // frente ou o de trás (é trocar!); FEBRE quando o combo fica no máximo (uns segundos em que tudo que o laser acerta dá ponto).
-// Eventos (avisar): tiro, solta, cruz, acerto, triz, combo, estouro, alvo, et, bairro, onda, policia, febre, festa, habilidade, imune, lugar, acabou
+// BIFURCAÇÃO: de tempos em tempos um cruzamento grande; Corrida.escolher(c, -1 ou 1) e o carro vira no meio dele (a rua nova é criada na hora, com o
+// bairro e o prêmio escolhidos); sem escolha segue reto. EVENTOS sorteados entre uma e outra: ladrão, patinhos, disco voador, tempestade, turbo, mudança.
+// Avisos (avisar): fork, escolheu, vaiVirar, virou, evento, fimEvento, pegou, salvos, abduz, larga, raio, presente, tiro, solta, cruz, acerto, triz, combo, estouro, alvo, et, bairro, onda, policia, febre, festa, habilidade, imune, lugar, acabou
 // =========================
 const Corrida = (function() {
-  const D = typeof module !== "undefined" ? require("./dados.js") : { REGRAS: REGRAS, COISAS: COISAS, BAIRROS: BAIRROS, TAM_BAIRRO: TAM_BAIRRO, HAB: HAB };
+  const D = typeof module !== "undefined" ? require("./dados.js") : { REGRAS: REGRAS, COISAS: COISAS, BAIRROS: BAIRROS, ROTAS: ROTAS, EVENTOS: EVENTOS, HAB: HAB };
   const R = D.REGRAS, C = D.COISAS, LADOS = [-1, 1];
   const VISTA = 760;   // até onde a rua já está pronta à frente do carro
 
@@ -21,7 +23,9 @@ const Corrida = (function() {
     const c = { t: 0, s: 0, v: R.velMin, dif: 0, vivo: true, pontos: 0, perdidos: 0, combo: 1, comboT: 0, semTiro: 0, estouro: 0,
       atirando: false, raioT: 0, raioPts: 0, raioSujo: false, minimo: 0, lugar: op.lugar || "frente", bairro: 0, facil: !!op.facil,
       febre: 0, emFebre: 0, graca: 0, febres: 0, ets: 0, nivel: 1, proxPolicia: R.policiaDe,
-      coisas: [], quadras: [], alvos: [], geradoAte: 0, nBloco: 0, proxTransito: 3, onda: "", rodou: 0,
+      coisas: [], quadras: [], alvos: [], geradoAte: 0, nBloco: 0, proxTransito: 3,
+      fork: null, forks: 0, viradas: 0, forkS: R.forkDe, curva: null, rota: "", rotaGer: "", bairroGer: 0, visita: { 0: 0.5 }, filaOnda: [], semOnda: 0, ultOnda: "",
+      evento: null, eventos: 0, proxEvento: R.eventoDe, saco: [], turbo: 0,
       hab: {}, ativa: {}, acertos: 0, trizes: 0, maiorCombo: 1, limpoT: 0, tipos: {}, saiu: { "-1": 9, "1": 9 }, raios: { "-1": null, "1": null },
       avisar: op.avisar || function() {}, sorte: op.sorte || Math.random, revivido: false };
     Object.keys(op.habilidades || {}).forEach(function(id) { c.hab[id] = { nivel: op.habilidades[id], recarga: 0 }; });
@@ -57,17 +61,16 @@ const Corrida = (function() {
     }
   }
   function gerarQuadra(c) {
-    const s0 = c.geradoAte, bairro = Math.floor(s0 / D.TAM_BAIRRO) % D.BAIRROS.length, B = D.BAIRROS[bairro], n = c.nBloco++;
+    const s0 = c.geradoAte, bairro = c.bairroGer, B = D.BAIRROS[bairro], n = c.nBloco++, rota = c.rotaGer, ehFork = !c.fork && n >= 2 && s0 >= c.forkS;
     // dificuldade e velocidade previstas para quando o carro chegar lá
     const tCh = c.t + Math.max(0, s0 - c.s) / c.v, dif = curva(tCh, R.difTempo), v = velEm(tCh);
     const aperto = Math.max(0, Math.min(3.4, (tCh - R.apertoDe) / R.apertoTempo));   // depois de um tempo os trechos limpos encolhem: aí vem o dilema de verdade
     // ondas: de vez em quando uma quadra lotada ("rush") e, logo depois, uma quadra livre (hora de segurar e subir o combo)
-    let onda = "";
-    if (n >= 5) { const m = n % 9; if (m === 6) onda = "rush"; else if (m === 7) onda = "livre"; else if (m === 2 && n > 9) onda = "multidao"; else if (m === 4) onda = "obras"; else if (m === 0 && n > 8) onda = "apagao"; }
-    if (n === 4) onda = "obras";
+    let onda = ehFork ? "" : sortearOnda(c, n);
     let comp = Math.round(entre(c, 300, 470) + (v - R.velMin) * 1.2), s = s0;
     if (onda === "livre") comp = Math.round(v * 3.4);
-    const fim = s0 + comp;
+    if (ehFork) comp = Math.round(v * 4.3);
+    const fim = s0 + comp, cruzTam = ehFork ? R.cruzG : R.cruz;
     if (n === 0) {   // começo: rua limpa e depois um obstáculo de cada lado, para aprender a segurar e a soltar
       s = 300; por(c, "arvore", -1, s); por(c, "arvore", 1, s + 6); por(c, "pessoa", -1, s + 22); s += 120;
     }
@@ -75,10 +78,10 @@ const Corrida = (function() {
       s += v * 0.7; const cheio = v * mistura(0.34, 0.5, dif), vazio = v * mistura(0.72, 0.5, dif);
       while (s + cheio < fim - 30) { LADOS.forEach(function(l) { for (let x = s; x < s + cheio - 8; x += 27) por(c, x + 27 < s + cheio - 8 || c.sorte() < 0.6 ? "barreira" : "cone", l, x + 13); }); s += cheio + vazio; }
     } else if (onda !== "livre") {
-      const cheio = onda === "rush" ? 1.7 : onda === "multidao" ? 1.35 : 1;
+      const cheio = (onda === "rush" ? 1.7 : onda === "multidao" ? 1.35 : 1) * (ehFork ? 0.55 : rota === "calma" ? 0.6 : rota === "dobro" ? 1.45 : 1.18);   // antes de escolher o caminho a rua é mais tranquila
       const pesos = onda === "multidao" ? { pessoa: 6, barraca: 1, cone: 1 } : B.coisas;
-      while (s < fim) {
-        s += v * mistura(1.5, 0.58, dif) * entre(c, 0.75, 1.3) / Math.sqrt(cheio) / (1 + aperto * 0.45);                  // trecho limpo
+      while (s < (ehFork ? fim - v : fim)) {
+        s += v * mistura(1.4, 0.54, dif) * entre(c, 0.75, 1.3) / Math.sqrt(cheio) / (1 + aperto * 0.45);                  // trecho limpo
         const g = v * mistura(0.42, 1.4, dif) * entre(c, 0.6, 1.4) * cheio * (1 + aperto * 0.9), e = Math.min(fim - 12, s + g);   // trecho com coisas
         if (s >= fim - 20) break;
         const dois = c.sorte() < mistura(0.45, 0.88, dif), lado = c.sorte() < 0.5 ? -1 : 1, folga = mistura(26, 12, dif);
@@ -87,35 +90,132 @@ const Corrida = (function() {
       }
     }
     // ET: no meio da rua cheia, às vezes colado em quem não pode ser acertado
-    if (n >= 2 && c.sorte() < (onda === "multidao" ? 1 : 0.62)) { const l = c.sorte() < 0.5 ? -1 : 1, se = entre(c, s0 + 60, fim - 50); if (!c.coisas.some(function(o) { return o.lado === l && Math.abs(o.s - se) < (o.c + C.et.c) / 2 + 2; })) por(c, "et", l, se, { v: (c.sorte() < 0.5 ? -1 : 1) * entre(c, 6, 14) }); }
+    for (let k = rota === "ets" ? 4 : n >= 2 && c.sorte() < (onda === "multidao" ? 1 : 0.5) ? 1 : 0; k > 0; k--) { const l = c.sorte() < 0.5 ? -1 : 1, se = entre(c, s0 + 60, fim - 50); if (!c.coisas.some(function(o) { return o.lado === l && Math.abs(o.s - se) < (o.c + C.et.c) / 2 + 2; })) por(c, "et", l, se, { v: (c.sorte() < 0.5 ? -1 : 1) * entre(c, 6, 14) }); }
     // painéis dourados na parede
-    const qAlvos = onda === "livre" ? 3 : c.sorte() < 0.55 ? 1 : 0;
+    const qAlvos = rota === "ouro" ? 5 : onda === "livre" ? 3 : c.sorte() < 0.55 ? 1 : 0;
     for (let k = 0; k < qAlvos; k++) c.alvos.push({ s: entre(c, s0 + 40, fim - 40), lado: c.sorte() < 0.5 ? -1 : 1, c: 26, pego: false });
     // o cruzamento: vazio dá muito ponto; com carro esperando, tira
-    const cruz = { s0: s0, s1: fim, cruz: R.cruz, bairro: bairro, onda: onda, n: n, semente: Math.floor(c.sorte() * 1e6), aviso: false };
-    if (n > 0 && onda !== "livre") LADOS.forEach(function(l) {
+    const cruz = { s0: s0, s1: fim, cruz: cruzTam, bairro: bairro, onda: onda, n: n, semente: Math.floor(c.sorte() * 1e6), aviso: false };
+    if (n > 0 && onda !== "livre" && !ehFork) LADOS.forEach(function(l) {
       if (c.sorte() < mistura(0.22, 0.6, dif)) por(c, "carroCruz", l, fim + R.cruz * (l < 0 ? 0.3 : 0.7), { espera: true });
     });
-    c.quadras.push(cruz); c.geradoAte = fim + R.cruz;
+    c.quadras.push(cruz); c.geradoAte = fim + cruzTam;
+    if (ehFork) {   // reto = outro bairro, sem prêmio; os dois lados = outros bairros, cada um com um prêmio
+      const nB = D.BAIRROS.length, novo = function(a, b) { return (c.visita[a] || 0) - (c.visita[b] || 0); }, l = embaralhar(c, D.BAIRROS.map(function(b, i) { return i; }).filter(function(i) { return i !== bairro; })).sort(novo), reto = l[2], outros = embaralhar(c, l.slice(0, 2));   // os 2 bairros vistos há mais tempo ficam nos lados
+      const pr = embaralhar(c, D.ROTAS.filter(function(r) { return r === "cura" ? c.perdidos >= 70 : r === "calma" ? c.forks > 0 && rota !== "calma" : true; }));
+      cruz.fork = { op: [{ bairro: outros[0], bonus: pr[0] }, { bairro: outros[1], bonus: pr[1] }], escolha: 0, visto: false };
+      c.fork = cruz; c.bairroGer = reto; c.rotaGer = ""; c.forkS = c.geradoAte + v * R.forkSeg;
+    }
+  }
+  function embaralhar(c, l) { for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(c.sorte() * (i + 1)), x = l[i]; l[i] = l[k]; l[k] = x; } return l; }
+  // ondas sorteadas: nunca duas seguidas nem a mesma de novo; depois do rush sempre vem uma quadra livre (hora de segurar e subir o combo)
+  function sortearOnda(c, n) {
+    if (c.filaOnda.length) return c.filaOnda.shift(); if (n < 3) return "";
+    if (++c.semOnda < 2 || c.sorte() < 0.35) return "";
+    const l = ["rush", "obras", "multidao"].concat(n > 7 ? ["apagao"] : []).filter(function(o) { return o !== c.ultOnda; }), o = l[Math.floor(c.sorte() * l.length)];
+    c.semOnda = 0; c.ultOnda = o; if (o === "rush") c.filaOnda.push("livre"); return o;
   }
   function gerar(c) { while (c.geradoAte < c.s + VISTA + 300) gerarQuadra(c); }
 
   // trânsito que anda: na direita vai no mesmo sentido (mais devagar), na esquerda vem de frente; motos às vezes ultrapassam por trás
   function transito(c, dt) {
-    c.proxTransito -= dt; if (c.proxTransito > 0 || c.t < 9) return;
+    c.proxTransito -= dt; if (c.proxTransito > 0 || c.t < 9 || c.curva || c.turbo > 0 || (c.evento && c.evento.tipo === "patos")) return;
     const rush = quadraEm(c, c.s + 300).onda, q = rush === "rush" ? 0.55 : rush === "livre" ? 2.5 : 1;
     c.proxTransito = mistura(5.2, 1.9, c.dif) * entre(c, 0.7, 1.35) * q;
     if (rush === "livre" || c.ativa.buzina) return;
-    const lado = c.sorte() < 0.5 ? -1 : 1, x = c.sorte(); if (c.coisas.some(function(o) { return o.tipo === "policia" && !o.hit && o.lado === lado; })) return;
+    const lado = c.sorte() < 0.5 ? -1 : 1, x = c.sorte(); if (c.coisas.some(function(o) { return DONO[o.tipo] && !o.hit && o.lado === lado; })) return;
     let tipo = x < 0.62 ? "carroVai" : x < 0.9 ? "motoVai" : "onibus", v = lado > 0 ? c.v * entre(c, 0.45, 0.62) : -entre(c, 40, 70), s = c.s + VISTA - 60;
     if (tipo === "motoVai" && lado > 0 && c.sorte() < 0.5) { s = c.s - 330; v = c.v * 1.32; }   // moto que ultrapassa
     const meio = C[tipo].c / 2 + 30;
     if (c.coisas.some(function(o) { return o.lado === lado && C[o.tipo].anda && Math.abs(o.s - s) < meio + o.c / 2; })) return;
     por(c, tipo, lado, s, { v: v, vq: v });
   }
+  const DONO = { policia: true, ladrao: true, caminhao: true };   // enquanto estão na faixa, o trânsito comum não entra nela
+  function faixaLivre(c, lado) { return !c.coisas.some(function(o) { return C[o.tipo].anda && o.lado === lado && !o.hit && !o.some && o.s > c.s - 340 && o.s < c.s + 520; }); }
+
+  // ---------- bifurcação ----------
+  function escolher(c, dir) { const q = c.fork; if (!q || !q.fork.visto || c.curva || !c.vivo) return false; q.fork.escolha = q.fork.escolha === dir ? 0 : dir; c.avisar("escolheu", q.fork.escolha); return true; }
+  function bifurcar(c) {
+    const q = c.fork; if (!q) return;
+    if (!q.fork.visto && q.s1 - c.s < c.v * R.forkAviso) { q.fork.visto = true; c.avisar("fork", q.fork); }
+    const dir = q.fork.escolha, meio = q.s1 + q.cruz / 2, r = R.curvaRaio; if (c.s < (dir ? meio - r : meio)) return;
+    c.fork = null; c.forks++; c.nivel++;
+    if (!dir) { c.rota = ""; c.bairro = c.bairroGer; c.avisar("seguiu"); }
+    else {
+      const op = q.fork.op[dir < 0 ? 0 : 1]; c.s = meio - r; c.viradas++; c.avisar("vaiVirar", dir);
+      // some a rua antiga; atrás fica a rua que cruzava e na frente nasce a rua nova
+      c.quadras = [{ s0: q.s1 - 640, s1: q.s1, cruz: q.cruz, bairro: q.bairro, onda: "", n: q.n, semente: Math.floor(c.sorte() * 1e6), aviso: true, fork: q.fork }];
+      c.coisas = []; c.alvos = []; c.filaOnda = []; c.geradoAte = q.s1 + q.cruz; c.bairro = c.bairroGer = op.bairro; c.rota = c.rotaGer = op.bonus; c.forkS = c.geradoAte + c.v * R.forkSeg;
+      if (op.bonus === "cura") c.perdidos = Math.max(0, c.perdidos - R.rotaCura);
+      c.proxTransito = Math.max(c.proxTransito, 1.5); c.s = meio + r; gerar(c); const dur = limitar3(Math.PI / 2 * r / vel(c), 0.5, 0.8); c.curva = { dir: dir, t: dur, dur: dur }; c.saiu["-1"] = c.saiu["1"] = 9; c.avisar("virou", { dir: dir, op: op });
+    }
+    c.visita[c.bairro] = c.forks; c.avisar("bairro", c.bairro);
+  }
+
+  // ---------- eventos sorteados (um de cada vez, longe da bifurcação) ----------
+  function eventos(c, dt) {
+    const e = c.evento;
+    if (e) { e.t -= dt; e.idade += dt; EV[e.tipo].passo(c, e, dt); if (e.t <= 0) { c.evento = null; c.proxEvento = mistura(R.eventoCada[0], R.eventoCada[1], c.dif) * entre(c, 0.7, 1.3); c.avisar("fimEvento", e.tipo); } return; }
+    c.proxEvento -= dt; if (c.proxEvento > 0) return; c.proxEvento = 0.6;
+    const onda = quadraEm(c, c.s + 220).onda;
+    if (c.curva || c.emFebre > 0 || c.ativa.buzina || onda === "obras" || onda === "livre" || (c.fork && c.fork.s1 - c.s < c.v * 7.5) || c.coisas.some(function(o) { return o.tipo === "policia" && !o.hit; })) return;
+    if (!c.saco.length) c.saco = embaralhar(c, D.EVENTOS.slice());   // cada um aparece uma vez antes de repetir
+    for (let i = 0; i < c.saco.length; i++) {
+      const tipo = c.saco[i], n = { tipo: tipo, t: 7, idade: 0, prox: 0.9 }; if (EV[tipo].ini(c, n) === false) continue;
+      c.saco.splice(i, 1); c.evento = n; c.eventos++; c.avisar("evento", n); return;
+    }
+  }
+  function alvoDoEvento(c, a, b, tudo) {   // um obstáculo ainda inteiro à frente, entre a e b
+    const l = c.coisas.filter(function(o) { return !o.hit && !o.some && !C[o.tipo].bom && o.tipo !== "carroCruz" && (tudo || !C[o.tipo].anda) && o.s > c.s + a && o.s < c.s + b; }); return l.length ? l[Math.floor(c.sorte() * l.length)] : null;
+  }
+  function livreEm(c, lado, s, raio) { return !c.coisas.some(function(o) { return o.lado === lado && !o.some && Math.abs(o.s - s) < (o.c / 2 + raio); }); }
+  const EV = {
+    // carro do ladrão: emparelha, vai e volta na linha do laser; segurar o laser nele até estourar
+    ladrao: { ini: function(c, e) {
+      const l = c.sorte() < 0.5 ? -1 : 1, lado = faixaLivre(c, l) ? l : faixaLivre(c, -l) ? -l : 0; if (!lado) return false;
+      e.t = 7.6; e.coisa = por(c, "ladrao", lado, c.s - 300, { v: c.v * 1.5, vq: c.v, vida: R.ladraoVida });
+    }, passo: function(c, e) { if (e.coisa.hit) e.t = Math.min(e.t, 0.5); } },
+    // a pata e os patinhos esperam na calçada e atravessam na frente do carro
+    patos: { ini: function(c, e) {
+      const s = c.s + Math.max(480, c.v * 2.9), q = quadraEm(c, s); if (s > c.geradoAte - 80 || s < q.s0 + 60 || (q.cruz && s > q.s1 - 60) || q.onda === "obras") return false;
+      const lado = c.sorte() < 0.5 ? -1 : 1; e.s = s; e.t = 14; e.bando = [];
+      c.coisas = c.coisas.filter(function(o) { return C[o.tipo].anda || Math.abs(o.s - s) > o.c / 2 + 26; });
+      for (let i = 0; i < 5; i++) e.bando.push(por(c, i ? "pato" : "pata", lado, s + (i ? ((i % 2) * 2 - 1) * 5 : 0), { espera: i * 0.2, para: -lado, x: lado * 76 }));
+    }, passo: function(c, e, dt) {
+      if (!e.andou && e.s - c.s < vel(c) * 2.7) { e.andou = true; c.avisar("quack"); }
+      if (e.andou) e.bando.forEach(function(o) { if (o.hit) return; o.espera -= dt; if (o.espera > 0 || o.chegou) return; o.anda = true; o.x += o.para * 74 * dt; o.lado = o.x < 0 ? -1 : 1; o.d = Math.abs(o.x); if (o.lado === o.para && o.d >= 74) o.chegou = true; });
+      if (c.s > e.s + 34) { if (!e.bando.some(function(o) { return o.hit; })) { const p = pts(c, R.ptsPatos); somar(c, p); encher(c, R.febreEt); c.avisar("salvos", { pts: p, coisa: e.bando[0] }); } e.t = 0; }
+    } },
+    // disco voador: leva embora o que está no caminho e deixa ETs
+    ovni: { ini: function(c, e) { e.t = 7; e.larga = 1.2; }, passo: function(c, e, dt) {
+      e.prox -= dt; e.larga -= dt;
+      if (e.prox <= 0) { e.prox = 0.85; const o = alvoDoEvento(c, 90, 360); if (o) { o.some = c.t; o.sobe = true; e.alvo = o; c.avisar("abduz", { coisa: o }); } }
+      if (e.larga <= 0) { e.larga = 0.5; const l = c.sorte() < 0.5 ? -1 : 1, s = c.s + entre(c, 250, 400); if (!noCruzamento(c, s) && livreEm(c, l, s, 14)) { e.larga = 1.5; e.alvo = por(c, "et", l, s, { v: entre(c, -10, 10) }); c.avisar("larga", { coisa: e.alvo }); } }
+    } },
+    // tempestade: raios destroem o que está à frente
+    raio: { ini: function(c, e) { e.t = 7.5; }, passo: function(c, e, dt) {
+      e.prox -= dt; if (e.prox > 0) return; e.prox = entre(c, 0.6, 1.15); const o = alvoDoEvento(c, 70, 390, true); if (o) { o.some = c.t; o.torrou = true; o.v = 0; } c.avisar("raio", { coisa: o, d: o ? o.lado * o.d : entre(c, -60, 60), s: o ? o.s : c.s + entre(c, 150, 380) });
+    } },
+    // turbo: tudo sai da frente, corre muito e vale o dobro
+    turbo: { ini: function(c, e) { if (c.fork && c.fork.s1 - c.s < c.v * 9) return false; e.t = c.turbo = R.turboDura; }, passo: function(c) {
+      c.coisas.forEach(function(o) { if (o.hit || o.some || C[o.tipo].bom || o.s < c.s - 40 || o.s > c.s + 640) return; o.some = c.t; o.foge = 0.9; });
+    } },
+    // caminhão de mudança: vai na frente deixando cair caixas (não acertar) e presentes (acertar)
+    caminhao: { ini: function(c, e) { if (!faixaLivre(c, 1)) return false; e.t = 8.5; e.prox = 1.6; e.coisa = por(c, "caminhao", 1, c.s + 620, { v: c.v * 0.5, vq: c.v }); }, passo: function(c, e, dt) {
+      const o = e.coisa; e.prox -= dt; if (e.prox > 0 || o.hit || o.some || o.s - c.s > 420) return; e.prox = entre(c, 0.5, 0.85); por(c, c.sorte() < 0.5 ? "presente" : "caixa", 1, o.s - 44, { d: 30 + entre(c, -5, 5), nasceu: c.t });
+    } }
+  };
+  function guiarEvento(c, o, dt) {
+    const v = vel(c), e = c.evento, meu = e && e.coisa === o && e.t > 1; let ofs = 270;
+    if (o.tipo === "ladrao") ofs = 42 + Math.sin((c.t - o.fase) * 1.9) * 44;
+    if (meu) o.v = v + limitar3((c.s + ofs - o.s) * (o.tipo === "ladrao" ? 3 : 1.4), -v * 0.7, 190); else o.v += (v * 2 - o.v) * Math.min(1, dt * 2.5);
+  }
+  function vezes(c) { return (c.rota === "dobro" ? 2 : 1) * (c.turbo > 0 ? 2 : 1); }
+  function pts(c, base) { return base * c.combo * vezes(c); }
+
   // polícia: vem de trás, emparelha tapando um dos lasers por uns segundos e vai embora. Nos níveis altos ela troca de posição
   function policia(c, dt) {
-    if (c.t < R.policiaDe) return; c.proxPolicia -= dt; if (c.proxPolicia > 0) return;
+    if (c.t < R.policiaDe || c.evento || c.curva || (c.fork && c.fork.s1 - c.s < c.v * 4)) return; c.proxPolicia -= dt; if (c.proxPolicia > 0) return;
     const q = quadraEm(c, c.s + 200).onda; if (q === "livre" || q === "obras" || c.emFebre > 0 || c.ativa.buzina) { c.proxPolicia = 1; return; }
     const lado = c.sorte() < 0.5 ? -1 : 1;
     if (c.coisas.some(function(o) { return C[o.tipo].anda && o.lado === lado && !o.hit && o.s > c.s - 340 && o.s < c.s + 420; })) { c.proxPolicia = 0.4; return; }   // só com a faixa livre
@@ -150,7 +250,7 @@ const Corrida = (function() {
   function somar(c, n) { c.pontos += n; c.raioPts += n; }
   function acertar(c, o) {
     o.hit = c.t || 0.001; const perde = Math.round(C[o.tipo].perde * multa(c) / 5) * 5;
-    if (c.emFebre > 0) { const p = R.ptsFebre * c.combo; somar(c, p); if (C[o.tipo].gente) o.v = -46; c.avisar("festa", { coisa: o, pts: p }); return; }
+    if (c.emFebre > 0) { const p = pts(c, R.ptsFebre); somar(c, p); if (C[o.tipo].gente) o.v = -46; c.avisar("festa", { coisa: o, pts: p }); return; }
     if (C[o.tipo].gente) o.v = -46;   // sai correndo para trás, torrado e bravo
     c.raioSujo = true; c.comboT = 0;
     if (c.combo > 1) { c.combo = 1; c.avisar("combo", 0); }
@@ -175,7 +275,7 @@ const Corrida = (function() {
     return m;
   }
   function naoViu(c, o, p) { if (o.cego === undefined) o.cego = c.sorte() < p; return o.cego; }   // o piloto do simulador se distrai
-  function vel(c) { return c.v * (c.ativa.lento ? 0.5 : 1); }
+  function vel(c) { return c.v * (c.ativa.lento ? 0.5 : 1) * (c.turbo > 0 ? 1 + R.turboVel * Math.min(1, c.turbo * 2.5, (R.turboDura - c.turbo) * 4 + 0.1) : 1); }
 
   function passo(c, dt, segurando) {
     if (!c.vivo) return;
@@ -183,7 +283,10 @@ const Corrida = (function() {
     if (c.facil && c.t < 25) c.v *= mistura(0.86, 1, c.t / 25);
     if (c.graca > 0) c.graca -= dt;
     if (c.emFebre > 0) { c.semTiro = 0; c.emFebre -= dt; if (c.emFebre <= 0) { c.emFebre = 0; c.graca = R.febreGraca; c.combo = 4; c.comboT = 3 * R.comboSeg; c.avisar("febre", false); } }
-    const v = vel(c); c.s += v * dt;
+    if (c.turbo > 0) c.turbo = Math.max(0, c.turbo - dt);
+    const v = vel(c);
+    if (c.curva) { c.semTiro = Math.max(0, c.semTiro - dt * 3); c.curva.t -= dt; if (c.curva.t <= 0) { c.curva = null; c.avisar("fimCurva"); } return; }   // na curva o mundo espera: só o carro anda (num arco, desenhado pela cena)
+    c.s += v * dt;
     Object.keys(c.ativa).forEach(function(id) { c.ativa[id] -= dt; if (c.ativa[id] <= 0) { delete c.ativa[id]; c.avisar("habilidade", { id: id, fim: true }); } });
     for (const id in c.hab) if (c.hab[id].recarga > 0) c.hab[id].recarga = Math.max(0, c.hab[id].recarga - dt);
     // coisas que andam
@@ -193,20 +296,19 @@ const Corrida = (function() {
       if (o.s < c.s - 420 || o.s > c.s + 1300 || (o.some && c.t - o.some > 1.5)) { c.coisas.splice(i, 1); continue; }
       if (o.hit && m.anda) o.v += (0 - o.v) * Math.min(1, dt * 3);       // veículo acertado encosta
       else if (o.tipo === "policia" && !o.some) guiar(c, o, dt);
+      else if ((o.tipo === "ladrao" || o.tipo === "caminhao") && !o.some) guiarEvento(c, o, dt);
       else if (m.anda) {   // não atravessa quem vai na frente
         let alvo = o.vq;
         for (let k = 0; k < c.coisas.length; k++) { const p = c.coisas[k]; if (p !== o && p.lado === o.lado && C[p.tipo].anda) { const f = (p.s - o.s) * (o.v < 0 ? -1 : 1) - (p.c + o.c) / 2; if (f > -10 && f < 22) alvo = Math.abs(p.v) < Math.abs(alvo) ? p.v : alvo; } }
         o.v += (alvo - o.v) * Math.min(1, dt * 5);
       }
-      if (o.v) o.s += o.v * dt * (o.tipo === "policia" ? 1 : freio);
-      if ((m.gente || m.bom) && !o.hit && o.v && noCruzamento(c, o.s + Math.sign(o.v) * 14)) o.v = -o.v;   // pedestre dá meia-volta na esquina
+      if (o.v) o.s += o.v * dt * (DONO[o.tipo] ? 1 : freio);
+      if ((m.gente || o.tipo === "et") && !o.hit && o.v && noCruzamento(c, o.s + Math.sign(o.v) * 14)) o.v = -o.v;   // pedestre dá meia-volta na esquina
       if (o.foge) o.d += dt * 40 * o.foge;
     }
     while (c.quadras.length > 2 && c.quadras[1].s0 < c.s - 420) c.quadras.shift();
     while (c.alvos.length && c.alvos[0].s < c.s - 420) c.alvos.shift();
-    gerar(c); transito(c, dt); policia(c, dt);
-    const q = quadraEm(c, c.s + 40);
-    const nv = 1 + Math.floor(Math.max(0, q.s0) / D.TAM_BAIRRO); if (nv > c.nivel || q.bairro !== c.bairro) { c.nivel = Math.max(c.nivel, nv); c.bairro = q.bairro; c.avisar("bairro", q.bairro); }
+    gerar(c); bifurcar(c); eventos(c, dt); transito(c, dt); policia(c, dt);
     const qf = quadraEm(c, c.s + 260); if (qf.onda && !qf.aviso) { qf.aviso = true; c.avisar("onda", qf.onda); }
 
     // ---- laser ----
@@ -231,11 +333,16 @@ const Corrida = (function() {
         LADOS.forEach(function(l) {
           const a = oQueAcerta(c, l, s); if (lg === c.lugar) c.raios[l] = a; else c.raios[l + "b"] = a;
           if (a.que === "coisa") { if (!(c.emFebre > 0)) limpo = false; if (!a.coisa.hit) acertar(c, a.coisa); }
-          else if (a.que === "bom") { const o = a.coisa, p = R.ptsEt * c.combo; o.hit = o.some = c.t; o.foge = 0.4; c.ets++; somar(c, p); c.avisar("et", { coisa: o, pts: p }); encher(c, R.febreEt); }
+          else if (a.que === "bom" && a.coisa.vida > 0) {   // ladrão: precisa de laser em cima por um tempo
+            const o = a.coisa; o.vida -= dt; o.quente = c.t; somar(c, pts(c, R.ptsLadrao) * dt);
+            if (o.vida <= 0) { const p = pts(c, R.ptsLadraoFim); o.hit = o.some = c.t; somar(c, p); encher(c, 0.25); c.avisar("pegou", { coisa: o, pts: p }); }
+          }
+          else if (a.que === "bom" && a.coisa.tipo === "presente") { const o = a.coisa, p = pts(c, R.ptsPresente); o.hit = o.some = c.t; somar(c, p); encher(c, R.febreAlvo); c.avisar("presente", { coisa: o, pts: p }); }
+          else if (a.que === "bom") { const o = a.coisa, p = pts(c, R.ptsEt); o.hit = o.some = c.t; o.foge = 0.4; c.ets++; somar(c, p); c.avisar("et", { coisa: o, pts: p }); encher(c, R.febreEt); }
           else if (!(c.estouro > 0)) {
-            ganhou += (a.que === "cruz" ? R.ptsCruz : R.ptsParede) * dt * c.combo;
+            ganhou += pts(c, a.que === "cruz" ? R.ptsCruz : R.ptsParede) * dt;
             if (a.que === "cruz") { const qc = noCruzamento(c, s); if (!qc["b" + l]) { qc["b" + l] = true; c.avisar("cruz", { lado: l }); } }
-            else for (let k = 0; k < c.alvos.length; k++) { const al = c.alvos[k]; if (!al.pego && al.lado === l && Math.abs(al.s - s) < al.c / 2) { al.pego = true; encher(c, R.febreAlvo); somar(c, R.ptsAlvo * c.combo); c.avisar("alvo", { alvo: al, pts: R.ptsAlvo * c.combo }); } }
+            else for (let k = 0; k < c.alvos.length; k++) { const al = c.alvos[k]; if (!al.pego && al.lado === l && Math.abs(al.s - s) < al.c / 2) { al.pego = true; encher(c, R.febreAlvo); const pa = pts(c, R.ptsAlvo); somar(c, pa); c.avisar("alvo", { alvo: al, pts: pa }); } }
           }
         });
       });
@@ -245,13 +352,13 @@ const Corrida = (function() {
         if (n > c.combo) { c.combo = n; c.maiorCombo = Math.max(c.maiorCombo, n); c.avisar("combo", n); }
       }
     } else {
-      c.raios["-1"] = c.raios["1"] = null; c.semTiro += dt;
+      c.raios["-1"] = c.raios["1"] = null; if (!c.curva) c.semTiro += dt;
       if (c.semTiro >= R.semTiroMax) { c.semTiro = 0; c.estouro = R.estouroTempo; const p = Math.round(R.estouroPerde * multa(c) / 5) * 5; if (!c.ativa.escudo) perder(c, p); c.comboT = 0; c.combo = 1; c.febre *= 0.5; c.avisar("estouro", p); }
     }
     if (c.perdidos >= R.limitePerdidos) { c.vivo = false; c.atirando = false; c.avisar("acabou"); }
   }
   function tapa(c, s, cego) { return LADOS.some(function(l) { const a = oQueAcerta(c, l, s); return a.que === "coisa" && !a.coisa.hit && !(cego && naoViu(c, a.coisa, cego)); }); }
-  function triz(c) { if (c.t - (c.ultTriz || -9) < R.trizEspera) return; c.ultTriz = c.t; const p = R.ptsTriz * c.combo; c.trizes++; c.pontos += p; c.avisar("triz", p); }
+  function triz(c) { if (c.t - (c.ultTriz || -9) < R.trizEspera) return; c.ultTriz = c.t; const p = pts(c, R.ptsTriz); c.trizes++; c.pontos += p; c.avisar("triz", p); }
   function trocarLugar(c, para) { const n = para || (c.lugar === "frente" ? "tras" : "frente"); if (n === c.lugar) return false; c.lugar = n; c.avisar("lugar", n); return true; }
 
   function usar(c, id) {
@@ -269,7 +376,8 @@ const Corrida = (function() {
 
   // ---------- piloto automático (menu e simulador): erro = atraso/tremor da mão em segundos, atencao = quanto enxerga à frente ----------
   function piloto(c, p) {
-    const sL = posLaser(c, c.lugar);
+    const sL = posLaser(c, c.lugar), fk = c.fork && c.fork.fork;
+    if (fk && fk.visto && !fk.pensou) { fk.pensou = true; const x = c.sorte(); if (x < 0.85) escolher(c, x < 0.42 ? -1 : 1); }   // o piloto escolhe qualquer lado
     if (p.muda === undefined || c.t >= p.muda) {
       if (c.emFebre > 0) { p.quer = true; return true; }
       // alguém emparelhado tapando este laser e o outro está livre: trocar (com o atraso da mão)
@@ -282,7 +390,7 @@ const Corrida = (function() {
     }
     return !!p.quer;
   }
-  return { nova: nova, passo: passo, usar: usar, reviver: reviver, trocarLugar: trocarLugar, piloto: piloto, oQueAcerta: oQueAcerta, posLaser: posLaser,
+  return { nova: nova, passo: passo, usar: usar, reviver: reviver, trocarLugar: trocarLugar, escolher: escolher, vezes: vezes, piloto: piloto, oQueAcerta: oQueAcerta, posLaser: posLaser,
     quadraEm: quadraEm, noCruzamento: noCruzamento, tempoAteCoisa: tempoAteCoisa, vel: vel, multa: multa, VISTA: VISTA };
 })();
 if (typeof module !== "undefined") module.exports = Corrida;

@@ -152,6 +152,18 @@ def policia(q):
     return t.contorno(CONT)
 
 # ---------- carros do jogador (30 x 50, com os canhões de laser nas 4 janelas) ----------
+def ladrao():
+    """carro de fuga: preto, listra branca e um saco de dinheiro no teto"""
+    t, r, hw, a = base(22, 43, '#3a3550', vid=(0.27, 0.38, 0.80, 0.90)); [t.ret(6 + (k % 2) * 5, 3 + k * 2, 5, 2, '#ffffff') for k in range(4)]; [t.ret(6 + (k % 2) * 5, 36 + k * 2, 5, 2, '#ffffff') for k in range(2)]
+    t.oval(10.5, 26, 6.6, 7.4, '#7a5428'); t.oval(10, 25.4, 5.9, 6.7, '#d8a860'); t.oval(8.6, 23.6, 3, 3.4, '#f0d090'); t.ret(8, 18, 6, 3, '#a8763a'); t.ret(9, 17, 4, 1, '#f0d090')
+    for y, x, w in ((22, 9, 4), (23, 8, 2), (24, 9, 3), (25, 11, 2), (26, 8, 4)): t.ret(x, y + 1, w, 1, '#2f7a3a')
+    t.ret(10, 22, 1, 7, '#2f7a3a'); return t.contorno(CONT)
+def caminhao():
+    """mudança: carroceria aberta cheia de caixas e presentes"""
+    t, r = corpo(26, 66, perfil_carro(66, 10.8, 2, 1), '#3f8ae0'); f = Tela(26, 66); rodas(f, 66, 10.6, [8, 46]); f.cola(t, 0, 0); t = f
+    vidros(t, 66, 10.8, 3, 10, 14, 15, r); farois(t, 66, 10.8, yf=0); t.ret(2, 17, 22, 46, '#6a4426'); t.ret(3, 18, 20, 44, '#a8703a'); [t.ret(3, y, 20, 1, '#8a5628') for y in range(23, 62, 5)]
+    from coisas import caixa, presente
+    c, p = caixa(), presente(); t.cola(c, 2, 17); t.cola(p, 8, 29); t.cola(c, 5, 43); t.ret(2, 17, 1, 46, '#d8985a'); t.ret(23, 17, 1, 46, '#4a2f1a'); return t.contorno(CONT)
 def canhoes(t, W, H, hw, yf, yt):
     cx = (W - 1) / 2
     for y in (yf, yt):
@@ -250,7 +262,7 @@ def todos():
     cores = ['#4a78e0', '#e8e6f2', '#2fb37a', '#8a5ae0', '#f08a2c', '#3b3d5c', '#e65a8a']
     for i, c in enumerate(cores): p['v%d' % i] = hatch(c) if i % 2 else seda(c)
     p['v7'] = taxi(); p['v8'] = van('#f4f2fa', '#2aa8d8'); p['v9'] = van('#e8b04a', '#7a3a1a'); p['v10'] = picape('#c8443a'); p['v11'] = picape('#4a8a9a')
-    p['v12'] = pizza(); p['v13'] = prancha('#2fb8b0'); p['v14'] = malas('#5a8ad8'); p['v15'] = conversivel('#ff4d8a'); p['policia0'] = policia(0); p['policia1'] = policia(1)
+    p['v12'] = pizza(); p['v13'] = prancha('#2fb8b0'); p['v14'] = malas('#5a8ad8'); p['v15'] = conversivel('#ff4d8a'); p['ladrao'] = ladrao(); p['caminhao'] = caminhao(); p['policia0'] = policia(0); p['policia1'] = policia(1)
     p['bus0'] = onibus('#ff7a2e'); p['bus1'] = onibus('#2f9ae0')
     for i, (a, b) in enumerate((('#e8243c', '#3a3f6a'), ('#2aa8ff', '#e8e4f4'), ('#ffc21a', '#2f8f5a'), ('#6a4ae0', '#ff8a4a'))): p['m%d' % i] = moto(a, b)
     return p

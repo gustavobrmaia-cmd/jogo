@@ -14,16 +14,22 @@ const REGRAS = {
   ptsParede: 10, ptsCruz: 30, // por segundo, por lado, vezes o combo
   comboSeg: 1.5, comboMax: 8, // a cada tantos segundos de laser limpo o combo sobe 1
   triz: 0.1, ptsTriz: 20, trizEspera: 4,   // soltou o botão com o obstáculo a menos de 0,1 s: "por um triz" (no máximo um a cada 4 s)
-  ptsAlvo: 60,                // painel dourado na parede (vezes o combo)
-  ptsEt: 70,                  // ET disfarçado no meio das pessoas (vezes o combo)
+  ptsAlvo: 40,                // painel dourado na parede (vezes o combo)
+  ptsEt: 45,                  // ET disfarçado no meio das pessoas (vezes o combo)
   febreSeg: 9,                // segundos de laser limpo com o combo no máximo para encher a FEBRE
-  febreEt: 0.14, febreAlvo: 0.08, febreDura: 6, febreGraca: 0.9,   // ET e painel ajudam a encher; na febre nada tira ponto e tudo que o laser acerta dá
-  ptsFebre: 30,               // cada coisa acertada na febre (vezes o combo)
-  nivelPerda: 0.2, nivelPerdaMax: 3,      // a cada nível (= cada bairro novo) as perdas aumentam 15%
-  policiaDe: 24, policiaCada: [30, 15],      // a polícia aparece a partir de 24 s; intervalo no começo e com a dificuldade no máximo
-  velMin: 112, velMax: 285, velTempo: 80,   // velocidade: começa em velMin e chega perto de velMax (curva suave)
-  difTempo: 55,              // o mesmo para a dificuldade (0 a 1)
-  apertoDe: 45, apertoTempo: 70,   // a partir de quando (s) os trechos limpos começam a encolher, e em quanto tempo
+  febreEt: 0.08, febreAlvo: 0.05, febreDura: 6, febreGraca: 0.9,   // ET e painel ajudam a encher; na febre nada tira ponto e tudo que o laser acerta dá
+  ptsFebre: 20,               // cada coisa acertada na febre (vezes o combo)
+  nivelPerda: 0.3, nivelPerdaMax: 5,      // a cada nível (= cada bifurcação passada) as perdas aumentam 20%
+  policiaDe: 24, policiaCada: [26, 12],      // a polícia aparece a partir de 24 s; intervalo no começo e com a dificuldade no máximo
+  velMin: 112, velMax: 285, velTempo: 74,   // velocidade: começa em velMin e chega perto de velMax (curva suave)
+  difTempo: 48,              // o mesmo para a dificuldade (0 a 1)
+  apertoDe: 38, apertoTempo: 60,   // a partir de quando (s) os trechos limpos começam a encolher, e em quanto tempo
+  // bifurcação: cruzamento grande em que dá para virar à esquerda ou à direita (sem escolher, segue reto). Cada lado tem um bairro e um prêmio
+  forkDe: 1250, forkSeg: 17, forkAviso: 3.4, cruzG: 172, curvaRaio: 58,   // onde vem a 1ª; segundos de uma até a outra; tempo para escolher; tamanho; raio da curva
+  rotaCura: 80,                            // prêmio "perdão": apaga 80 dos pontos perdidos
+  // eventos sorteados no meio do caminho
+  eventoDe: 9, eventoCada: [4.5, 2.5],         // o 1º a partir de 9 s; folga entre um e outro (começo, dificuldade máxima)
+  ladraoVida: 0.7, ptsLadrao: 30, ptsLadraoFim: 80, ptsPatos: 60, ptsPresente: 25, turboDura: 3.6, turboVel: 0.6,
   laserFrente: 15, laserTras: -17,           // de onde sai o laser, a partir do meio do carro
   parede: 86, meiaRua: 66, cruz: 74
 };
@@ -49,17 +55,26 @@ const COISAS = {
   policia:  { c: 44, l: 20, d: 29, perde: 50, auto: true, anda: true },    // cola do lado do carro e tapa o laser da frente ou o de trás
   barreira: { c: 25, l: 10, d: 71, perde: 10 },                            // obras
   et:       { c: 17, l: 15, d: 75, perde: 0, bom: true },                  // este é para acertar!
+  ladrao:   { c: 43, l: 20, d: 29, perde: 0, auto: true, anda: true, bom: true },   // evento: segurar o laser nele
+  caminhao: { c: 66, l: 24, d: 30, perde: 30, auto: true, anda: true },    // evento: vai na frente deixando cair caixas e presentes
+  caixa:    { c: 15, l: 15, d: 30, perde: 10 },
+  presente: { c: 15, l: 15, d: 30, perde: 0, bom: true },
+  pata:     { c: 15, l: 15, d: 76, perde: 50, bicho: true },               // evento: atravessam a rua
+  pato:     { c: 11, l: 11, d: 76, perde: 50, bicho: true },
+  boneco:   { c: 17, l: 17, d: 76, perde: 10 },                            // boneco de neve
   carroCruz:{ c: 20, l: 42, d: 112, perde: 25, auto: true }       // esperando na rua que cruza
 };
 
-// bairros: mudam a cada tantos pixels; "coisas" = peso de cada coisa parada
+// bairros: mudam a cada bifurcação (o jogador escolhe); "coisas" = peso de cada coisa parada
 const BAIRROS = [
   { id: "bairro", coisas: { arvore: 5, pessoa: 4, hidrante: 2, correio: 3, lixeira: 2, carro: 4, moto: 1, banco: 1, vaso: 1 } },
   { id: "centro", coisas: { pessoa: 6, arvore: 2, lixeira: 2, hidrante: 2, barraca: 2, carro: 5, moto: 2, banco: 2, cone: 1 } },
   { id: "neon",   coisas: { pessoa: 6, vaso: 2, lixeira: 2, barraca: 2, carro: 4, moto: 4, mesa: 2, cone: 1 } },
-  { id: "praia",  coisas: { palmeira: 6, pessoa: 5, mesa: 3, barraca: 2, carro: 3, banco: 2, vaso: 1, lixeira: 1 } }
+  { id: "praia",  coisas: { palmeira: 6, pessoa: 5, mesa: 3, barraca: 2, carro: 3, banco: 2, vaso: 1, lixeira: 1 } },
+  { id: "neve",   coisas: { arvore: 6, pessoa: 5, boneco: 3, banco: 2, correio: 2, carro: 4, lixeira: 1 } }
 ];
-const TAM_BAIRRO = 4000;
+const ROTAS = ["dobro", "ouro", "ets", "calma", "cura"];                    // prêmios da bifurcação
+const EVENTOS = ["ladrao", "patos", "ovni", "raio", "turbo", "caminhao"];
 
 // HABILIDADES: compradas com moedas, melhoram até o nível 3; o jogador leva 2 para a corrida. dur/val e recarga por nível
 const HABILIDADES = [
@@ -88,4 +103,4 @@ const CARROS = [
 ];
 const CARRO = {}; CARROS.forEach(function(c) { CARRO[c.id] = c; });
 
-if (typeof module !== "undefined") module.exports = { REGRAS: REGRAS, COISAS: COISAS, BAIRROS: BAIRROS, TAM_BAIRRO: TAM_BAIRRO, HABILIDADES: HABILIDADES, HAB: HAB, CARROS: CARROS, CARRO: CARRO };
+if (typeof module !== "undefined") module.exports = { REGRAS: REGRAS, COISAS: COISAS, BAIRROS: BAIRROS, ROTAS: ROTAS, EVENTOS: EVENTOS, HABILIDADES: HABILIDADES, HAB: HAB, CARROS: CARROS, CARRO: CARRO };

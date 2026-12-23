@@ -93,5 +93,18 @@ TEXTOS.ru = {
   troque: "СМЕНИ ПЕРЕД/ЗАД!",
   acerte_et: "ПОПАДИ В ПРИШЕЛЬЦА!",
   febre: "РЕЖИМ УГАРА!",
-  febre_sub: "ВСЁ ДАЁТ ОЧКИ!"
+  febre_sub: "ВСЁ ДАЁТ ОЧКИ!",
+  bairro_neve: "СНЕГ",
+  escolha: "ВЫБЕРИ СТОРОНУ!",
+  rota_ouro: "ЗОЛОТО",
+  rota_ets: "ПРИШЕЛЬЦЫ",
+  rota_calma: "ТИШИНА",
+  ev_ladrao: "ПОЙМАЙ ВОРА!",
+  ev_patos: "УТЯТА! НЕ СТРЕЛЯЙ!",
+  ev_ovni: "ЛЕТАЮЩАЯ ТАРЕЛКА!",
+  ev_raio: "ГРОЗА!",
+  ev_turbo: "ТУРБО! ОЧКИ x2!",
+  ev_caminhao: "БЕЙ ПО ПОДАРКАМ!",
+  salvos: "УТЯТА СПАСЕНЫ!",
+  pegou: "ПОПАЛСЯ!"
 };

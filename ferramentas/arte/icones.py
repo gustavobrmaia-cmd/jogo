@@ -81,7 +81,22 @@ def logo():
     for l in (0, 1):
         x, w = (0, 40) if l == 0 else (W - 4 + 6, 38); o.ret(x, m - 2, w, 6, '#ff3b8a'); o.ret(x, m - 1, w, 4, '#ff9ac0'); o.ret(x, m, w, 2, '#ffffff')
     o.cola(g, 18, 0); return o
+def x2(t):
+    t.arred(0, 2, 18, 14, '#c8243c', 3); t.arred(0, 2, 18, 12, '#ff4d5e', 3); [t.px(3 + i, 6 + i, '#ffffff') or t.px(4 + i, 6 + i, '#ffffff') or t.px(7 - i, 6 + i, '#ffffff') or t.px(8 - i, 6 + i, '#ffffff') for i in range(5)]
+    for x, y, w, h in ((10, 4, 5, 2), (13, 5, 2, 4), (10, 7, 5, 2), (10, 8, 2, 4), (10, 11, 5, 2)): t.ret(x, y, w, h, '#ffe23a')
+def ouro(t):
+    for y in (13, 10, 7): t.arred(1, y, 10, 4, '#c98a1a', 1); t.arred(1, y, 10, 3, '#ffd23f', 1); t.ret(2, y, 6, 1, '#fff6b0')
+    t.arred(9, 2, 8, 8, '#c98a1a', 2); t.arred(9, 2, 8, 7, '#ffd23f', 2); t.ret(12, 4, 2, 4, '#c98a1a'); t.px(10, 3, '#ffffff')
+def etIc(t):
+    t.oval(8.5, 9.5, 7, 6.4, '#2f9a2a'); t.oval(8.2, 9, 6.4, 5.8, '#6ae84a'); t.ret(3, 1, 2, 4, '#2f9a2a'); t.ret(13, 1, 2, 4, '#2f9a2a'); t.oval(3.5, 1, 1.4, 1.4, '#ffe23a'); t.oval(13.5, 1, 1.4, 1.4, '#ffe23a')
+    for l in (-1, 1): t.oval(8.5 + l * 3, 9.5, 2.2, 3, CONT); t.px(round(8 + l * 3), 8, '#ffffff')
+def calma(t):
+    t.arred(2, 9, 12, 7, '#d8d0ec', 2); t.arred(2, 9, 11, 6, '#ffffff', 2); t.ret(14, 10, 3, 4, '#ffffff'); t.ret(14, 11, 2, 2, CONT); t.ret(3, 10, 9, 2, '#a8683a')
+    for x in (4, 8): t.px(x, 6, '#8df2ff'); t.px(x + 1, 5, '#8df2ff'); t.px(x + 1, 4, '#8df2ff'); t.px(x, 3, '#8df2ff'); t.px(x, 2, '#8df2ff')
+def seta2(t, cor):
+    for i in range(8): t.ret(8 - i, 1 + i, 2 + 2 * i, 1, cor)
+    t.ret(5, 9, 8, 8, cor); t.ret(5, 15, 8, 2, '#c9c2dc'); t.ret(7, 3, 2, 1, '#ffffff')
 def todos():
     p = {'i_config': ic(engrenagem), 'i_pausa': ic(pausa), 'i_video': ic(video), 'i_cadeado': ic(cadeado), 'i_certo': ic(certo), 'i_esq': ic(lambda t: seta(t, -1)), 'i_dir': ic(lambda t: seta(t, 1)), 'i_bravo': ic(bravo), 'i_coroa': ic(coroa),
-         'i_lento': ic(lento), 'i_escudo': ic(escudo), 'i_buzina': ic(buzina), 'i_duplo': ic(duplo), 'i_reparo': ic(reparo), 'i_frente': ic(lambda t: lugar(t, 1)), 'i_tras': ic(lambda t: lugar(t, 0)), 'i_garagem': ic(garagem), 'i_raio': ic(raioIc), 'i_dedo': ic(dedo), 'logo': logo()}
+         'i_lento': ic(lento), 'i_escudo': ic(escudo), 'i_buzina': ic(buzina), 'i_duplo': ic(duplo), 'i_reparo': ic(reparo), 'i_frente': ic(lambda t: lugar(t, 1)), 'i_tras': ic(lambda t: lugar(t, 0)), 'i_garagem': ic(garagem), 'i_raio': ic(raioIc), 'i_dedo': ic(dedo), 'logo': logo(), 'i_dobro': ic(x2), 'i_ouro': ic(ouro), 'i_ets': ic(etIc), 'i_calma': ic(calma), 'i_cura': ic(reparo), 'i_vira': ic(lambda t: seta2(t, '#ffffff'))}
     return p

@@ -93,5 +93,18 @@ TEXTOS.id = {
   troque: "GANTI DEPAN/BELAKANG!",
   acerte_et: "TEMBAK ALIENNYA!",
   febre: "MODE DEMAM!",
-  febre_sub: "SEMUA JADI SKOR!"
+  febre_sub: "SEMUA JADI SKOR!",
+  bairro_neve: "SALJU",
+  escolha: "PILIH ARAH!",
+  rota_ouro: "EMAS",
+  rota_ets: "ALIEN",
+  rota_calma: "TENANG",
+  ev_ladrao: "TANGKAP PENCURI!",
+  ev_patos: "ANAK BEBEK! JANGAN TEMBAK!",
+  ev_ovni: "PIRING TERBANG!",
+  ev_raio: "BADAI PETIR!",
+  ev_turbo: "TURBO! SKOR x2!",
+  ev_caminhao: "TEMBAK HADIAHNYA!",
+  salvos: "ANAK BEBEK SELAMAT!",
+  pegou: "TERTANGKAP!"
 };

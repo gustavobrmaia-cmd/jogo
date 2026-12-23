@@ -93,5 +93,18 @@ TEXTOS.pl = {
   troque: "ZMIEŃ PRZÓD/TYŁ!",
   acerte_et: "TRAF KOSMITĘ!",
   febre: "TRYB GORĄCZKI!",
-  febre_sub: "WSZYSTKO PUNKTUJE!"
+  febre_sub: "WSZYSTKO PUNKTUJE!",
+  bairro_neve: "ŚNIEG",
+  escolha: "WYBIERZ STRONĘ!",
+  rota_ouro: "ZŁOTO",
+  rota_ets: "KOSMICI",
+  rota_calma: "SPOKÓJ",
+  ev_ladrao: "ŁAP ZŁODZIEJA!",
+  ev_patos: "KACZUSZKI! NIE STRZELAJ!",
+  ev_ovni: "LATAJĄCY SPODEK!",
+  ev_raio: "BURZA!",
+  ev_turbo: "TURBO! PUNKTY x2!",
+  ev_caminhao: "TRAFIAJ W PREZENTY!",
+  salvos: "KACZUSZKI OCALONE!",
+  pegou: "MAM CIĘ!"
 };

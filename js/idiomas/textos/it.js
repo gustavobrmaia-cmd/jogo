@@ -93,5 +93,18 @@ TEXTOS.it = {
   troque: "CAMBIA DAVANTI/DIETRO!",
   acerte_et: "COLPISCI L'ALIENO!",
   febre: "MODALITÀ FEBBRE!",
-  febre_sub: "TUTTO DÀ PUNTI!"
+  febre_sub: "TUTTO DÀ PUNTI!",
+  bairro_neve: "NEVE",
+  escolha: "SCEGLI UN LATO!",
+  rota_ouro: "ORO",
+  rota_ets: "ALIENI",
+  rota_calma: "CALMA",
+  ev_ladrao: "PRENDI IL LADRO!",
+  ev_patos: "ANATROCCOLI! NON SPARARE!",
+  ev_ovni: "DISCO VOLANTE!",
+  ev_raio: "TEMPESTA DI FULMINI!",
+  ev_turbo: "TURBO! PUNTI x2!",
+  ev_caminhao: "COLPISCI I REGALI!",
+  salvos: "ANATROCCOLI SALVI!",
+  pegou: "PRESO!"
 };

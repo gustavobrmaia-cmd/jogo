@@ -4,15 +4,20 @@ Dono brasileiro: responder em português, simples e direto. Objetivo: ter um jog
 depois Web Fit Test). Prazo que o dono deu: **30/12/2026** (em 23/12, com o jogo ainda por fazer, já não dá para completar o Web Fit
 até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
 
-**Estado (23/12/2026):** Zap Lane v2 pronta e testada (`entregas/zap-lane-v2.zip`): mais difícil, com polícia, ET, febre, obras e apagão, e desenhos e efeitos refeitos. Falta o dono jogar, aprovar e enviar ao Poki pelo computador.
+**Estado (23/12/2026):** Zap Lane v3 pronta e testada (`entregas/zap-lane-v3.zip`): bifurcações em que o jogador escolhe para que lado virar, 6 eventos sorteados, bairro da neve e tela um pouco menos cheia (a v2 tinha trazido polícia, ET, febre, obras e apagão). Falta o dono jogar, aprovar e enviar ao Poki pelo computador.
 
 ## O jogo (ideia do dono, 23/12)
 Rua infinita vista de cima, tudo em pixel art. O carro vai reto sozinho, em cima da linha do meio de uma rua de duas faixas. **Segurar** (espaço, dedo, mouse,
 botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jogador escolhe e troca na hora: setas ou o botão da esquerda).
 - Laser em parede = pontos enquanto acerta; em **cruzamento vazio** = 3x mais. Combo sobe 1 a cada 1,5 s limpo, até x8.
 - Laser em pessoa, árvore, objeto ou veículo (andando ou parado) = perde pontos (5 a 50 no nível 1, +20% por nível, até o triplo) e zera o combo.
-- (v2, pedido do dono: "mais difícil e legal") Cada bairro sobe 1 nível. Polícia emparelha e tapa um dos lasers: trocar frente/trás resolve. ET no meio do
-  povo: acertar é bom. Combo x8 enche a FEBRE: 6 s em que tudo dá ponto. Ondas: rua livre, rush, multidão, obras (cavaletes em ritmo) e apagão (só faróis).
+- (v2, pedido do dono: "mais difícil e legal") Cada bifurcação passada sobe 1 nível. Polícia emparelha e tapa um dos lasers: trocar frente/trás resolve. ET no meio do
+  povo: acertar é bom. Combo x8 enche a FEBRE: 6 s em que tudo dá ponto. Ondas (sorteadas): rua livre, rush, multidão, obras (cavaletes em ritmo) e apagão (só faróis).
+- (v3, pedido do dono: "bem mais dinâmico com eventos aleatórios no meio do caminho", "em certos momentos escolher pra que direção virar", "um pouco menos
+  poluído só um pouco") A cada ~17 s vem uma BIFURCAÇÃO: cruzamento grande com 2 cartões (em pé: esquerda/direita; deitado: em cima/embaixo). Cada lado leva a outro
+  bairro com um prêmio até a próxima: pontos x2, ouro, ETs, calma ou perdão (-80 perdidos, só se já perdeu 70). Sem escolher, segue reto. Eventos, um de cada vez:
+  ladrão (segurar o laser nele), patinhos (não atirar), disco voador, tempestade de raios, turbo (pontos x2) e caminhão de mudança (presente sim, caixa não).
+- Menos poluição: no máximo 2 letreiros junto do carro, "+N" a cada 0,45 s, "COMBO" só em x4/x6/x8, faixa da onda só na 1ª vez da corrida. Não voltar a encher.
 - No máximo **5 s sem atirar**: depois o laser **estoura sozinho** e custa 40. É daí que vem o dilema.
 - **500 pontos perdidos no total = fim** (por isso apertar sem parar não adianta: dura ~35 s no simulador).
 - No fim, pontos viram moedas (1 para 1): 12 carros (só visual, cada um com a cor do seu laser) e 5 poderes com 3 níveis (leva 2).
@@ -49,7 +54,7 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - `js/sistemas/som.js`: Web Audio, canais música/efeitos, mudo; cala sozinho no anúncio e com a aba escondida.
   Efeitos sintetizados (sem arquivo); `Som.carregar(nome, "som/x.mp3")` para arquivos.
 - `js/sistemas/entrada.js`: teclado + mouse + toque (a tela inteira atira + botões na tela) + controle (Gamepad API) viram
-  as mesmas ações (cima, baixo, esquerda, direita, confirmar, voltar, pausa, acao1 = atirar, acao2 = frente/trás, hab1, hab2). `Entrada.eixo()`,
+  as mesmas ações (cima, baixo, esquerda, direita, confirmar, voltar, pausa, acao1 = atirar, acao2 = frente/trás, hab1, hab2, virarE/virarD = cartões da bifurcação). `Entrada.eixo()`,
   `apertou()` (guardado até o passo de lógica: não se perde em tela de 120 Hz nem em celular lento), `segurando()`, `ponteiro`, `dispositivo`. Desliga durante anúncio. Setas/espaço/roda não rolam a página.
 - `js/interface/telas.js`: troca de telas (ir / abrir por cima / voltar), botões `data-acao`, navegação por
   teclado/controle (foco), `Telas.confirmar(texto)`. `config_tela.js`: idioma, volumes, mudo, vibrar.
@@ -57,6 +62,8 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
   automático do menu e do simulador), `cena.js` (desenho: canvas pequeno ampliado por número inteiro, prédios em perspectiva, partículas, letreiros;
   tela deitada = o mesmo desenho girado 90 graus), `sons.js` (tudo sintetizado, zumbido do laser e música), `jogo.js` (junta tudo: reações a cada evento do
   motor, tutorial, placar, ícones), `telas_jogo.js` (menu, garagem, poderes, fim), `arte/atlas.js` (gerado).
+- Bifurcação no motor: `gerarQuadra` (quadra com `fork`), `escolher`, `bifurcar`; eventos: tabela `EV` (cada um com `ini` e `passo`). A curva na cena: 2 "fotos"
+  quadradas do mundo (`foto(0)` rua velha, `foto(1)` rua nova) giram em volta do carro (`girando`); encaixa porque o miolo `cruzG_*` é quadrado e igual dos 4 lados.
 - `ferramentas/arte/`: os desenhos em Python (`pincel, carros, coisas, cidade, icones`); `npm run arte` gera `img/*.png` e `atlas.js`. Nunca editar o PNG à mão.
 - `ferramentas/sim/corridas.js [partidas] [tipo]`: simulador de 7 tipos de jogador, para equilibrar. `ferramentas/testes/regras.js`: cada regra do dono, no motor.
 - `ferramentas/`: `construir.js` (dist/ com 1 JS minificado), `idiomas.js` (confere os 15), `testes/base.js` (5 aparelhos + situações
@@ -113,7 +120,7 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - Estimar a média pelos marcos playtime/<tempo>: área da curva de "ainda jogando" (bateu com os resultados reais).
 
 ## Pendências
-1. O dono jogar a v2 e dizer o que mudar (nome, música, dificuldade).
-2. Enviar ao Poki pelo computador e fazer o 1º PFT cedo, antes de polir mais. Olhar `playtime/*`, `milestone/tutorial-ok`, `por-um-triz`, `combo-max`, `bairro-*`,
+1. O dono jogar a v3 e dizer o que mudar (nome, música, dificuldade).
+2. Enviar ao Poki pelo computador e fazer o 1º PFT cedo, antes de polir mais. Olhar `playtime/*`, `milestone/tutorial-ok`, `por-um-triz`, `combo-max`, `bairro-*`, `virou`, `rota-*`, `evento-*`,
    `comprou-carro` e `comprou-habilidade`.
 3. Miniatura estática e animada (1080x1080) só quando passar do PFT.

@@ -93,5 +93,18 @@ TEXTOS.pt = {
   troque: "TROQUE FRENTE/TRÁS!",
   acerte_et: "ACERTE O ET!",
   febre: "MODO FEBRE!",
-  febre_sub: "TUDO VALE PONTO!"
+  febre_sub: "TUDO VALE PONTO!",
+  bairro_neve: "NEVE",
+  escolha: "ESCOLHA UM LADO!",
+  rota_ouro: "OURO",
+  rota_ets: "ETs",
+  rota_calma: "CALMA",
+  ev_ladrao: "PEGUE O LADRÃO!",
+  ev_patos: "PATINHOS! NÃO ATIRE!",
+  ev_ovni: "DISCO VOADOR!",
+  ev_raio: "TEMPESTADE DE RAIOS!",
+  ev_turbo: "TURBO! PONTOS x2!",
+  ev_caminhao: "ACERTE OS PRESENTES!",
+  salvos: "PATINHOS SALVOS!",
+  pegou: "PEGOU!"
 };

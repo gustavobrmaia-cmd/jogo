@@ -12,7 +12,7 @@
 // Para mudar as teclas de um jogo: edite TECLAS e BOTOES_CONTROLE.
 // =========================
 const Entrada = (function() {
-  const ACOES = ["cima", "baixo", "esquerda", "direita", "confirmar", "voltar", "pausa", "acao1", "acao2", "hab1", "hab2"];
+  const ACOES = ["cima", "baixo", "esquerda", "direita", "confirmar", "voltar", "pausa", "acao1", "acao2", "hab1", "hab2", "virarE", "virarD"];
   const TECLAS = {
     ArrowUp: ["cima"], KeyW: ["cima"], ArrowDown: ["baixo"], KeyS: ["baixo"], ArrowLeft: ["esquerda"], KeyA: ["esquerda"],
     ArrowRight: ["direita"], KeyD: ["direita"], Enter: ["confirmar"], NumpadEnter: ["confirmar"], Space: ["confirmar", "acao1"],

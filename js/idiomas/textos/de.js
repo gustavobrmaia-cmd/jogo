@@ -93,5 +93,18 @@ TEXTOS.de = {
   troque: "WECHSLE VORN/HINTEN!",
   acerte_et: "TRIFF DAS ALIEN!",
   febre: "FIEBERMODUS!",
-  febre_sub: "ALLES GIBT PUNKTE!"
+  febre_sub: "ALLES GIBT PUNKTE!",
+  bairro_neve: "SCHNEE",
+  escolha: "WÄHLE EINE SEITE!",
+  rota_ouro: "GOLD",
+  rota_ets: "ALIENS",
+  rota_calma: "RUHE",
+  ev_ladrao: "FANG DEN DIEB!",
+  ev_patos: "ENTCHEN! NICHT SCHIESSEN!",
+  ev_ovni: "FLIEGENDE UNTERTASSE!",
+  ev_raio: "GEWITTER!",
+  ev_turbo: "TURBO! PUNKTE x2!",
+  ev_caminhao: "TRIFF DIE GESCHENKE!",
+  salvos: "ENTCHEN GERETTET!",
+  pegou: "ERWISCHT!"
 };

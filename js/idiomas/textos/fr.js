@@ -93,5 +93,18 @@ TEXTOS.fr = {
   troque: "CHANGE AVANT/ARRIÈRE !",
   acerte_et: "VISE L'ALIEN !",
   febre: "MODE FIÈVRE !",
-  febre_sub: "TOUT RAPPORTE !"
+  febre_sub: "TOUT RAPPORTE !",
+  bairro_neve: "NEIGE",
+  escolha: "CHOISIS UN CÔTÉ !",
+  rota_ouro: "OR",
+  rota_ets: "ALIENS",
+  rota_calma: "CALME",
+  ev_ladrao: "ATTRAPE LE VOLEUR !",
+  ev_patos: "CANETONS ! NE TIRE PAS !",
+  ev_ovni: "SOUCOUPE VOLANTE !",
+  ev_raio: "ORAGE !",
+  ev_turbo: "TURBO ! POINTS x2 !",
+  ev_caminhao: "VISE LES CADEAUX !",
+  salvos: "CANETONS SAUVÉS !",
+  pegou: "ATTRAPÉ !"
 };

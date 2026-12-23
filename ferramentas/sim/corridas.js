@@ -1,6 +1,6 @@
 "use strict";
 // SIMULADOR: node ferramentas/sim/corridas.js [partidas]  -> tempo, pontos e motivo das perdas para jogadores de vários níveis.
-// Serve para equilibrar (dados.js): (v2, mais difícil) quem nunca jogou deve durar ~1 min; quem joga médio, ~2 min; quem joga bem, 3 a 4 min; o craque, 6 min ou mais.
+// Serve para equilibrar (dados.js): quem nunca jogou deve durar ~1 min; quem joga médio, ~2 min; quem joga bem, 3 a 4 min; o craque, 6 min ou mais.
 const Corrida = require("../../js/jogo/motor.js"), N = +(process.argv[2] || 60), DT = 1 / 60;
 const JOGADORES = [
   ["não solta o botão", () => true],

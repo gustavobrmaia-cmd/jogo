@@ -93,5 +93,18 @@ TEXTOS.vi = {
   troque: "ĐỔI TRƯỚC/SAU!",
   acerte_et: "BẮN TRÚNG ALIEN!",
   febre: "CHẾ ĐỘ CUỒNG NHIỆT!",
-  febre_sub: "BẮN GÌ CŨNG CÓ ĐIỂM!"
+  febre_sub: "BẮN GÌ CŨNG CÓ ĐIỂM!",
+  bairro_neve: "TUYẾT",
+  escolha: "CHỌN HƯỚNG ĐI!",
+  rota_ouro: "VÀNG",
+  rota_ets: "ALIEN",
+  rota_calma: "YÊN TĨNH",
+  ev_ladrao: "BẮT TÊN TRỘM!",
+  ev_patos: "VỊT CON! ĐỪNG BẮN!",
+  ev_ovni: "ĐĨA BAY!",
+  ev_raio: "BÃO SÉT!",
+  ev_turbo: "TURBO! ĐIỂM x2!",
+  ev_caminhao: "BẮN HỘP QUÀ!",
+  salvos: "VỊT CON AN TOÀN!",
+  pegou: "BẮT ĐƯỢC RỒI!"
 };

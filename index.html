@@ -38,13 +38,19 @@
     <section class="tela vazada" id="t-jogo">
       <div id="hud">
         <div id="hudPerda"><i class="ic" data-ic="i_bravo"></i><div class="perda"><i id="perdaCheia"></i><b id="perdaTexto">0/500</b></div></div>
-        <div id="hudMeio"><b id="hudPontos">0</b><div id="hudCombo"><b id="comboN">x1</b><div class="barraCombo"><i id="comboCheia"></i></div></div></div>
+        <div id="hudMeio"><b id="hudPontos">0</b><div id="hudCombo"><b id="comboN">x1</b><div class="barraCombo"><i id="comboCheia"></i></div><i class="ic escondido" id="icRota"></i></div></div>
         <button class="btn icone" id="btnPausa" data-acao="pausar" aria-label="pause"><i class="ic" data-ic="i_pausa"></i></button>
       </div>
       <div id="dicaInicio" class="dica"></div>
+      <!-- bifurcação: escolher para que lado virar (some sozinho quando passa) -->
+      <div id="fork" class="escondido">
+        <b id="forkTitulo" data-t="escolha"></b>
+        <button class="btnToque carta" id="cartaE" data-botao="virarE" aria-label="left"><i class="ic seta" data-ic="i_vira"></i><i class="ic premio"></i><span></span><kbd></kbd><u></u></button>
+        <button class="btnToque carta" id="cartaD" data-botao="virarD" aria-label="right"><i class="ic seta" data-ic="i_vira"></i><i class="ic premio"></i><span></span><kbd></kbd><u></u></button>
+      </div>
       <!-- botões que valem com o dedo e com o mouse; o resto da tela inteira solta o laser -->
       <div id="botoes">
-        <button class="btnToque" id="btnLugar" data-botao="acao2" aria-label="front/back"><i class="ic" id="icLugar"></i><kbd>&uarr;&darr;</kbd></button>
+        <button class="btnToque" id="btnLugar" data-botao="acao2" aria-label="front/back"><i class="ic" id="icLugar"></i><kbd>&larr;&rarr;</kbd></button>
         <div id="botoesHab">
           <button class="btnToque habBtn" id="hab1" data-botao="hab1" aria-label="1"><i class="ic"></i><kbd>1</kbd></button>
           <button class="btnToque habBtn" id="hab2" data-botao="hab2" aria-label="2"><i class="ic"></i><kbd>2</kbd></button>

@@ -93,5 +93,18 @@ TEXTOS.ja = {
   troque: "前後を切りかえ！",
   acerte_et: "宇宙人をねらえ！",
   febre: "フィーバー！",
-  febre_sub: "ぜんぶ得点！"
+  febre_sub: "ぜんぶ得点！",
+  bairro_neve: "スノー",
+  escolha: "道を選べ！",
+  rota_ouro: "ゴールド",
+  rota_ets: "エイリアン",
+  rota_calma: "のんびり",
+  ev_ladrao: "泥棒を捕まえろ！",
+  ev_patos: "アヒルの親子！撃つな！",
+  ev_ovni: "空飛ぶ円盤！",
+  ev_raio: "カミナリ嵐！",
+  ev_turbo: "ターボ！得点x2！",
+  ev_caminhao: "プレゼントを撃て！",
+  salvos: "アヒル無事！",
+  pegou: "つかまえた！"
 };

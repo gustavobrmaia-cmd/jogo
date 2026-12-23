@@ -93,5 +93,18 @@ TEXTOS.nl = {
   troque: "WISSEL VOOR/ACHTER!",
   acerte_et: "RAAK DE ALIEN!",
   febre: "KOORTSMODUS!",
-  febre_sub: "ALLES GEEFT PUNTEN!"
+  febre_sub: "ALLES GEEFT PUNTEN!",
+  bairro_neve: "SNEEUW",
+  escolha: "KIES EEN KANT!",
+  rota_ouro: "GOUD",
+  rota_ets: "ALIENS",
+  rota_calma: "RUSTIG",
+  ev_ladrao: "PAK DE DIEF!",
+  ev_patos: "EENDJES! NIET SCHIETEN!",
+  ev_ovni: "VLIEGENDE SCHOTEL!",
+  ev_raio: "ONWEER!",
+  ev_turbo: "TURBO! PUNTEN x2!",
+  ev_caminhao: "RAAK DE CADEAUS!",
+  salvos: "EENDJES GERED!",
+  pegou: "GEPAKT!"
 };
