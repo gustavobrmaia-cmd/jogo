@@ -86,6 +86,8 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - PC: quadro 16:9 (640x360, 836x470, 1031x580). Celular: cobrir a tela toda em pé e/ou deitado (o Poki já põe em
   tela cheia; fullscreen extra é decisão deles caso a caso). Tablet usa controles de celular. Esc pausa.
 - Tamanho: ideal até ~5 MB no 1º download e ~8 MB no total; poucos arquivos (o build junta tudo). Base: ~50 KB.
+- Antes do PFT: miniatura estática (quadrada, mín. 628x628, até a borda, sem texto, carro padrão, longe do #83FFE7) e 10 vídeos de playtest assistidos. Jogo novo passa antes
+  por uma checagem de conteúdo. Passo a passo e textos do formulário: `entregas/ENVIO_POKI.txt`. Guia atual: developers.poki.com/guide/ (adding-your-game, game-thumbnail).
 - Para lançar: miniatura estática + animada (1080x1080, 4-6 s, 50 fps, .mp4, sem som, sem cursor).
 
 ## Cuidados aprendidos no Zap Lane
@@ -120,7 +122,7 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - Estimar a média pelos marcos playtime/<tempo>: área da curva de "ainda jogando" (bateu com os resultados reais).
 
 ## Pendências
-1. O dono jogar a v3 e dizer o que mudar (nome, música, dificuldade).
+1. O dono decidiu em 23/12/2026 enviar a v3 ao Poki (ele envia, com o login dele).
 2. Enviar ao Poki pelo computador e fazer o 1º PFT cedo, antes de polir mais. Olhar `playtime/*`, `milestone/tutorial-ok`, `por-um-triz`, `combo-max`, `bairro-*`, `virou`, `rota-*`, `evento-*`,
    `comprou-carro` e `comprou-habilidade`.
-3. Miniatura estática e animada (1080x1080) só quando passar do PFT.
+3. Miniatura animada (1080x1080) só para o lançamento. A estática já existe (`entregas/capa-zap-lane.png`, feita por `ferramentas/arte/capa.py`): o Poki a EXIGE antes do 1º PFT.

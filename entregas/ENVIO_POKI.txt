@@ -1,0 +1,37 @@
+ZAP LANE - ENVIO AO POKI (copie e cole)
+
+ARQUIVOS
+  Jogo:  zap-lane-v3.zip      (envie o .zip inteiro, sem abrir)
+  Capa:  capa-zap-lane.png    (1080 x 1080)
+
+PASSO A PASSO (no computador, em https://app.poki.dev)
+  1. Entre na sua conta e crie um jogo NOVO chamado Zap Lane (não use a página do Last Wall).
+  2. Aba Versions > "Upload New Version" > escolha zap-lane-v3.zip.
+  3. Aba Thumbnails > arraste capa-zap-lane.png. Sem capa o Player Fit Test não abre.
+  4. Aba Settings > cole o título, a descrição e as categorias abaixo.
+  5. O Poki faz uma checagem de conteúdo antes de liberar os testes. Espere ela passar.
+  6. Aba Playtests > peça 1 playtest (10 vídeos) e assista aos 10. Só depois disso o Player Fit Test abre.
+  7. Peça o Player Fit Test: 500 jogadores, umas 5 horas. Se der, peça perto das 17h.
+     Passa com média acima de 3 min e pelo menos 25% das partidas acima de 3 min.
+  Os nomes das abas são os do guia do Poki de 23/12/2026; na tela pode estar um pouco diferente.
+
+TÍTULO
+  Zap Lane
+
+CATEGORIAS (até 4, nesta ordem)
+  Car, Arcade, Skill, Driving
+
+ORIENTAÇÃO NO CELULAR
+  Portrait e Landscape (as duas)
+
+DESCRIÇÃO (em inglês)
+  Zap Lane is an endless pixel-art arcade game. Your car drives down the middle of the road by itself while two lasers shoot out of its windows. Hold to fire: walls and empty crossings give you points, but hitting people, trees or cars costs you. Hold your fire for more than 5 seconds and the laser overloads! At every big crossing you choose which way to turn, and each side leads to a new district with its own bonus. Chase a thief, let the ducklings cross, ride out a lightning storm, and spend your coins on new cars and powers.
+
+CONTROLES (em inglês)
+  Hold SPACE, the mouse button or your finger: fire the lasers
+  Arrow keys or on-screen cards: choose which way to turn at big crossings
+  Arrow keys or on-screen button: switch lasers between front and back
+  1 / 2 or on-screen buttons: use your powers
+
+DEPOIS DO TESTE
+  Mande aqui no chat o print do gráfico e o tempo médio.
