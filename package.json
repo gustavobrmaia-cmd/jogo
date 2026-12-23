@@ -1,11 +1,12 @@
 {
-  "name": "base-jogo-poki",
+  "name": "zap-lane",
   "private": true,
-  "description": "Base de jogo para o Poki: npm install (uma vez), npm run construir -> dist/, npm test",
+  "description": "Zap Lane: carro com dois lasers numa cidade infinita, para o Poki: npm install (uma vez), npm run construir -> dist/, npm test",
   "scripts": {
     "construir": "node ferramentas/construir.js",
+    "arte": "python3 ferramentas/arte/desenha.py",
     "idiomas": "node ferramentas/idiomas.js",
-    "test": "node ferramentas/idiomas.js && node ferramentas/testes/base.js"
+    "test": "node ferramentas/idiomas.js && node ferramentas/testes/regras.js && node ferramentas/testes/base.js"
   },
   "devDependencies": {
     "esbuild": "0.24.0"

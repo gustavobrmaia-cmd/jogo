@@ -1,16 +1,14 @@
-# Base de jogo para o Poki
+# Zap Lane
 
-Base em JavaScript puro, pronta para receber qualquer ideia de jogo:
+Seu carro anda sozinho no meio de uma rua infinita, em pixel art, vista de cima. Segure para soltar dois lasers, um de cada janela: parede e cruzamento vazio
+dão pontos, pessoas, árvores e carros tiram. Fique 5 segundos sem atirar e o laser estoura. Perdeu 500 no total, acabou, e os pontos viram moedas para
+comprar carros e poderes.
 
-- 15 idiomas, com troca na hora;
-- SDK do Poki completo (anúncios, eventos na ordem certa, Game Events);
-- PC, celular em pé e deitado, tablet;
-- teclado, mouse, toque e controle de videogame;
-- telas, salvamento, pausa, som e configurações.
+JavaScript puro, 15 idiomas, SDK do Poki, PC, celular em pé e deitado, tablet; teclado, mouse, toque e controle de videogame.
 
 ```
 npm install            # uma vez (esbuild)
-npm test               # confere os 15 idiomas e testa no navegador (precisa do Playwright)
+npm test               # idiomas, regras e bateria no navegador (precisa do Playwright)
 npm run construir      # gera dist/  -> o zip para o Poki é o conteúdo de dist/
 ```
 

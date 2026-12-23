@@ -57,11 +57,19 @@ const Sons = (function() {
     laser.os.forEach(function(o) { o[0].frequency.setTargetAtTime(n * o[1], t, 0.03); });
   }
 
-  // ---------- música: 108 bpm, 16 compassos (la menor: Am F C G / Am F Dm E), montada num OfflineAudioContext ----------
+  // ---------- música: 108 bpm, 16 compassos (la menor: Am F C G / Am F Dm E), montada em 4 partes num OfflineAudioContext (uma de cada vez: bem mais leve) ----------
   function comporMusica() {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC || musicaPronta) return; musicaPronta = true;
-    const bpm = 108, b = 60 / bpm, comp = 16, dur = comp * 4 * b, sr = 32000; let o;
-    try { o = new OAC(2, Math.round(dur * sr), sr); } catch (e) { return; }
+    const sr = 32000, partes = []; let q = Promise.resolve();
+    for (let k = 0; k < 4; k++) q = q.then(function() { return trecho(OAC, sr, k); }).then(function(b) { partes.push(b); });
+    q.then(function() {
+      const n = partes[0].length, tudo = new OAC(2, n * 4, sr).createBuffer(2, n * 4, sr), fim = Math.round(sr * 0.004);
+      partes.forEach(function(p, k) { for (let c = 0; c < 2; c++) { const d = p.getChannelData(c); for (let i = 0; i < fim; i++) d[n - 1 - i] *= i / fim; tudo.getChannelData(c).set(d, k * n); } });
+      Som.pronto("fundo", tudo);
+    }).catch(function() {});
+  }
+  function trecho(OAC, sr, parte) {
+    const bpm = 108, b = 60 / bpm, dur = 16 * b, o = new OAC(2, Math.round(dur * sr), sr);
     const m = o.createGain(); m.gain.value = 0.9; const lim = o.createDynamicsCompressor(); m.connect(lim); lim.connect(o.destination);
     const duck = o.createGain(); duck.connect(m);                       // tudo menos a bateria "respira" com o bumbo
     const eco = o.createDelay(1), ecoG = o.createGain(), ecoF = o.createBiquadFilter(); eco.delayTime.value = b * 0.75; ecoG.gain.value = 0.34; ecoF.type = "lowpass"; ecoF.frequency.value = 2400; eco.connect(ecoF); ecoF.connect(ecoG); ecoG.connect(eco); ecoG.connect(duck);
@@ -70,8 +78,8 @@ const Sons = (function() {
     function r(t, d, vol, tipo, fr) { const s = o.createBufferSource(), f = o.createBiquadFilter(), g = o.createGain(); s.buffer = rb; f.type = tipo; f.frequency.value = fr; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(m); s.start(t, (t * 7.3) % 0.5, d + 0.02); }
     const AC = [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 57, 60, 65], [38, 57, 62, 65], [40, 56, 59, 64]];
     const MEL = [[76, 0, 1.5], [74, 1.5, 0.5], [72, 2, 1], [69, 3, 1], [72, 4, 2], [69, 6, 1], [72, 7, 1], [79, 8, 1.5], [76, 9.5, 0.5], [74, 10, 1], [72, 11, 1], [74, 12, 3], [71, 15, 1], [76, 16, 1.5], [77, 17.5, 0.5], [76, 18, 1], [72, 19, 1], [81, 20, 2], [79, 22, 1], [77, 23, 1], [76, 24, 1], [74, 25, 1], [77, 26, 1], [74, 27, 1], [71, 28, 2], [76, 30, 2]];
-    for (let c = 0; c < comp; c++) {
-      const t0 = c * 4 * b, a = AC[c % 8], cheio = c >= 4;
+    for (let c = parte * 4; c < parte * 4 + 4; c++) {
+      const t0 = (c - parte * 4) * 4 * b, a = AC[c % 8], cheio = c >= 4;
       a.slice(1).forEach(function(k) { n(duck, "sawtooth", k, t0, 4 * b * 0.98, 0.028, 900 + (c % 4) * 160, 0.35); n(duck, "sawtooth", k + 0.08, t0, 4 * b * 0.98, 0.024, 800, 0.35); });   // cama
       for (let k = 0; k < 8; k++) n(duck, "sawtooth", a[0] - (k % 2 && c % 2 ? 0 : 12) + 12 * (k === 6 ? 1 : 0), t0 + k * b / 2, b * 0.42, 0.13, 520 + (k % 4 === 0 ? 260 : 0));                    // baixo em colcheias
       for (let k = 0; k < 16; k++) { const v = [a[1], a[2], a[3], a[2] + 12, a[3], a[2], a[1] + 12, a[3]][k % 8] + 12; if (cheio || k % 2 === 0) n(k % 4 === 3 ? eco : duck, "square", v, t0 + k * b / 4, b * 0.2, 0.016, 2400); }   // arpejo
@@ -82,8 +90,8 @@ const Sons = (function() {
         r(t + b / 2, 0.06, 0.055, "highpass", 8000); if (cheio) { r(t + b / 4, 0.03, 0.022, "highpass", 9000); r(t + b * 0.75, 0.03, 0.022, "highpass", 9000); }
       }
     }
-    MEL.forEach(function(x) { const t = (32 + x[1]) * b; n(duck, "triangle", x[0], t, x[2] * b * 0.95, 0.085, 3000, 0.02); n(eco, "square", x[0], t, x[2] * b * 0.6, 0.014, 1800, 0.02); });   // melodia entra na metade
-    o.startRendering().then(function(buf) { Som.pronto("fundo", buf); }).catch(function() {});
+    MEL.forEach(function(x) { const t = (32 + x[1] - parte * 16) * b; if (t < 0 || t >= dur - 0.01) return; n(duck, "triangle", x[0], t, x[2] * b * 0.95, 0.085, 3000, 0.02); n(eco, "square", x[0], t, x[2] * b * 0.6, 0.014, 1800, 0.02); });   // melodia entra na metade
+    return o.startRendering();
   }
   return { zumbir: zumbir, compor: comporMusica, nivel: 1, zerarEscala: function() { degrau = 0; } };
 })();

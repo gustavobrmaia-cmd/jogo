@@ -174,3 +174,7 @@ body.empe #fimTopo { flex-direction: column; } body.deitado #fimCaixa { max-widt
 .habBt { flex-direction: column; } body.deitado #habLista { display: grid; grid-template-columns: 1fr 1fr; }
 body.empe #garCorpo { flex-direction: column; } body.empe .caixa.cheia { width: 94vw; }
 body.empe #garVitrine { width: calc(80 * var(--u)); height: calc(48 * var(--u)); } body.empe .mini { width: calc(17 * var(--u)); height: calc(23 * var(--u)); } body.empe .mini canvas { height: calc(19 * var(--u)); }
+@media (min-aspect-ratio: 62/100) {   /* tablet em pé: tela mais baixa em relação à largura; os carros vão em 2 fileiras */
+  body.empe #garVitrine { width: calc(60 * var(--u)); height: calc(36 * var(--u)); } body.empe #garGrade { grid-template-columns: repeat(6, auto); gap: calc(1.4 * var(--u)); }
+  body.empe .mini { width: calc(13 * var(--u)); height: calc(20 * var(--u)); } body.empe .mini canvas { height: calc(16 * var(--u)); }
+}

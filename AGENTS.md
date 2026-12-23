@@ -4,10 +4,9 @@ O dono é brasileiro: **responda sempre em português, simples e direto.** Leia 
 do Poki, estrutura e lições) e o `PESQUISA_POKI.md` antes de decidir o jogo.
 
 ## Onde estamos (23/12/2026)
-- O dono desistiu do **Last Wall** e já tem outra ideia de jogo, que ainda vai contar. **Não começar nem inventar o jogo novo sem ela.**
-- O `main` tem só a **base**: 15 idiomas, SDK do Poki completo, PC/celular/tablet, teclado/mouse/toque/controle, telas, som, salvamento,
-  build e testes. O jogo de exemplo (`js/jogo/jogo.js`, pegar bolinhas amarelas e fugir das vermelhas) serve só para provar a base.
-- Não testado: celular e controle de verdade (só navegador automático).
+- O jogo atual é o **Zap Lane** (ideia do dono): carro com dois lasers numa rua infinita em pixel art, vista de cima. Regras completas no `CLAUDE.md`.
+- v1 pronta, testada no navegador automático e zipada em `entregas/`. Ainda não foi ao Poki: não há número de jogador.
+- Não testado: celular e controle de verdade, e a música por um ouvido humano (só medi volume e pico).
 
 ## Jogos anteriores (inteiros nas branches; não mexer)
 | Jogo | Branch | Resultado |
@@ -22,7 +21,9 @@ Para reaproveitar algo de um deles (arte por código, música, simulador, gravad
 ## Comandos
 ```
 npm install                              # uma vez (esbuild). Os testes precisam do Playwright com Chromium
-npm test                                 # 15 idiomas + bateria no navegador
+npm test                                 # 15 idiomas + regras do motor + bateria no navegador
+npm run arte                             # redesenha img/*.png (precisa de Python com Pillow e numpy)
+node ferramentas/sim/corridas.js 30 médio   # simulador (equilíbrio)
 npm run construir                        # gera dist/ (o zip para o Poki é o conteúdo de dist/)
 node ferramentas/testes/base.js dist     # a bateria em cima do build: é a que vale para a entrega
 SO="tablet" node ferramentas/testes/base.js dist   # um aparelho só (rodar vários em paralelo fica rápido)

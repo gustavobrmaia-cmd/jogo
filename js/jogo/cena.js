@@ -21,12 +21,13 @@ const Cena = (function() {
       return new Promise(function(ok) { const im = new Image(); im.onload = im.onerror = function() { n++; progresso(n / ATLAS_ARQ.length); ok(); }; im.src = a; folhas[i] = im; });
     })).then(function() { Object.keys(ATLAS).forEach(function(k) { if (/^[ft]_/.test(k)) deitar(k); }); deitar("alvo"); medir(); });
   }
-  // fachadas e telhados são desenhados de frente; aqui viram colunas (x = altura a partir do chão) para cada lado da rua
+  // fachadas e telhados são desenhados de frente; aqui são deitados para cada lado da rua, com o chão (a porta) sempre virado para a rua:
+  // à direita a coluna 0 é o chão; à esquerda o chão é a última coluna
   function deitar(k) {
     const a = ATLAS[k]; if (!a) return; const L = a[3], A = a[4]; rotF[k] = {};
     [-1, 1].forEach(function(l) {
       const cv = document.createElement("canvas"); cv.width = A; cv.height = L; const x = cv.getContext("2d"); x.imageSmoothingEnabled = false;
-      if (l > 0) x.setTransform(0, 1, -1, 0, A, 0); else x.setTransform(0, -1, -1, 0, A, L);
+      if (l > 0) x.setTransform(0, 1, -1, 0, A, 0); else x.setTransform(0, -1, 1, 0, 0, L);
       try { x.drawImage(folhas[a[0]], a[1], a[2], L, A, 0, 0, L, A); } catch (e) { /* imagem não chegou */ }
       rotF[k][l] = cv;
     });
@@ -83,10 +84,10 @@ const Cena = (function() {
     qd.predios = l; return l;
   }
   const INCL = 0.0021;   // quanto o alto do prédio "foge" do centro da tela, por pixel de altura
-  function predio(p, lado, base) {
-    const yb = base + (-(p.s0)), y1 = v.yCarro + c.s - p.s0, y0 = y1 - p.L; if (y1 < -50 || y0 > v.V + 50) return;
+  function predio(p, lado) {
+    const y1 = v.yCarro + c.s - p.s0, y0 = y1 - p.L; if (y1 < -50 || y0 > v.V + 50) return;
     const rf = rotF[p.f], rt = rotF[p.t]; if (!rf || !rt) return;
-    const A = rf[1].width, x0 = v.U / 2 + lado * R.parede, larg = v.U / 2 - R.parede, passo = q.nivel ? 1 : 2, ofs = lado > 0 ? 0 : rf[1].height - p.L, kT = 1 + A * INCL;
+    const A = rf[1].width, x0 = v.U / 2 + lado * R.parede, larg = v.U / 2 - R.parede, ofs = lado > 0 ? 0 : rf[1].height - p.L, kT = 1 + A * INCL;
     const ya = Math.round(v.yc + (y0 - v.yc) * kT), yz = Math.round(v.yc + (y1 - v.yc) * kT);
     // lateral que aparece (a de baixo se o prédio está acima do centro, e vice-versa)
     const lat = y1 < v.yc ? y1 : y0 > v.yc ? y0 : 0;
@@ -94,16 +95,21 @@ const Cena = (function() {
     // telhado
     const xr = lado > 0 ? x0 + A : x0 - A - 64; g.drawImage(rt[lado], 0, lado > 0 ? 0 : Math.max(0, rt[1].height - p.L), 64, p.L, xr, ya, 64, yz - ya);
     // fachada, coluna por coluna
-    for (let j = 0; j < A; j += passo) {
+    tiras(rf[lado], lado, A, x0, y0, y1, ofs, p.L);
+  }
+  // fachada em perspectiva: colunas seguidas que caem na mesma altura de tela saem numa tira só (metade dos desenhos)
+  function tiras(im, lado, A, x0, y0, y1, ofs, L) {
+    let j0 = 0, a0 = 0, b0 = 0;
+    for (let j = 0; j <= A; j++) {
       const k = 1 + j * INCL, a = Math.round(v.yc + (y0 - v.yc) * k), b = Math.round(v.yc + (y1 - v.yc) * k);
-      g.drawImage(rf[lado], lado > 0 ? A - 1 - j : A - 1 - j, ofs, 1, p.L, lado > 0 ? x0 + j : x0 - j - passo, a, passo, b - a);
+      if (j && (a !== a0 || b !== b0 || j === A)) { const n = j - j0; g.drawImage(im, lado > 0 ? j0 : A - j, ofs, n, L, lado > 0 ? x0 + j0 : x0 - j, a0, n, b0 - a0); j0 = j; }
+      if (j === j0) { a0 = a; b0 = b; }
     }
-    return yb;
   }
   function acesos(p, lado) {   // só as cores que brilham, por cima do escuro da noite
     const rf = rotF[p.f + "_e"]; if (!rf) return; const y1 = v.yCarro + c.s - p.s0, y0 = y1 - p.L; if (y1 < -30 || y0 > v.V + 30) return;
     const A = rf[1].width, x0 = v.U / 2 + lado * R.parede, ofs = lado > 0 ? 0 : rf[1].height - p.L;
-    for (let j = 0; j < A; j++) { const k = 1 + j * INCL, a = Math.round(v.yc + (y0 - v.yc) * k), b = Math.round(v.yc + (y1 - v.yc) * k); g.drawImage(rf[lado], A - 1 - j, ofs, 1, p.L, lado > 0 ? x0 + j : x0 - j - 1, a, 1, b - a); }
+    tiras(rf[lado], lado, A, x0, y0, y1, ofs, p.L);
   }
 
   // ---------- partículas ----------
@@ -248,7 +254,7 @@ const Cena = (function() {
     c.coisas.forEach(function(o) { if (o.tipo === "carroCruz") coisa(o); });
     // prédios: de longe do centro para perto
     const lista = []; c.quadras.forEach(function(qd) { const l = predios(qd); [-1, 1].forEach(function(lado) { l[lado].forEach(function(p) { const m = base - p.s0 - p.L / 2; if (m > -110 && m < v.V + 110) lista.push([p, lado, Math.abs(m - v.yc)]); }); }); });
-    lista.sort(function(a, b) { return b[2] - a[2]; }); lista.forEach(function(e) { predio(e[0], e[1], base); });
+    lista.sort(function(a, b) { return b[2] - a[2]; }); lista.forEach(function(e) { predio(e[0], e[1]); });
     // painéis dourados
     c.alvos.forEach(function(al) { const y = base - al.s; if (y < -30 || y > v.V + 30 || al.pego) return; const rf = rotF.alvo[al.lado], x = U2 + al.lado * R.parede; g.drawImage(rf, al.lado > 0 ? x + 2 : x - 2 - 14, Math.round(y - 15)); if (Math.floor(t * 5) % 2) { g.fillStyle = "#ffffff"; g.fillRect(al.lado > 0 ? x + 2 : x - 4, Math.round(y - 15 + (t * 40) % 28), 2, 3); } brilho(al.lado * (R.parede + 6), al.s, 40, "#ffc83d", 0.45 + Math.sin(t * 8) * 0.2); });
     // parede queimada pelo laser

@@ -1,10 +1,21 @@
-# CLAUDE.md — Base de jogo para o Poki
+# CLAUDE.md — Zap Lane (e a base de jogos para o Poki)
 
 Dono brasileiro: responder em português, simples e direto. Objetivo: ter um jogo aprovado no Poki (Player Fit Test e
 depois Web Fit Test). Prazo que o dono deu: **30/12/2026** (em 23/12, com o jogo ainda por fazer, já não dá para completar o Web Fit
 até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
 
-**Estado (23/12/2026):** o `main` tem só esta base, testada. A ideia do próximo jogo é do dono e ele vai contar; não inventar outra.
+**Estado (23/12/2026):** Zap Lane v1 pronta e testada (`entregas/zap-lane-v1.zip`). Falta o dono jogar, aprovar e enviar ao Poki pelo computador.
+
+## O jogo (ideia do dono, 23/12)
+Rua infinita vista de cima, tudo em pixel art. O carro vai reto sozinho, em cima da linha do meio de uma rua de duas faixas. **Segurar** (espaço, dedo, mouse,
+botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jogador escolhe e troca na hora: setas ou o botão da esquerda).
+- Laser em parede = pontos enquanto acerta; em **cruzamento vazio** = 3x mais. Combo sobe 1 a cada 1,5 s limpo, até x8.
+- Laser em pessoa, árvore, objeto ou veículo (andando ou parado) = perde pontos (5 a 40) e zera o combo.
+- No máximo **5 s sem atirar**: depois o laser **estoura sozinho** e custa 40. É daí que vem o dilema.
+- **500 pontos perdidos no total = fim** (por isso apertar sem parar não adianta: dura ~35 s no simulador).
+- No fim, pontos viram moedas (1 para 1): 12 carros (só visual, cada um com a cor do seu laser) e 5 poderes com 3 níveis (leva 2).
+- Decisões que tomei e o dono pode mudar: o estouro automático, trocar frente/trás durante a corrida, no PC o carro andar para a direita, o nome "Zap Lane",
+  continuar uma vez com vídeo (volta com metade dos 500) e dobrar moedas com vídeo.
 
 ## Regras de trabalho combinadas com o dono
 - Mensagem com "sei lá": NÃO sair fazendo; perguntar ou dar sugestões.
@@ -22,7 +33,7 @@ até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
 
 ## Estrutura (JavaScript puro, scripts globais; a ORDEM no index.html importa)
 - `index.html`: canvas `#cv` + telas em HTML (`<section class="tela" id="t-...">`): carregando, menu, jogo (HUD e
-  controles de toque), pausa, fim, config, confirmar, girar.
+  botões de frente/trás e poderes), pausa, fim, garagem, habs (poderes), config, confirmar, girar.
 - `estilo.css`: tudo medido em `--u` (1% do lado menor da tela). Botão `.premiado` = anúncio (roxo, ícone de vídeo).
 - `js/nucleo/`: `config.js` (o que muda por jogo: nome, orientação, lado lógico, ir direto para o jogo), `util.js`
   (limitar, fmt, Avisos = eventos entre módulos), `save.js` (Save.config / Save.dados, à prova de aba anônima),
@@ -35,14 +46,17 @@ até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
   `Visor.seguro` = retângulo 16:9 do meio; `Visor.toque/tablet/empe`; orientação obrigatória -> tela "gire".
 - `js/sistemas/som.js`: Web Audio, canais música/efeitos, mudo; cala sozinho no anúncio e com a aba escondida.
   Efeitos sintetizados (sem arquivo); `Som.carregar(nome, "som/x.mp3")` para arquivos.
-- `js/sistemas/entrada.js`: teclado + mouse + toque (joystick e botões A/B na tela) + controle (Gamepad API) viram
-  as mesmas ações (cima, baixo, esquerda, direita, confirmar, voltar, pausa, acao1, acao2). `Entrada.eixo()`,
+- `js/sistemas/entrada.js`: teclado + mouse + toque (a tela inteira atira + botões na tela) + controle (Gamepad API) viram
+  as mesmas ações (cima, baixo, esquerda, direita, confirmar, voltar, pausa, acao1 = atirar, acao2 = frente/trás, hab1, hab2). `Entrada.eixo()`,
   `apertou()` (guardado até o passo de lógica: não se perde em tela de 120 Hz nem em celular lento), `segurando()`, `ponteiro`, `dispositivo`. Desliga durante anúncio. Setas/espaço/roda não rolam a página.
 - `js/interface/telas.js`: troca de telas (ir / abrir por cima / voltar), botões `data-acao`, navegação por
-  teclado/controle (foco), `Telas.confirmar(texto)`. `config_tela.js`: idioma, volumes, mudo, vibrar, controles.
-- `js/jogo/jogo.js`: JOGO DE EXEMPLO (pegar estrelas, fugir de bolas) só para provar a base. Trocar pela ideia nova
-  mantendo a interface: carregar(progresso), nova(), passo(dt), desenhar(ctx), reviver(), vivo, pontos,
-  podeReviver; avisa "pontos" e "fimDeJogo".
+  teclado/controle (foco), `Telas.confirmar(texto)`. `config_tela.js`: idioma, volumes, mudo, vibrar.
+- `js/jogo/`: `dados.js` (TODOS os números: regras, o que existe na rua, bairros, preços), `motor.js` (regras puras, roda no Node; `piloto` = jogador
+  automático do menu e do simulador), `cena.js` (desenho: canvas pequeno ampliado por número inteiro, prédios em perspectiva, partículas, letreiros;
+  tela deitada = o mesmo desenho girado 90 graus), `sons.js` (tudo sintetizado, zumbido do laser e música), `jogo.js` (junta tudo: reações a cada evento do
+  motor, tutorial, placar, ícones), `telas_jogo.js` (menu, garagem, poderes, fim), `arte/atlas.js` (gerado).
+- `ferramentas/arte/`: os desenhos em Python (`pincel, carros, coisas, cidade, icones`); `npm run arte` gera `img/*.png` e `atlas.js`. Nunca editar o PNG à mão.
+- `ferramentas/sim/corridas.js [partidas] [tipo]`: simulador de 7 tipos de jogador, para equilibrar. `ferramentas/testes/regras.js`: cada regra do dono, no motor.
 - `ferramentas/`: `construir.js` (dist/ com 1 JS minificado), `idiomas.js` (confere os 15), `testes/base.js` (5 aparelhos + situações
   especiais; `SO="em pé"` roda um só, dá para rodar em paralelo), `pagina.js` (monta a página de teste hospedada para o dono abrir no celular).
 - O teste olha sozinho toda tela nova do `index.html`: texto nos 15 idiomas, texto cortado, caixa fora da tela e **botão sem função**
@@ -65,12 +79,10 @@ até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
 - Tamanho: ideal até ~5 MB no 1º download e ~8 MB no total; poucos arquivos (o build junta tudo). Base: ~50 KB.
 - Para lançar: miniatura estática + animada (1080x1080, 4-6 s, 50 fps, .mp4, sem som, sem cursor).
 
-## Como começar um jogo novo nesta base
-1. `js/nucleo/config.js`: nome, orientação, irDiretoParaJogo. 2. Trocar `js/jogo/jogo.js` (mesma interface).
-3. Textos novos nos 15 idiomas (`npm run idiomas`). 4. Teclas/botões: TECLAS e BOTOES_CONTROLE em entrada.js;
-   botões de toque em index.html (#botoesToque). 5. `npm test` (idiomas + teste no navegador), `npm run construir`, a bateria de novo no `dist` e o zip:
-   `cd dist && zip -r ../entregas/nome-v1.zip .` (o `index.html` tem que ficar na raiz do zip). O envio ao Poki só funciona pelo computador.
-6. Medidas.marco() nos passos importantes (tutorial, 1ª vitória, fase 2...) desde o 1º PFT.
+## Fazer uma versão nova
+1. Mexer; números só em `dados.js` (depois rodar o simulador). 2. Texto novo nos 15 idiomas (`npm run idiomas`). 3. `npm test`, `npm run construir`, a bateria
+   de novo no `dist` (um aparelho por processo, em paralelo) e o zip: `cd dist && zip -r ../entregas/zap-lane-vN.zip .` (`index.html` na raiz do zip).
+4. O envio ao Poki só funciona pelo computador. Para começar outro jogo: a base limpa é o commit `a0f29f4`.
 
 ## Lições dos jogos anteriores (o que os dados mostraram)
 - **Crazy Balls (duelo):** PFT até 3m15; Web Fit 3:23 (gênero pedia ~5:46). Duelo tem partida curta: teto baixo.
@@ -92,5 +104,7 @@ até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
 - Estimar a média pelos marcos playtime/<tempo>: área da curva de "ainda jogando" (bateu com os resultados reais).
 
 ## Pendências
-1. O dono contar a ideia do próximo jogo. Antes de programar: conferir com `PESQUISA_POKI.md` (gênero, virada própria, celular em pé).
-2. Protótipo simples em cima desta base, com `Medidas.marco()` desde o começo, e o 1º PFT o quanto antes.
+1. O dono jogar a v1 e dizer o que mudar (nome, música, dificuldade).
+2. Enviar ao Poki pelo computador e fazer o 1º PFT cedo, antes de polir mais. Olhar `playtime/*`, `milestone/tutorial-ok`, `por-um-triz`, `combo-max`, `bairro-*`,
+   `comprou-carro` e `comprou-habilidade`.
+3. Miniatura estática e animada (1080x1080) só quando passar do PFT.
