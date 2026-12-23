@@ -52,7 +52,7 @@ const Telas = (function() {
     const lista = focaveis(); if (!lista.length) return;
     let i = lista.indexOf(document.activeElement);
     const foco = lista[i], ajusta = foco && (foco.tagName === "SELECT" || foco.type === "range");
-    const mover = function(d) { i = i < 0 ? 0 : (i + d + lista.length) % lista.length; lista[i].focus({ preventScroll: true }); Som.tocar("clique"); };
+    const mover = function(d) { i = i < 0 ? 0 : (i + d + lista.length) % lista.length; lista[i].focus({ preventScroll: true }); if (lista[i].closest(".rola")) lista[i].scrollIntoView({ block: "nearest" }); Som.tocar("clique"); };
     if (Entrada.apertou("baixo") || (!ajusta && Entrada.apertou("direita"))) mover(1);
     else if (Entrada.apertou("cima") || (!ajusta && Entrada.apertou("esquerda"))) mover(-1);
     else if (ajusta && (Entrada.apertou("direita") || Entrada.apertou("esquerda"))) {
@@ -87,5 +87,5 @@ const Telas = (function() {
     return r;
   }
   return { registrar: registrar, ir: ir, abrir: abrir, voltar: voltar, acao: acao, passo: passo, confirmar: confirmar, pontasSoltas: pontasSoltas,
-    get atual() { return atual; }, get anterior() { return pilha[pilha.length - 1] || ""; } };
+    get atual() { return atual; }, get base() { return pilha[0] || atual; }, get anterior() { return pilha[pilha.length - 1] || ""; } };
 })();

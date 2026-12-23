@@ -1,6 +1,6 @@
 "use strict";
 // =========================
-// TESTE DA BASE (Playwright, navegador de verdade). Confere as regras do Poki e os aparelhos, sem prints:
+// TESTE DO JOGO (Playwright, navegador de verdade; as regras da corrida têm um teste próprio em testes/regras.js). Confere as regras do Poki e os aparelhos, sem prints:
 //   node ferramentas/testes/base.js           (código-fonte)
 //   node ferramentas/testes/base.js dist      (o build de dist/, depois de node ferramentas/construir.js)
 //   SO="em pé" node ferramentas/testes/base.js dist   (só um aparelho: "PC", "Poki", "em pé", "deitado", "tablet" ou "especiais";
@@ -61,7 +61,12 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const semRepetir = (log) => { const g = log.filter((n) => n === "gameplayStart" || n === "gameplayStop"); return g.every((n, i) => i === 0 || n !== g[i - 1]); };
   // nenhum evento de gameplay (nem measure) entre adStart e adEnd
   const nadaNoAnuncio = (log) => { let dentro = false; for (const n of log) { if (n === "adStart") dentro = true; else if (n === "adEnd") dentro = false; else if (dentro) return false; } return true; };
-  const xJogador = (pg) => pg.ev(() => Jogo._estado.x);
+  const andou = (pg) => pg.ev(() => Jogo._estado.c.s);
+  const corrida = (pg, f) => pg.ev((x) => new Function("c", "return " + x)(Jogo._estado.c), f);
+  // rua limpa: tira tudo da frente (para o teste não perder pontos sem querer)
+  const limpar = (pg) => pg.ev(() => { const c = Jogo._estado.c; c.coisas.length = 0; c.proxTransito = 999; c.geradoAte = c.s + 9000; c.quadras[c.quadras.length - 1].s1 = c.geradoAte; c.quadras[c.quadras.length - 1].cruz = 0; });
+  // chega aos 500 perdidos pela regra de verdade e espera a batida terminar (1,25 s) até a tela de fim
+  const morrer = async (pg, pts) => { await pg.ev((p) => { const c = Jogo._estado.c; if (p) c.pontos = p; c.ativa = {}; c.perdidos = REGRAS.limitePerdidos; }, pts || 0); try { await pg.waitForFunction(() => Telas.atual === "fim", null, { timeout: 5000 }); } catch (e) { /* o teste seguinte acusa */ } await espera(60); };
 
   const APARELHOS = [
     ["PC 16:9", { viewport: { width: 1280, height: 720 } }, "pc"],
@@ -81,8 +86,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     confere("canvas cobre a tela inteira e a página não rola", tela.cobre && !tela.rola, JSON.stringify(tela));
     confere("unidades lógicas (lado menor = 720)", tela.ladoMenor === 720, tela.ladoMenor);
     confere(tipo === "toque" ? "aparelho de toque detectado" + (nome === "tablet" ? " (tablet)" : "") : "PC sem controles de toque", tipo === "toque" ? tela.toque && (nome !== "tablet" || tela.tablet) : !tela.toque);
-    const joyVisivel = await pg.ev(() => getComputedStyle(el("toque")).display !== "none");
-    confere(tipo === "toque" ? "joystick e botões na tela" : "sem joystick no PC", joyVisivel === (tipo === "toque"));
+    const botoes = await pg.ev(() => { const v = (id) => { const e = el(id), r = e.getBoundingClientRect(); return !!e.offsetParent && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.width >= 40; }; return { lugar: v("btnLugar"), pausa: v("btnPausa"), hab: el("hab1").classList.contains("escondido") }; });
+    confere("botões de frente/trás e pausa na tela, com tamanho de dedo; sem poder comprado não aparece botão de poder", botoes.lugar && botoes.pausa && botoes.hab, JSON.stringify(botoes));
     // ---- SDK: ordem no começo ----
     await espera(800);
     let log = await pg.log();
@@ -92,18 +97,25 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await espera(250);
     log = await pg.log();
     confere("1º toque/clique -> gameplayStart", log[log.length - 1] === "gameplayStart", log.join(","));
-    // ---- mexer ----
-    let x0 = await xJogador(pg);
+    // ---- jogar: o carro anda sozinho; segurar solta o laser, soltar apaga ----
+    await limpar(pg); let x0 = await andou(pg); await espera(300);
+    confere("o carro anda sozinho", (await andou(pg)) > x0 + 10, [x0, await andou(pg)].map(Math.round).join(" -> "));
+    const p0 = await corrida(pg, "c.pontos");
     if (tipo === "toque") {
-      const j = await (await pg.$("#joy")).boundingBox(), cx = j.x + j.width / 2, cy = j.y + j.height / 2;
-      const s = await pg.context().newCDPSession(pg);
-      await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy, id: 7 }] });
-      for (let k = 1; k <= 5; k++) { await s.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: cx + k * j.width * 0.1, y: cy, id: 7 }] }); await espera(40); }
-      await espera(350); await s.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      confere("joystick de toque mexe o jogador", (await xJogador(pg)) > x0 + 20, [x0, await xJogador(pg)].map(Math.round).join(" -> "));
+      const s = await pg.context().newCDPSession(pg), cx = opt.viewport.width / 2, cy = opt.viewport.height / 2;
+      await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy, id: 7 }] }); await espera(500);
+      const lig = await corrida(pg, "c.atirando"), b = await (await pg.$("#btnLugar")).boundingBox();
+      await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy, id: 7 }, { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 8 }] }); await espera(120);
+      const troca = await corrida(pg, "c.lugar + ' ' + c.atirando");
+      await s.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await espera(400);
+      confere("segurar o dedo solta os lasers, com pontos; soltar apaga", lig && !(await corrida(pg, "c.atirando")) && (await corrida(pg, "c.pontos")) > p0 + 4, lig + " " + p0 + " -> " + await corrida(pg, "c.pontos"));
+      confere("outro dedo no botão troca para trás sem parar o laser", troca === "tras true", troca);
     } else {
-      await pg.keyboard.down("ArrowRight"); await espera(400); await pg.keyboard.up("ArrowRight");
-      confere("setas do teclado mexem o jogador", (await xJogador(pg)) > x0 + 20, [x0, await xJogador(pg)].map(Math.round).join(" -> "));
+      await pg.keyboard.down("Space"); await espera(500); const lig = await corrida(pg, "c.atirando"); await pg.keyboard.press("ArrowDown", { delay: 60 }); const troca = await corrida(pg, "c.lugar + ' ' + c.atirando"); await pg.keyboard.up("Space"); await espera(400);
+      confere("segurar ESPAÇO solta os lasers, com pontos; soltar apaga", lig && !(await corrida(pg, "c.atirando")) && (await corrida(pg, "c.pontos")) > p0 + 4, lig + " " + p0 + " -> " + await corrida(pg, "c.pontos"));
+      confere("seta para baixo troca para trás sem parar o laser", troca === "tras true", troca);
+      await pg.mouse.move(opt.viewport.width / 2, opt.viewport.height / 2); await pg.mouse.down(); await espera(150); const m1 = await corrida(pg, "c.atirando"); await pg.mouse.up(); await espera(400);
+      confere("segurar o mouse também atira", m1 && !(await corrida(pg, "c.atirando")));
       const prevenido = await pg.ev(() => { const r = {}; ["ArrowDown", " "].forEach((k) => { const e = new KeyboardEvent("keydown", { key: k, code: k === " " ? "Space" : k, bubbles: true, cancelable: true }); window.dispatchEvent(e); r[k] = e.defaultPrevented; window.dispatchEvent(new KeyboardEvent("keyup", { key: k, code: k === " " ? "Space" : k, bubbles: true })); }); const w = new WheelEvent("wheel", { deltaY: 100, cancelable: true }); window.dispatchEvent(w); r.roda = w.defaultPrevented; return r; });
       confere("setas, espaço e roda do mouse não rolam a página de fora", prevenido.ArrowDown && prevenido[" "] && prevenido.roda, JSON.stringify(prevenido));
     }
@@ -118,9 +130,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       return r; });
     confere("toque curto conta, espera o passo de lógica e vale uma vez só", toques.curto && toques.espera && toques.umaVez && toques.segurar, JSON.stringify(toques));
     // controle de videogame (em todos os aparelhos: o Poki tem gente jogando com controle no PC e na TV)
-    x0 = await xJogador(pg);
-    await pg.ev(() => { window.__pad.axes[0] = 1; }); await espera(400); await pg.ev(() => { window.__pad.axes[0] = 0; }); await espera(80);
-    confere("analógico do controle mexe o jogador", (await xJogador(pg)) > x0 + 20, [x0, await xJogador(pg)].map(Math.round).join(" -> "));
+    await pg.ev(() => { window.__pad.buttons[0].pressed = true; }); await espera(200); const pad = await corrida(pg, "c.atirando"); await pg.ev(() => { window.__pad.buttons[0].pressed = false; }); await espera(80);
+    confere("botão A do controle atira", pad);
     // ---- pausa (Start do controle) e volta (com intervalo comercial) ----
     await pg.ev(() => { window.__pad.buttons[9].pressed = true; }); await espera(120); await pg.ev(() => { window.__pad.buttons[9].pressed = false; }); await espera(120);
     log = await pg.log();
@@ -134,30 +145,51 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await pg.ev(() => Telas.acao("continuar")); await espera(150);
     // durante o anúncio: tudo parado e mudo, entrada desligada
     const noAnuncio = await pg.ev(() => ({ aberto: Poki.anuncioAberto, bloqueado: Entrada.bloqueado, calado: Som.calado }));
-    const xa = await xJogador(pg); if (tipo === "pc") { await pg.keyboard.down("ArrowLeft"); await espera(100); }
-    const xb = await xJogador(pg); if (tipo === "pc") await pg.keyboard.up("ArrowLeft");
-    confere("no anúncio: entrada desligada, som calado, jogo parado", noAnuncio.aberto && noAnuncio.bloqueado && noAnuncio.calado && Math.abs(xb - xa) < 1, JSON.stringify(noAnuncio) + " " + Math.round(xa) + "->" + Math.round(xb));
+    const xa = await andou(pg); if (tipo === "pc") await pg.keyboard.down("Space"); await espera(100);
+    const xb = await andou(pg), at = await corrida(pg, "c.atirando"); if (tipo === "pc") await pg.keyboard.up("Space");
+    confere("no anúncio: entrada desligada, som calado, jogo parado", noAnuncio.aberto && noAnuncio.bloqueado && noAnuncio.calado && Math.abs(xb - xa) < 1 && !at, JSON.stringify(noAnuncio) + " " + Math.round(xa) + "->" + Math.round(xb));
     await espera(900);
     log = await pg.log();
     const fimLog = log.slice(log.lastIndexOf("gameplayStop"));
     confere("continuar: gameplayStop -> commercialBreak -> gameplayStart", fimLog.join(",") === "gameplayStop,commercialBreak,adStart,adEnd,gameplayStart", fimLog.join(","));
     // ---- fim de jogo, continuar com vídeo, jogar de novo ----
-    const morrer = () => pg.ev(() => { const j = Jogo._estado; j.invencivel = 0; j.inimigos.push({ x: j.x, y: j.y, vx: 0, vy: 0, r: 30 }); });
-    await morrer(); await espera(200);
-    confere("bateu -> tela de fim e gameplayStop", (await pg.ev(() => Telas.atual)) === "fim" && (await pg.log()).slice(-1)[0] === "gameplayStop");
-    const botao = await pg.ev(() => { const p = el("t-fim").querySelector(".premiado"), n = el("t-fim").querySelector('[data-acao="denovo"]'); const a = p.getBoundingClientRect(), b = n.getBoundingClientRect();
-      return { visivel: !p.classList.contains("escondido"), cor: getComputedStyle(p).backgroundColor, video: !!p.querySelector(".ico-video"), normalMaior: b.width >= a.width - 1 && b.height >= a.height - 1, normalAntes: b.top < a.top - 1 || (Math.abs(b.top - a.top) < 2 && b.left <= a.left) }; });
+    await morrer(pg, 640);
+    confere("500 perdidos -> tela de fim e gameplayStop", (await pg.ev(() => Telas.atual)) === "fim" && (await pg.log()).slice(-1)[0] === "gameplayStop");
+    confere("os pontos viraram moedas (640) e recorde, salvos", await pg.ev(() => { const g = JSON.parse(localStorage.getItem("jogo-zap-lane")).dados; return Save.dados.moedas === 640 && g.moedas === 640 && g.recorde === 640 && g.partidas === 1; }), JSON.stringify(await pg.ev(() => Save.dados)));
+    const premiado = (acao) => pg.ev((ac) => { const p = el("t-fim").querySelector('[data-acao="' + ac + '"]'), n = el("t-fim").querySelector('[data-acao="denovo"]'), a = p.getBoundingClientRect(), b = n.getBoundingClientRect();
+      return { visivel: !p.classList.contains("escondido"), cor: getComputedStyle(p).backgroundColor, video: !!p.querySelector('[data-ic="i_video"]'), normalMaior: b.width >= a.width - 1 && b.height >= a.height - 1, normalAntes: b.top < a.top - 1 || (Math.abs(b.top - a.top) < 2 && b.left <= a.left), quantos: el("t-fim").querySelectorAll(".premiado:not(.escondido)").length }; }, acao);
+    const botao = await premiado("reviver");
     const verde = (c) => { const m = c.match(/\d+/g).map(Number); return m[1] > m[0] + 30 && m[1] > m[2] + 30; };
-    confere("botão premiado: visível, com ícone de vídeo, não verde; normal do mesmo tamanho, ao lado/acima", botao.visivel && botao.video && !verde(botao.cor) && botao.normalMaior && botao.normalAntes, JSON.stringify(botao));
-    await pg.ev(() => Telas.acao("reviver", el("t-fim").querySelector(".premiado"))); await espera(1000);
+    confere("botão premiado: visível, com ícone de vídeo, não verde; normal do mesmo tamanho, ao lado/acima", botao.visivel && botao.video && !verde(botao.cor) && botao.normalMaior && botao.normalAntes && botao.quantos === 1, JSON.stringify(botao));
+    await pg.ev(() => Telas.acao("reviver", el("t-fim").querySelector('[data-acao="reviver"]'))); await espera(1000);
     log = await pg.log();
     const rev = log.slice(log.lastIndexOf("rewardedBreak") - 1);
     confere("reviver: gameplayStop -> rewardedBreak -> gameplayStart (sem intervalo comercial)", rev.join(",") === "gameplayStop,rewardedBreak,adStart,adEnd,gameplayStart" && (await pg.ev(() => Telas.atual)) === "jogo", rev.join(","));
-    await morrer(); await pg.ev(() => { Jogo._estado.invencivel = 0; }); await espera(50); await morrer(); await espera(200);
-    confere("só dá para reviver uma vez por partida", (await pg.ev(() => Telas.atual)) === "fim" && await pg.ev(() => el("t-fim").querySelector(".premiado").classList.contains("escondido")));
+    confere("reviveu com metade dos 500 e 3 s de imunidade, mantendo os pontos", await pg.ev(() => { const c = Jogo._estado.c; return c.vivo && c.perdidos >= 250 && c.perdidos < 300 && c.ativa.escudo > 1 && c.pontos >= 640; }));
+    await morrer(pg, 1000);
+    const dob = await premiado("dobrar");
+    confere("só revive uma vez; agora o vídeo dobra as moedas (e só paga a diferença: 1000 no total)", (await pg.ev(() => Telas.atual === "fim" && el("t-fim").querySelector('[data-acao="reviver"]').classList.contains("escondido") && Save.dados.moedas === 1000)) && dob.visivel && dob.video && !verde(dob.cor) && dob.normalMaior && dob.normalAntes, JSON.stringify(dob) + " " + await pg.ev(() => Save.dados.moedas));
+    await pg.ev(() => Telas.acao("dobrar", el("t-fim").querySelector('[data-acao="dobrar"]'))); await espera(1000);
+    confere("dobrou: 2000 moedas, e o botão some", await pg.ev(() => Save.dados.moedas === 2000 && !el("t-fim").querySelector(".premiado:not(.escondido)")), await pg.ev(() => Save.dados.moedas));
+    // ---- garagem e poderes: comprar, usar, levar para a corrida (com cliques de verdade) ----
+    await pg.ev(() => { Save.dados.moedas = 15000; }); await espera(1500);
+    const toca = async (q) => { const e = await pg.$(q); if (tipo === "toque") await e.tap(); else await e.click(); await espera(90); };
+    await toca('#t-fim [data-acao="garagem"]'); await toca('#garGrade [data-id="taxi"]'); await toca("#garBotao");
+    const comprou = await pg.ev(() => Save.dados.carro === "taxi" && Save.dados.moedas === 11000 && Save.dados.carros.length === 2);
+    await toca('#garGrade [data-id="ouro"]'); await toca("#garBotao"); const semDinheiro = await pg.ev(() => Save.dados.carro === "taxi" && Save.dados.moedas === 11000);
+    await toca('#garGrade [data-id="vermelho"]'); await toca("#garBotao"); const usou = await pg.ev(() => Save.dados.carro === "vermelho" && Save.dados.moedas === 11000);
+    confere("garagem: compra, não vende sem moedas, troca de carro", comprou && semDinheiro && usou, [comprou, semDinheiro, usou].join());
+    await toca('#t-garagem [data-acao="voltar"]'); const voltou = await pg.ev(() => Telas.atual); await toca('#t-fim [data-acao="habs"]'); await toca('.hab[data-id="lento"] .compra'); await toca('.hab[data-id="escudo"] .compra');
+    const habs = await pg.ev(() => [Telas.atual, Save.dados.habs.lento, Save.dados.habs.escudo, Save.dados.usa.join("+"), Save.dados.moedas].join());
+    confere("poderes: compra e já leva os dois", voltou === "fim" && habs === "habs,1,1,lento+escudo,0", voltou + " " + habs);
+    await toca('.hab[data-id="lento"] .levar'); const tirou = await pg.ev(() => Save.dados.usa.join("+")); await toca('.hab[data-id="lento"] .levar');
+    confere("poderes: tira e põe", tirou === "escudo" && (await pg.ev(() => Save.dados.usa.join("+"))) === "escudo+lento", tirou); await toca('#t-habs [data-acao="voltar"]');
     await pg.ev(() => Telas.acao("denovo")); await espera(1000);
     log = await pg.log();
     confere("jogar de novo: commercialBreak -> gameplayStart", log.slice(-4).join(",") === "commercialBreak,adStart,adEnd,gameplayStart", log.slice(-4).join(","));
+    // ---- usar o poder na corrida: tecla 2 no PC, dedo no botão no celular ----
+    await limpar(pg); if (tipo === "toque") await toca("#hab2"); else { await pg.keyboard.press("Digit2", { delay: 60 }); await espera(60); }
+    confere("poder na corrida: câmera lenta liga e a recarga começa", await pg.ev(() => { const c = Jogo._estado.c; return c.ativa.lento > 3 && c.hab.lento.recarga > 20 && !el("hab2").classList.contains("pronta") && el("hab1").classList.contains("pronta"); }), JSON.stringify(await corrida(pg, "[c.ativa, c.hab]")));
     log = await pg.ev(() => window.__poki.log);
     confere("gameplayStart/Stop nunca repetem seguidos", semRepetir(log));
     confere("nenhum evento durante anúncio (nem Game Events)", nadaNoAnuncio(log));
@@ -168,16 +200,17 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     // ---- idiomas: nenhum texto faltando, estourando o botão ou com a caixa fora da tela, em TODAS as telas do index.html ----
     {
       const todas = await pg.ev(() => [...document.querySelectorAll(".tela")].map((s) => s.id.slice(2)));
-      await pg.ev(() => { Poki.jogando(false); Telas.ir("pausa"); Telas.abrir("config"); });
+      await pg.ev(() => { Poki.jogando(false); Telas.ir("pausa"); Telas.abrir("garagem"); Telas.abrir("habs"); Telas.abrir("config"); el("t-fim").querySelectorAll(".premiado").forEach((b, i) => b.classList.toggle("escondido", i > 0)); el("fimNovo").classList.remove("escondido"); Avisos.avisar("dispositivo", "x"); });
       const ruins = [];
       for (const id of ["pt", "en", "es", "fr", "de", "it", "nl", "pl", "tr", "ru", "ro", "id", "vi", "uk", "ja"]) {
         await pg.ev((i) => trocarIdioma(i), id); await espera(40);
         for (const t of todas) {
           const r = await pg.ev((tt) => { document.querySelectorAll(".tela").forEach((s) => s.classList.toggle("ativa", s.id === "t-" + tt));
             const faltando = [...document.querySelectorAll("#t-" + tt + " [data-t]")].filter((e) => e.textContent === e.dataset.t || !e.textContent).map((e) => e.dataset.t);
-            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
+            const estoura = [...document.querySelectorAll("#t-" + tt + " .btn, #t-" + tt + " .campo, #t-" + tt + " .hab, #t-" + tt + " .topo, #t-" + tt + " .saldo, #t-" + tt + " #garNome")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim().slice(0, 20));
             const fora = [...document.querySelectorAll("#t-" + tt + " .caixa, #t-" + tt + " .btn")].filter((e) => { if (!e.offsetParent) return false; const q = e.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || (e.classList.contains("caixa") && (q.top < -1 || q.bottom > innerHeight + 1)); }).map((e) => "fora:" + (e.id || e.textContent.trim().slice(0, 16)));
-            return faltando.concat(estoura, fora); }, t);
+            const rola = [...document.querySelectorAll("#t-" + tt + " .caixa, #t-" + tt + " .rola")].filter((e) => e.offsetParent && e.scrollHeight > e.clientHeight + 3).map((e) => "rola:" + (e.id || e.className));
+            return faltando.concat(estoura, fora, rola); }, t);
           if (r.length) ruins.push(id + "/" + t + ": " + r.join("|"));
         }
       }
@@ -201,6 +234,22 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   await pg.reload(); await pg.waitForFunction(() => typeof Telas !== "undefined" && Telas.atual !== "carregando");
   confere("configuração e recorde ficam salvos ao recarregar", await pg.ev(() => Save.config.volMusica === 35 && Save.dados.recorde === 12 && Save.visitas === 2));
   await pg.context().close();
+  // quem já jogou cai no menu, com a rua viva atrás (o piloto automático joga sozinho e não mexe no progresso)
+  pg = await abrir({ viewport: { width: 1280, height: 720 } }, { init: 'if (!localStorage.getItem("jogo-zap-lane")) localStorage.setItem("jogo-zap-lane", JSON.stringify({ versao: 1, config: {}, dados: { recorde: 50, partidas: 2, moedas: 77, aprendeu: true } }));' });
+  await espera(1500);
+  confere("quem volta vê o menu, com corrida de enfeite atrás e o progresso intacto", await pg.ev(() => Telas.atual === "menu" && Jogo._estado.demo.s > 100 && Save.dados.moedas === 77 && Save.dados.recorde === 50 && !window.__poki.log.includes("gameplayStart")) && !pg.erros.length, pg.erros.join("|"));
+  await pg.keyboard.press("Enter", { delay: 50 }); await espera(300);
+  confere("Enter no menu começa direto (sem anúncio na 1ª partida, sem esperar outro toque)", await pg.ev(() => Telas.atual === "jogo" && window.__poki.log.includes("gameplayStart") && !window.__poki.log.includes("commercialBreak") && Jogo._estado.c.s > 5));
+  await pg.context().close();
+  // uma corrida inteira de verdade, com um jogador mediano, passando pelos 4 bairros, sem erro
+  pg = await abrir({ viewport: { width: 836, height: 470 } });
+  await pg.mouse.click(400, 200); await espera(200);
+  const longa = await pg.ev(async () => {
+    const vistos = {}, c = Jogo._estado.c, p = { atraso: 0.1, erro: 0.13, folga: 0.28, medo: 4.2, cego: 0.2 }, era = Entrada.segurando; Entrada.segurando = (a) => a === "acao1" ? Corrida.piloto(c, p) : era(a); let q = 0;
+    while (c.t < 125 && Telas.atual === "jogo") { for (let i = 0; i < 30; i++) { Jogo.passo(1 / 60); if (c.perdidos > 420) c.perdidos = 200; } vistos[c.bairro] = 1; if (q++ % 3 === 0) { Jogo.desenhar(Visor.comecar(), 0.05, true); await new Promise((r) => setTimeout(r, 0)); } }
+    Entrada.segurando = era; return { t: Math.round(c.t), bairros: Object.keys(vistos).length, pontos: Math.round(c.pontos), coisas: c.coisas.length, quadras: c.quadras.length, part: Cena.particulas.length }; });
+  confere("2 minutos de corrida pelos 4 bairros sem erro e sem acumular coisas", longa.t >= 124 && longa.bairros === 4 && longa.pontos > 1000 && longa.coisas < 220 && longa.quadras < 12 && longa.part <= 520 && !pg.erros.length, JSON.stringify(longa) + " " + pg.erros.slice(0, 2).join("|"));
+  await pg.context().close();
   // aba anônima (localStorage bloqueado): joga normal e avisa que não salva
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { init: 'Object.defineProperty(window, "localStorage", { get: function() { throw new Error("bloqueado"); } });' });
   await pg.mouse.click(640, 300); await espera(200);
@@ -210,14 +259,14 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   // bloqueador de anúncio: joga normal, sem botão premiado, sem mensagem nossa
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { poki: { adblock: true } });
   await pg.mouse.click(640, 300); await espera(200);
-  await pg.ev(() => { const j = Jogo._estado; j.inimigos.push({ x: j.x, y: j.y, vx: 0, vy: 0, r: 30 }); }); await espera(200);
-  confere("com bloqueador: jogo roda, fim sem botão premiado", (await pg.ev(() => Telas.atual === "fim" && el("t-fim").querySelector(".premiado").classList.contains("escondido"))) && pg.erros.length === 0);
+  await morrer(pg, 900);
+  confere("com bloqueador: jogo roda, fim sem botão premiado", (await pg.ev(() => Telas.atual === "fim" && !el("t-fim").querySelector(".premiado:not(.escondido)"))) && pg.erros.length === 0);
   await pg.context().close();
   // vídeo premiado não assistido até o fim: sem prêmio
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { poki: { premio: false } });
   await pg.mouse.click(640, 300); await espera(200);
-  await pg.ev(() => { const j = Jogo._estado; j.inimigos.push({ x: j.x, y: j.y, vx: 0, vy: 0, r: 30 }); }); await espera(200);
-  await pg.ev(() => Telas.acao("reviver", el("t-fim").querySelector(".premiado"))); await espera(1000);
+  await morrer(pg, 900);
+  await pg.ev(() => Telas.acao("reviver", el("t-fim").querySelector('[data-acao="reviver"]'))); await espera(1000);
   confere("anúncio premiado sem sucesso: não revive", await pg.ev(() => Telas.atual === "fim" && !Jogo.vivo));
   await pg.context().close();
   // jogo que exige deitado: celular em pé vê "gire o aparelho"

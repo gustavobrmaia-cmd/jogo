@@ -4,7 +4,7 @@
 // ENTRADA: teclado, mouse, toque e controle de videogame viram as mesmas AÇÕES.
 //   Entrada.segurando("direita")  -> está apertado agora
 //   Entrada.apertou("acao1")      -> apertou (uma vez só; fica guardado até o próximo passo de lógica, main.js chama consumir())
-//   Entrada.eixo()                -> {x, y} de -1 a 1 (setas/WASD, analógico/direcional do controle, joystick de toque)
+//   Entrada.eixo()                -> {x, y} de -1 a 1 (setas/WASD, analógico/direcional do controle)
 //   Entrada.ponteiro              -> {x, y} em unidades lógicas, .baixo, .apertou (mouse ou dedo no canvas)
 //   Entrada.dispositivo           -> "teclado" | "mouse" | "toque" | "controle" (o último usado: mostrar a dica certa)
 // Regras do Poki que ficam aqui: setas/espaço não rolam a página de fora; roda do mouse também não;
@@ -12,24 +12,25 @@
 // Para mudar as teclas de um jogo: edite TECLAS e BOTOES_CONTROLE.
 // =========================
 const Entrada = (function() {
-  const ACOES = ["cima", "baixo", "esquerda", "direita", "confirmar", "voltar", "pausa", "acao1", "acao2"];
+  const ACOES = ["cima", "baixo", "esquerda", "direita", "confirmar", "voltar", "pausa", "acao1", "acao2", "hab1", "hab2"];
   const TECLAS = {
     ArrowUp: ["cima"], KeyW: ["cima"], ArrowDown: ["baixo"], KeyS: ["baixo"], ArrowLeft: ["esquerda"], KeyA: ["esquerda"],
     ArrowRight: ["direita"], KeyD: ["direita"], Enter: ["confirmar"], NumpadEnter: ["confirmar"], Space: ["confirmar", "acao1"],
     Escape: ["voltar", "pausa"], Backspace: ["voltar"], KeyP: ["pausa"], KeyJ: ["acao1"], KeyZ: ["acao1"], KeyK: ["acao2"], KeyX: ["acao2"],
-    ShiftLeft: ["acao2"], ShiftRight: ["acao2"]
+    ShiftLeft: ["acao2"], ShiftRight: ["acao2"],
+    Digit1: ["hab1"], Numpad1: ["hab1"], KeyQ: ["hab1"], Digit2: ["hab2"], Numpad2: ["hab2"], KeyE: ["hab2"]
   };
   // controle no "mapeamento padrão" (Xbox/PlayStation/Switch Pro no navegador): 0=A 1=B 2=X 3=Y 8=Select 9=Start 12-15=direcional
-  const BOTOES_CONTROLE = { 0: ["confirmar", "acao1"], 1: ["voltar", "acao2"], 2: ["acao2"], 3: ["acao1"], 8: ["voltar"], 9: ["pausa"],
+  const BOTOES_CONTROLE = { 0: ["confirmar", "acao1"], 1: ["voltar", "acao2"], 2: ["hab1"], 3: ["hab2"], 4: ["hab1"], 5: ["hab2"], 6: ["acao2"], 7: ["acao1"], 8: ["voltar"], 9: ["pausa"],
     12: ["cima"], 13: ["baixo"], 14: ["esquerda"], 15: ["direita"] };
   const ZONA_MORTA = 0.25;
   const PREVINE = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, PageUp: 1, PageDown: 1, Home: 1, End: 1 };
 
   const teclas = {}, toqueBotoes = {}, agora = {}, antes = {}, borda = {};
   const novas = {};   // apertos desde o último quadro: um toque mais curto que um quadro (celular lento) também conta
-  const joy = { ativo: false, id: -1, x: 0, y: 0 }, controle = { x: 0, y: 0, botoes: {} };
+  const controle = { x: 0, y: 0, botoes: {} };
   const ponteiro = { x: 0, y: 0, px: 0, py: 0, baixo: false, apertou: false, id: -1 };   // px,py: onde o dedo encostou (x,y já pode ter andado até o quadro seguinte)
-  let bloqueado = false, dispositivo = "mouse", apertouPonteiro = false;
+  let bloqueado = false, dispositivo = Visor.toque ? "toque" : "mouse", apertouPonteiro = false;
 
   function usou(d) {
     if (d === dispositivo) return;
@@ -41,7 +42,7 @@ const Entrada = (function() {
     Object.keys(teclas).forEach(function(k) { delete teclas[k]; });
     Object.keys(toqueBotoes).forEach(function(k) { delete toqueBotoes[k]; });
     ACOES.forEach(function(a) { novas[a] = borda[a] = false; });
-    joy.ativo = false; joy.x = joy.y = 0; ponteiro.baixo = false; ponteiro.apertou = apertouPonteiro = false; moverPino();
+    ponteiro.baixo = false; ponteiro.apertou = apertouPonteiro = false;
     document.querySelectorAll(".btnToque.apertado").forEach(function(b) { b.classList.remove("apertado"); });
   }
   Avisos.ao("anuncio", function(sim) { bloqueado = sim; limpar(); });
@@ -56,7 +57,7 @@ const Entrada = (function() {
     teclas[e.code] = true; usou("teclado");
   }, { capture: true });
   window.addEventListener("keyup", function(e) { delete teclas[e.code]; }, { capture: true });
-  window.addEventListener("wheel", function(e) { e.preventDefault(); }, { passive: false });
+  window.addEventListener("wheel", function(e) { e.preventDefault(); const r = e.target.closest && e.target.closest(".rola"); if (r) r.scrollTop += e.deltaY; }, { passive: false });
   window.addEventListener("contextmenu", function(e) { e.preventDefault(); });
 
   // ---- mouse e dedo no canvas ----
@@ -77,24 +78,10 @@ const Entrada = (function() {
   cv.addEventListener("pointerup", soltarPonteiro); cv.addEventListener("pointercancel", soltarPonteiro);
   window.addEventListener("pointerdown", function(e) { if (e.pointerType === "touch") usou("toque"); else if (e.pointerType === "mouse") usou("mouse"); }, { capture: true, passive: true });
 
-  // ---- controles de toque na tela (joystick + botões; aparecem em celular e tablet) ----
-  const elJoy = el("joy"), pino = el("joyPino");
-  function moverPino() { if (pino) pino.style.transform = "translate(" + (joy.x * 70) + "%," + (joy.y * 70) + "%)"; }
-  function joyEm(e) {
-    const r = elJoy.getBoundingClientRect(), raio = r.width / 2;
-    let x = (e.clientX - r.left - raio) / raio, y = (e.clientY - r.top - raio) / raio; const d = Math.hypot(x, y);
-    if (d > 1) { x /= d; y /= d; }
-    joy.x = x; joy.y = y; moverPino();
-  }
-  if (elJoy) {
-    elJoy.addEventListener("pointerdown", function(e) { if (bloqueado) return; e.preventDefault(); usou("toque"); joy.ativo = true; joy.id = e.pointerId; try { elJoy.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } joyEm(e); });
-    elJoy.addEventListener("pointermove", function(e) { if (joy.ativo && e.pointerId === joy.id) joyEm(e); });
-    const solta = function(e) { if (e.pointerId === joy.id) { joy.ativo = false; joy.x = joy.y = 0; moverPino(); } };
-    elJoy.addEventListener("pointerup", solta); elJoy.addEventListener("pointercancel", solta);
-  }
+  // ---- botões na tela (frente/trás e habilidades: valem com dedo e com mouse) ----
   document.querySelectorAll(".btnToque").forEach(function(b) {
     const acao = b.dataset.botao;
-    b.addEventListener("pointerdown", function(e) { if (bloqueado) return; e.preventDefault(); usou("toque"); toqueBotoes[acao] = novas[acao] = true; b.classList.add("apertado"); vibrar(10); try { b.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } });
+    b.addEventListener("pointerdown", function(e) { if (bloqueado) return; e.preventDefault(); usou(e.pointerType === "mouse" ? "mouse" : "toque"); toqueBotoes[acao] = novas[acao] = true; b.classList.add("apertado"); vibrar(10); try { b.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } });
     const solta = function() { delete toqueBotoes[acao]; b.classList.remove("apertado"); };
     b.addEventListener("pointerup", solta); b.addEventListener("pointercancel", solta);
   });
@@ -120,7 +107,7 @@ const Entrada = (function() {
       Object.keys(teclas).forEach(function(k) { (TECLAS[k] || []).forEach(function(a) { agora[a] = true; }); });
       Object.keys(controle.botoes).forEach(function(k) { BOTOES_CONTROLE[k].forEach(function(a) { agora[a] = true; }); });
       Object.keys(toqueBotoes).forEach(function(a) { agora[a] = true; });
-      const ex = controle.x + joy.x, ey = controle.y + joy.y;
+      const ex = controle.x, ey = controle.y;
       if (ex < -0.5) agora.esquerda = true; if (ex > 0.5) agora.direita = true; if (ey < -0.5) agora.cima = true; if (ey > 0.5) agora.baixo = true;
     }
     // o aperto fica guardado até consumir(): em tela de 120 Hz há quadros sem passo de lógica, e o toque não pode se perder neles
@@ -137,7 +124,7 @@ const Entrada = (function() {
   function eixo() {
     if (bloqueado) return { x: 0, y: 0 };
     let x = (agora.direita ? 1 : 0) - (agora.esquerda ? 1 : 0), y = (agora.baixo ? 1 : 0) - (agora.cima ? 1 : 0);
-    const ax = controle.x + joy.x, ay = controle.y + joy.y;   // analógico/joystick: intensidade proporcional
+    const ax = controle.x, ay = controle.y;   // analógico: intensidade proporcional
     if (Math.hypot(ax, ay) > 0.15) { x = ax; y = ay; }
     const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
     return { x: x, y: y };

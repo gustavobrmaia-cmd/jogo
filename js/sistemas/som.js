@@ -66,13 +66,14 @@ const Som = (function() {
       return new Promise(function(ok, erro) { ctxDecod.decodeAudioData(b, ok, erro); });
     }).then(function(buf) { buffers[nome] = buf; if (nomeMusica === nome) musica(nome); }).catch(function() {});
   }
+  function pronto(nome, buf) { buffers[nome] = buf; if (nomeMusica === nome) musica(nome); }   // som já montado pelo próprio jogo (OfflineAudioContext)
   function musica(nome) {
     nomeMusica = nome || "";
     if (musicaAtual) { try { musicaAtual.stop(); } catch (e) { /* nada */ } musicaAtual = null; }
     if (!a || !nome || !buffers[nome]) return;
     const s = a.createBufferSource(); s.buffer = buffers[nome]; s.loop = true; s.connect(canalMusica); s.start(); musicaAtual = s;
   }
-  const api = { quieto: false, tocar: tocar, efeito: efeito, carregar: carregar, musica: musica, aplicar: aplicar,
-    get ligado() { return !!a && a.state === "running"; }, get ctx() { return a; }, get canalMusica() { return canalMusica; }, get calado() { return mudoAnuncio || Save.config.mudo; } };
+  const api = { quieto: false, tocar: tocar, efeito: efeito, carregar: carregar, pronto: pronto, musica: musica, aplicar: aplicar,
+    get ligado() { return !!a && a.state === "running"; }, get ctx() { return a; }, get canalMusica() { return canalMusica; }, get canalEfeitos() { return canalEfeitos; }, get calado() { return mudoAnuncio || Save.config.mudo; } };
   return api;
 })();
