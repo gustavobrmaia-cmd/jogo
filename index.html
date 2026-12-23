@@ -21,278 +21,50 @@
       </div>
     </section>
 
-    <section class="tela vazada" id="t-menu">
-      <div class="menuTopo">
-        <div class="chip"><i class="ico-moeda"></i><b id="menuMoedas">0</b></div>
-        <div class="chip"><i class="ico-estrela"></i><b id="menuEstrelas">0</b></div>
-        <button class="btn icone" data-acao="config" aria-label="settings"><i class="ico-config"></i></button>
+    <section class="tela" id="t-menu">
+      <div class="caixa">
+        <h1 data-t="titulo"></h1>
+        <button class="btn grande" data-acao="jogar" data-t="jogar"></button>
+        <button class="btn" data-acao="config" data-t="configuracoes"></button>
       </div>
-      <div class="menuCx">
-        <h1 class="logo" id="menuLogo"></h1>
-        <button class="btn grande jogar" data-acao="jogar" data-foco><span class="jogarCena" id="menuCena"><b id="menuNum"></b></span><span class="jogarTxt"><span class="jogarNome" data-t="jogar"></span><small id="menuFase"></small><span class="ams" id="menuAm"></span></span></button>
-        <div class="pips" id="menuPips"></div>
-        <div class="menuPremio escondido" id="menuPremio"><span data-t="premio"></span><span class="pIco" id="menuPremioIco"></span><b id="menuPremioNome"></b></div>
-      </div>
-      <nav class="doca" id="menuDoca">
-        <button class="btn docaBtn" id="menuMapa" data-acao="mapa"><span class="dIco" id="docaMapa"></span><span data-t="mapa"></span></button>
-        <button class="btn docaBtn" id="menuDeck" data-acao="deck"><span class="dIco" id="docaDeck"></span><span data-t="deck"></span></button>
-        <button class="btn docaBtn" id="menuBase" data-acao="base"><span class="dIco" id="docaBase"></span><span data-t="base"></span></button>
-        <button class="btn docaBtn" id="menuMissoes" data-acao="missoes"><span class="dIco" id="docaMissoes"></span><span data-t="missoes"></span></button>
-        <button class="btn docaBtn versus" id="menuModos" data-acao="modos"><span class="dIco" id="docaVs"></span><span data-t="modos"></span></button>
-      </nav>
     </section>
 
     <section class="tela vazada" id="t-jogo">
-      <div class="xp" id="xp"><i id="xpI"></i></div>
       <div id="hud">
-        <div class="hudLado">
-          <div class="chip" id="chipRec"><i class="ico-minerio"></i><b id="hudRec">0</b></div>
-          <div class="chip praga" id="chipPraga"><i class="ico-zumbi"></i><b id="hudPraga">0</b></div>
-          <div class="chip fino" id="hudFase"></div>
-        </div>
-        <div class="ondas"><i id="hudOnda"></i><span id="hudOndaTxt"></span><em class="ico-zumbi"></em></div>
-        <div class="hudLado dir">
-          <button class="btn icone" id="btnVel" data-acao="velocidade">x1</button>
-          <button class="btn icone" id="btnPausa" data-acao="pausar" aria-label="pause"><i class="ico-pausa"></i></button>
-        </div>
+        <div class="placar"><span data-t="pontos_rotulo"></span> <b id="hudPontos">0</b></div>
+        <button class="btn icone" id="btnPausa" data-acao="pausar" aria-label="pause"><i class="ico-pausa"></i></button>
       </div>
-      <div class="chefeHud escondido" id="chefeHud"><b id="chefeNome"></b><span><i id="chefeVida"></i></span></div>
-      <div id="dica" class="dica"></div>
-      <div id="mao" class="mao escondido"></div>
-      <!-- cartas de quem comanda a horda (modo Humanos x Zumbis): embaixo quando só há a horda; em cima no 2 jogadores -->
-      <div id="horda"></div>
-      <div id="painel">
-        <button class="sup furia" id="btnFuria" data-acao="furia"><i class="ico-fogo"></i><span class="recarga"></span><span class="tecla">G</span></button>
-        <button class="sup postura" id="btnPostura" data-acao="postura"><i class="ico-seta"></i><b id="txtPostura"></b><span class="tecla">T</span></button>
-        <button class="sup forma" id="btnForma" data-acao="forma"><i class="ico-forma"></i><b id="txtForma">1</b><span class="tecla">Y</span></button>
-        <div id="acoes">
-          <button class="btn grande" id="btnIniciar" data-acao="iniciar" data-t="iniciar"></button>
-          <div id="suportes"></div>
-          <button class="sup fab" id="btnFabrica" data-acao="fabrica"><i class="ico-fabrica"></i><span class="custo" id="fabCusto"></span><span class="tecla">F</span></button>
-          <button class="sup fab guarda" id="btnGuarda" data-acao="guarda"><i class="ico-guarda"></i><span class="custo" id="guardaCusto"></span><span class="tecla">Z</span></button>
+      <div id="dicaInicio" class="dica"></div>
+      <!-- controles de toque (celular e tablet): joystick à esquerda, botões à direita -->
+      <div id="toque">
+        <div id="joy"><i id="joyPino"></i></div>
+        <div id="botoesToque">
+          <button class="btnToque" data-botao="acao2">B</button>
+          <button class="btnToque" data-botao="acao1">A</button>
         </div>
-        <div id="cartas"></div>
       </div>
     </section>
 
     <section class="tela" id="t-pausa">
       <div class="caixa">
         <h2 data-t="pausado"></h2>
-        <div class="refTidos" id="pausaRefs"></div>
-        <button class="btn grande principal" data-acao="continuar" data-t="continuar"></button>
-        <button class="btn" id="pausaForma" data-acao="formacoes" data-t="formacoes"></button>
+        <button class="btn grande" data-acao="continuar" data-t="continuar"></button>
         <button class="btn" data-acao="config" data-t="configuracoes"></button>
-        <button class="btn" data-acao="menu" data-t="menu"></button>
+        <button class="btn" data-acao="menu" data-t="menu_principal"></button>
       </div>
     </section>
 
-    <!-- REFORÇO DE CAMPO: a batalha congela e o jogador escolhe 1 de 3 (dados/reforcos.js) -->
-    <section class="tela" id="t-reforco">
-      <div class="refCx">
-        <h2 data-t="reforco_titulo"></h2>
-        <div class="refOpcoes" id="refOpcoes"></div>
-        <div class="refTidos" id="refTidos"></div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-resultado">
-      <div class="caixa" id="resCaixa">
-        <div class="raios" id="resRaios"></div>
-        <h2 id="resTitulo"></h2>
-        <p class="recordeNovo escondido" id="resRecorde" data-t="novo_recorde"></p>
-        <p class="resOndas escondido" id="resOndas"></p>
-        <div class="estrelas" id="resEstrelas"><i></i><i></i><i></i></div>
-        <p class="destaque" id="resMoedas"><i class="ico-moeda"></i><b id="resMoedasN">0</b></p>
-        <div class="resNumeros" id="resNumeros"></div>
-        <p class="fraco" id="resTexto"></p>
-        <div class="resMissoes" id="resMissoes"></div>
+    <section class="tela" id="t-fim">
+      <div class="caixa">
+        <h2 data-t="fim_titulo"></h2>
+        <p class="destaque"><span data-t="pontos_rotulo"></span> <b id="fimPontos">0</b></p>
+        <p class="fraco"><span data-t="recorde"></span> <b id="fimRecorde">0</b></p>
         <!-- regra do Poki: o botão normal vem junto, do mesmo tamanho (ou maior) e ao lado/acima do premiado -->
-        <div class="resAcoes">
-        <div class="linha" id="resVitoria">
-          <button class="btn grande principal" data-acao="caixa" data-t="abrir_caixa"></button>
-        </div>
-        <div class="linha" id="resDerrota">
-          <button class="btn grande principal" data-acao="denovo" data-t="tentar_denovo"></button>
+        <div class="linha">
+          <button class="btn grande" data-acao="denovo" data-t="jogar_denovo"></button>
           <button class="btn grande premiado" data-acao="reviver"><i class="ico-video"></i><span data-t="continuar_video"></span></button>
         </div>
-        <div class="linha" id="resVersus">
-          <button class="btn grande principal" data-acao="denovo" data-t="jogar_denovo"></button>
-        </div>
-        <button class="btn" data-acao="menu" data-t="menu"></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- MODOS: Sobrevivência e Humanos x Zumbis -->
-    <section class="tela" id="t-modos">
-      <div class="caixa larga">
-        <h2 data-t="modos"></h2>
-        <div class="lados modos">
-          <button class="lado sobrev" id="modoSobrev" data-acao="sobrev" data-foco><span class="retrato" id="modoRetS"></span><b data-t="sobrev"></b><small data-t="sobrev_d"></small><em id="modoRecorde"></em></button>
-          <button class="lado zumbis" data-acao="versus"><span class="retrato" id="modoRetV"></span><b data-t="versus"></b><small data-t="vs_regra"></small></button>
-        </div>
-        <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
-      </div>
-    </section>
-
-    <section class="tela" id="t-missoes">
-      <div class="caixa larga">
-        <div class="topoMapa solto"><h2 data-t="missoes"></h2><div class="chip"><i class="ico-moeda"></i><b id="missoesMoedas">0</b></div></div>
-        <div class="missoes" id="missoesLista"></div>
-        <button class="btn grande" data-acao="voltar" data-foco data-t="voltar"></button>
-      </div>
-    </section>
-
-    <!-- Humanos x Zumbis: escolher o lado (contra o computador), 2 jogadores no mesmo aparelho ou online -->
-    <section class="tela" id="t-versus">
-      <div class="caixa larga">
-        <h2 data-t="versus"></h2>
-        <p class="fraco" data-t="vs_regra"></p>
-        <div class="lados">
-          <button class="lado humanos" data-acao="vsHumanos"><span class="retrato" id="vsRetH"></span><b data-t="vs_humanos"></b><small data-t="vs_humanos_d"></small></button>
-          <button class="lado zumbis" data-acao="vsZumbis"><span class="retrato" id="vsRetZ"></span><b data-t="vs_zumbis"></b><small data-t="vs_zumbis_d"></small></button>
-        </div>
-        <div class="linha niveis" id="vsNiveis">
-          <button class="btn" data-acao="vsNivel" data-n="0" data-t="vs_facil"></button>
-          <button class="btn" data-acao="vsNivel" data-n="1" data-t="vs_normal"></button>
-          <button class="btn" data-acao="vsNivel" data-n="2" data-t="vs_dificil"></button>
-        </div>
-        <div class="linha">
-          <button class="btn" data-acao="vsLocal" data-t="vs_local"></button>
-          <button class="btn" data-acao="vsOnline" id="vsOnline" data-t="vs_online"></button>
-          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-caixa">
-      <div class="caixa larga">
-        <h2 data-t="caixa_titulo"></h2>
-        <div class="caixaPalco"><div class="raios" id="caixaRaios"></div><div class="caixote" id="caixote"><i class="tampa"></i><i class="corpo"></i></div><div id="caixaPremios" class="premios"></div></div>
-        <div class="linha">
-          <button class="btn grande principal" data-acao="seguir" id="caixaSeguir"></button>
-          <button class="btn grande premiado" data-acao="maisUma" id="caixaMais"><i class="ico-video"></i><span data-t="mais_caixa"></span></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-mapa">
-      <div class="mapaCx">
-        <div class="topoMapa">
-          <button class="btn" data-acao="voltar" data-t="voltar"></button>
-          <h2 data-t="mapa"></h2>
-          <div class="chip"><i class="ico-moeda"></i><b id="mapaMoedas">0</b></div>
-          <div class="chip"><i class="ico-estrela"></i><b id="mapaEstrelas">0</b></div>
-          <button class="btn" data-acao="comprar" id="mapaComprar"></button>
-        </div>
-        <div class="trilhaRola" id="trilhaRola">
-          <div class="trilha" id="mapaFases"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-ficha">
-      <div class="caixa larga fichaCx">
-        <div class="fichaFaixa" id="fichaFaixa">
-          <h2 id="fichaTitulo"></h2>
-          <span class="estrelinhas" id="fichaEstrelas"><i></i><i></i><i></i></span>
-        </div>
-        <div class="fichaRegra escondido" id="fichaRegra"></div>
-        <div class="fichaCorpo">
-          <div class="fichaBloco"><h3 data-t="ameacas"></h3><div class="ams nomes" id="fichaAm"></div></div>
-          <div class="fichaBloco"><h3 data-t="quem_vem"></h3><div class="retratos" id="fichaZumbis"></div><p class="ninhada escondido" id="fichaNinhada"></p></div>
-          <div class="fichaBloco"><h3 data-t="seu_deck"></h3><div class="miniDeck" id="fichaDeck"></div><p class="fraco" id="fichaCobre"></p></div>
-          <div class="fichaBloco"><h3 data-t="premio"></h3><div class="premiosFase" id="fichaPremio"></div></div>
-        </div>
-        <div class="linha">
-          <button class="btn" data-acao="voltar" data-t="voltar"></button>
-          <button class="btn" data-acao="deck" data-t="deck"></button>
-          <button class="btn grande principal" data-acao="jogar" data-foco data-t="jogar"></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-deck">
-      <div class="caixa larga deckCx">
-        <div class="deckCorpo">
-          <div class="deckLado">
-            <div class="deckTopo">
-              <h2><span data-t="deck_batalha"></span> <small id="deckConta"></small></h2>
-              <div class="chip fino" id="deckMedio"></div>
-            </div>
-            <div id="deckSlots" class="slots"></div>
-            <div id="deckSupSlots" class="slots sups"></div>
-            <div class="cobre"><span class="fraco" data-t="forte_contra"></span><div class="ams" id="deckCobre"></div></div>
-          </div>
-          <div class="deckLado">
-            <h2><span data-t="colecao"></span></h2>
-            <div id="deckCartas" class="grade"></div>
-            <h2><span data-t="suportes"></span> <small id="supConta"></small></h2>
-            <div id="deckSups" class="grade"></div>
-          </div>
-        </div>
-        <div class="deckPe">
-          <p class="fraco" id="deckInfo"></p>
-          <div class="linha">
-            <button class="btn" data-acao="formacoes" data-t="formacoes"></button>
-            <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-carta">
-      <div class="caixa cartaCx">
-        <div class="cartaTopo">
-          <div class="cartaIco" id="cartaIco"></div>
-          <div class="cartaDados">
-            <h2 id="cartaNome"></h2>
-            <div class="chip fino" id="cartaNivel"></div>
-            <span class="copias larga" id="cartaBarra"><i id="cartaCopias"></i></span>
-          </div>
-        </div>
-        <div class="stats" id="cartaStats"></div>
-        <div class="fichaBloco" id="cartaForteCx"><h3 data-t="forte_contra"></h3><div class="ams nomes" id="cartaForte"></div><p class="fraco" id="cartaExplica"></p></div>
-        <div class="linha">
-          <button class="btn" data-acao="voltar" data-t="voltar"></button>
-          <button class="btn melhorar" id="cartaMelhorar" data-acao="melhorar"></button>
-          <button class="btn grande principal" id="cartaUsar" data-acao="usar" data-foco></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-forma">
-      <div class="caixa larga">
-        <h2 data-t="formacoes"></h2>
-        <p class="fraco" id="formaInfo"></p>
-        <div class="formaAbas" id="formaAbas"></div>
-        <div class="formaCampo">
-          <div class="formaLado"><i class="ico-seta"></i><span data-t="forma_tras"></span></div>
-          <div class="formaLado frente"><span data-t="forma_frente"></span><em class="ico-zumbi"></em></div>
-          <div id="formaGrade" class="formaGrade"></div>
-        </div>
-        <div class="linha">
-          <button class="btn" data-acao="formaPadrao" data-t="forma_padrao"></button>
-          <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="tela" id="t-base">
-      <div class="caixa larga">
-        <div class="topoMapa"><h2 data-t="base"></h2><div class="chip"><i class="ico-moeda"></i><b id="baseMoedas">0</b></div></div>
-        <div class="baseCorpo">
-          <div class="baseLado">
-            <div class="vista"><canvas id="baseTela" width="416" height="132"></canvas><div id="baseLugares" class="lugares"></div></div>
-            <p class="fraco" id="baseInfo"></p>
-          </div>
-          <div class="baseLado">
-            <div id="baseObras" class="grade"></div>
-            <div class="amostras"><span class="rotulo" data-t="pintura"></span><div id="basePinturas" class="fila"></div></div>
-            <div class="amostras"><span class="rotulo" data-t="luzes"></span><div id="baseLuzes" class="fila"></div></div>
-          </div>
-        </div>
-        <button class="btn grande" data-acao="voltar" data-t="voltar"></button>
+        <button class="btn" data-acao="menu" data-t="menu_principal"></button>
       </div>
     </section>
 
@@ -304,7 +76,7 @@
         <label class="campo"><span data-t="efeitos"></span><input type="range" id="cfgEfeitos" min="0" max="100" step="5"></label>
         <label class="campo"><span data-t="sem_som"></span><input type="checkbox" id="cfgMudo"></label>
         <label class="campo"><span data-t="vibrar"></span><input type="checkbox" id="cfgVibrar"></label>
-        <label class="campo escondido"><span data-t="controles_toque"></span><input type="checkbox" id="cfgToque"></label>
+        <label class="campo"><span data-t="controles_toque"></span><input type="checkbox" id="cfgToque"></label>
         <p class="fraco escondido" id="avisoSave" data-t="save_indisponivel"></p>
         <div class="linha">
           <button class="btn" data-acao="apagar" data-t="apagar_progresso"></button>
@@ -329,8 +101,6 @@
     </section>
   </div>
 
-  <div id="cortina" aria-hidden="true"></div>
-
   <!-- A ORDEM IMPORTA: são scripts globais. ferramentas/construir.js junta todos num arquivo só. -->
   <script src="js/nucleo/config.js"></script>
   <script src="js/nucleo/util.js"></script>
@@ -343,25 +113,7 @@
   <script src="js/sistemas/entrada.js"></script>
   <script src="js/interface/telas.js"></script>
   <script src="js/interface/config_tela.js"></script>
-  <script src="js/interface/pix.js"></script>
-  <script src="js/jogo/dados/cartas.js"></script>
-  <script src="js/jogo/dados/zumbis.js"></script>
-  <script src="js/jogo/dados/fases.js"></script>
-  <script src="js/jogo/dados/reforcos.js"></script>
-  <script src="js/jogo/dados/missoes.js"></script>
-  <script src="js/jogo/dados/horda.js"></script>
-  <script src="js/jogo/dados/base.js"></script>
-  <script src="js/jogo/motor/batalha.js"></script>
-  <script src="js/jogo/motor/ia.js"></script>
-  <script src="js/jogo/arte/atlas.js"></script>
-  <script src="js/jogo/arte/atlas_novo.js"></script>
-  <script src="js/jogo/arte/atlas_mina.js"></script>
-  <script src="js/jogo/arte/cena.js"></script>
-  <script src="js/jogo/progresso.js"></script>
-  <script src="js/jogo/sons.js"></script>
-  <script src="js/jogo/musica.js"></script>
   <script src="js/jogo/jogo.js"></script>
-  <script src="js/jogo/telas_jogo.js"></script>
   <script src="js/nucleo/main.js"></script>
 </body>
 </html>

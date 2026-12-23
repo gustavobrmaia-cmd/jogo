@@ -70,7 +70,7 @@ Público (relatório 2026): a maioria joga várias vezes por dia, 11 a 20 min po
 - Como é gestão/idle, a régua pode ter sido a de **10+ min** do guia, e não os 6:51 do e-mail.
 - **Crazy Balls**: duelo tem partida curta; ficou longe do tempo do gênero.
 
-## 5. Recomendações para o 4º jogo
+## 5. Recomendações para o próximo jogo
 1. **Escolher primeiro uma ideia com virada própria** num gênero que o Poki gosta (habilidade com fases curtas,
    gestão com ação contínua, multiplayer casual, vestir/salão) e que não seja cópia do que já está no topo.
 2. **Arte clara e colorida**, coesa e caprichada; nada de pixel art escura. É o ponto mais difícil para nós: arte
@@ -81,7 +81,12 @@ Público (relatório 2026): a maioria joga várias vezes por dia, 11 a 20 min po
 5. **Usar os playtests** (vídeos) antes de cada PFT: eles mostram por que a pessoa sai.
 6. **Medir desde o 1º teste** (a base já manda playtime/30s..60m e sessão).
 
-## 6. Sobre o prazo de 30/12
-Com os prazos do próprio Poki, **não dá para ter a aprovação final até 30/12**: o Web Fit leva ~7 dias e a revisão
-final mais 1 a 2 semanas. O máximo possível até 30/12 é ter o Web Fit rodando ou o resultado dele, e para isso o jogo
-precisaria passar no PFT e entrar no Web Fit até ~22/12.
+## 6. Prazos do Poki
+PFT ~5 h (até 2 por dia), Web Fit ~7 dias, revisão final 1 a 2 semanas. Para uma data qualquer, conte para trás: o jogo precisa entrar
+no Web Fit pelo menos 7 dias antes para ter o resultado, e uns 21 dias antes para ter a resposta final.
+
+## 7. Categorias do poki.com (vistas em 23/12/2026, para escolher o gênero no formulário)
+O gênero principal importa: o Web Fit compara o jogo com a média da categoria. Algumas: action, adventure, arcade, battle-royale, brain,
+bubble-shooter, car, cards, clicker, co-op, cooking, dress-up, driving, escape, farm, fighting, first-person-shooter, idle, io, match-3,
+merge, multiplayer, music, number, obby, parkour, platform, puzzle, racing, running, scary, shooting, simulation, skill, snake, sniper, soccer,
+sports, strategy, survival, tanks, tower-defense, two-player, tycoon, typing, war, zombie.

@@ -3,7 +3,7 @@
 // =========================
 // ENTRADA: teclado, mouse, toque e controle de videogame viram as mesmas AÇÕES.
 //   Entrada.segurando("direita")  -> está apertado agora
-//   Entrada.apertou("acao1")      -> apertou neste quadro (uma vez só)
+//   Entrada.apertou("acao1")      -> apertou (uma vez só; fica guardado até o próximo passo de lógica, main.js chama consumir())
 //   Entrada.eixo()                -> {x, y} de -1 a 1 (setas/WASD, analógico/direcional do controle, joystick de toque)
 //   Entrada.ponteiro              -> {x, y} em unidades lógicas, .baixo, .apertou (mouse ou dedo no canvas)
 //   Entrada.dispositivo           -> "teclado" | "mouse" | "toque" | "controle" (o último usado: mostrar a dica certa)
@@ -26,6 +26,7 @@ const Entrada = (function() {
   const PREVINE = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, PageUp: 1, PageDown: 1, Home: 1, End: 1 };
 
   const teclas = {}, toqueBotoes = {}, agora = {}, antes = {}, borda = {};
+  const novas = {};   // apertos desde o último quadro: um toque mais curto que um quadro (celular lento) também conta
   const joy = { ativo: false, id: -1, x: 0, y: 0 }, controle = { x: 0, y: 0, botoes: {} };
   const ponteiro = { x: 0, y: 0, px: 0, py: 0, baixo: false, apertou: false, id: -1 };   // px,py: onde o dedo encostou (x,y já pode ter andado até o quadro seguinte)
   let bloqueado = false, dispositivo = "mouse", apertouPonteiro = false;
@@ -39,7 +40,8 @@ const Entrada = (function() {
   function limpar() {
     Object.keys(teclas).forEach(function(k) { delete teclas[k]; });
     Object.keys(toqueBotoes).forEach(function(k) { delete toqueBotoes[k]; });
-    joy.ativo = false; joy.x = joy.y = 0; ponteiro.baixo = false; moverPino();
+    ACOES.forEach(function(a) { novas[a] = borda[a] = false; });
+    joy.ativo = false; joy.x = joy.y = 0; ponteiro.baixo = false; ponteiro.apertou = apertouPonteiro = false; moverPino();
     document.querySelectorAll(".btnToque.apertado").forEach(function(b) { b.classList.remove("apertado"); });
   }
   Avisos.ao("anuncio", function(sim) { bloqueado = sim; limpar(); });
@@ -50,6 +52,7 @@ const Entrada = (function() {
     if (PREVINE[e.code]) e.preventDefault();   // a página de fora não rola (e lista/barra das configurações: Telas cuida)
     if (e.code === "Enter" || e.code === "Space") e.preventDefault();   // botão com foco não "clica" sozinho (Telas cuida)
     if (bloqueado || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!e.repeat) (TECLAS[e.code] || []).forEach(function(a) { novas[a] = true; });
     teclas[e.code] = true; usou("teclado");
   }, { capture: true });
   window.addEventListener("keyup", function(e) { delete teclas[e.code]; }, { capture: true });
@@ -91,7 +94,7 @@ const Entrada = (function() {
   }
   document.querySelectorAll(".btnToque").forEach(function(b) {
     const acao = b.dataset.botao;
-    b.addEventListener("pointerdown", function(e) { if (bloqueado) return; e.preventDefault(); usou("toque"); toqueBotoes[acao] = true; b.classList.add("apertado"); vibrar(10); try { b.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } });
+    b.addEventListener("pointerdown", function(e) { if (bloqueado) return; e.preventDefault(); usou("toque"); toqueBotoes[acao] = novas[acao] = true; b.classList.add("apertado"); vibrar(10); try { b.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } });
     const solta = function() { delete toqueBotoes[acao]; b.classList.remove("apertado"); };
     b.addEventListener("pointerup", solta); b.addEventListener("pointercancel", solta);
   });
@@ -120,10 +123,16 @@ const Entrada = (function() {
       const ex = controle.x + joy.x, ey = controle.y + joy.y;
       if (ex < -0.5) agora.esquerda = true; if (ex > 0.5) agora.direita = true; if (ey < -0.5) agora.cima = true; if (ey > 0.5) agora.baixo = true;
     }
-    ACOES.forEach(function(a) { borda[a] = agora[a] && !antes[a]; });
-    ponteiro.apertou = apertouPonteiro && !bloqueado; apertouPonteiro = false;
+    // o aperto fica guardado até consumir(): em tela de 120 Hz há quadros sem passo de lógica, e o toque não pode se perder neles
+    ACOES.forEach(function(a) {
+      if (novas[a] && !bloqueado) { agora[a] = true; borda[a] = true; } else if (agora[a] && !antes[a]) borda[a] = true;
+      novas[a] = false; if (bloqueado) borda[a] = false;
+    });
+    if (apertouPonteiro) ponteiro.apertou = true;
+    if (bloqueado) ponteiro.apertou = false;
+    apertouPonteiro = false;
   }
-  // depois do 1º passo de lógica do quadro: o "apertou" não conta duas vezes
+  // depois do 1º passo de lógica (ou no fim do quadro, fora do jogo): o "apertou" não conta duas vezes
   function consumir() { ACOES.forEach(function(a) { borda[a] = false; }); ponteiro.apertou = false; }
   function eixo() {
     if (bloqueado) return { x: 0, y: 0 };

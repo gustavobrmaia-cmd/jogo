@@ -67,14 +67,25 @@ const Telas = (function() {
     } else if (Entrada.apertou("voltar")) { Som.tocar("voltar"); voltar(); }
   }
   // janelinha de confirmação por cima da tela atual: Telas.confirmar("Apagar?").then(function(sim) {...})
+  let responder = null;
+  function fimConfirmar(sim) { const r = responder; responder = null; if (pilha.length) trocar(pilha.pop(), { voltou: true }); if (r) r(sim); }
+  registrar("confirmar", { acoes: { sim: function() { fimConfirmar(true); }, nao: function() { fimConfirmar(false); } }, voltar: function() { fimConfirmar(false); } });
   function confirmar(texto) {
-    return new Promise(function(ok) {
-      el("confirmarTexto").textContent = texto;
-      const fim = function(sim) { if (pilha.length) trocar(pilha.pop(), { voltou: true }); ok(sim); };
-      registrar("confirmar", { acoes: { sim: function() { fim(true); }, nao: function() { fim(false); } }, voltar: function() { fim(false); } });
-      abrir("confirmar");
-    });
+    return new Promise(function(ok) { el("confirmarTexto").textContent = texto; responder = ok; abrir("confirmar"); });
   }
-  return { registrar: registrar, ir: ir, abrir: abrir, voltar: voltar, acao: acao, passo: passo, confirmar: confirmar,
+  // para o teste: botões que não fazem nada (sem data-acao, ou com uma ação que a tela não tem) e telas do HTML que ninguém registrou
+  function pontasSoltas() {
+    const r = [];
+    document.querySelectorAll(".tela").forEach(function(s) {
+      const id = s.id.slice(2), def = telas[id];
+      if (!def) { r.push("tela " + id + " sem registro"); return; }
+      s.querySelectorAll("button, [data-acao]").forEach(function(b) {
+        if (b.dataset.botao) return;   // botão do controle de toque: quem cuida é a Entrada
+        if (!b.dataset.acao || !def.acoes[b.dataset.acao]) r.push(id + "/" + (b.dataset.acao || b.id || b.textContent.trim() || "botão"));
+      });
+    });
+    return r;
+  }
+  return { registrar: registrar, ir: ir, abrir: abrir, voltar: voltar, acao: acao, passo: passo, confirmar: confirmar, pontasSoltas: pontasSoltas,
     get atual() { return atual; }, get anterior() { return pilha[pilha.length - 1] || ""; } };
 })();
