@@ -31,11 +31,7 @@ const Cena = (function() {
       try { x.drawImage(folhas[a[0]], a[1], a[2], L, A, 0, 0, L, A); } catch (e) { /* imagem não chegou */ }
       rotF[k][l] = cv;
     });
-    if (k[0] === "f" && !/_e$/.test(k)) {   // cor média de cada altura: pinta a lateral do prédio que dá para o cruzamento
-      const d = rotF[k][1].getContext("2d").getImageData(0, 0, A, L).data, cor = [];
-      for (let x = 0; x < A; x++) { let r = 0, gg = 0, b = 0; for (let y = 2; y < L; y += 3) { const i = (y * A + x) * 4; r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const n = Math.floor((L - 2) / 3) || 1; cor.push("rgb(" + Math.round(r / n * 0.62) + "," + Math.round(gg / n * 0.6) + "," + Math.round(b / n * 0.72) + ")"); }
-      rotF[k].cor = cor;
-    }
+    rotF[k].cor = LATERAIS[k];   // cores prontas (ler pixels aqui travaria o jogo num quadro isolado de outro site)
   }
   function medir() {
     const cv = Visor.canvas, menor = Math.min(cv.width, cv.height);

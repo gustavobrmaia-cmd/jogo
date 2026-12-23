@@ -165,14 +165,14 @@ const Placar = (function() {
 })();
 function milhar(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 
-// ícones em pixel tirados da folha de desenhos e usados na interface: <i class="ic" data-ic="i_config"></i>
+// ícones em pixel tirados da folha de desenhos e usados na interface: <i class="ic" data-ic="i_config"></i>. Cada um é um canvas pequeno
+// dentro do <i> (nunca toDataURL nem leitura de pixels: num quadro isolado de outro site isso é proibido e o jogo ficaria sem ícones)
 const Icones = (function() {
-  const cache = {};
-  function url(nome) {
-    if (!cache[nome]) { const f = Cena.folha(nome); if (!f) return ""; const cv = document.createElement("canvas"); cv.width = f.w; cv.height = f.h; cv.getContext("2d").drawImage(f.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); try { cache[nome] = "url(" + cv.toDataURL() + ")"; } catch (e) { return ""; } }
-    return cache[nome];
+  function por(e, nome) {
+    if (!e || e.dataset.tem === nome) return; const f = Cena.folha(nome); if (!f) return; e.dataset.tem = nome;
+    let cv = e.querySelector("canvas"); if (!cv) { cv = document.createElement("canvas"); e.appendChild(cv); }
+    cv.width = f.w; cv.height = f.h; try { cv.getContext("2d").drawImage(f.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); } catch (x) { /* imagem não chegou */ }
   }
-  function por(e, nome) { if (e && e.dataset.tem !== nome) { e.dataset.tem = nome; e.style.backgroundImage = url(nome); } }
   function todos(raiz) { (raiz || document).querySelectorAll("[data-ic]").forEach(function(e) { por(e, e.dataset.ic); }); }
-  return { url: url, por: por, todos: todos };
+  return { por: por, todos: todos };
 })();

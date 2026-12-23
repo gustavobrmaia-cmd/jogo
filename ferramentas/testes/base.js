@@ -250,6 +250,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     Entrada.segurando = era; return { t: Math.round(c.t), bairros: Object.keys(vistos).length, pontos: Math.round(c.pontos), coisas: c.coisas.length, quadras: c.quadras.length, part: Cena.particulas.length }; });
   confere("2 minutos de corrida pelos 4 bairros sem erro e sem acumular coisas", longa.t >= 124 && longa.bairros === 4 && longa.pontos > 1000 && longa.coisas < 220 && longa.quadras < 12 && longa.part <= 520 && !pg.erros.length, JSON.stringify(longa) + " " + pg.erros.slice(0, 2).join("|"));
   await pg.context().close();
+  // dentro de um quadro isolado (iframe sandbox sem a mesma origem): nada de ler pixels nem depender de localStorage ou fonte
+  const cxq = await br.newContext({ viewport: { width: 836, height: 470 } }), pgq = await cxq.newPage(), errosq = []; pgq.on("pageerror", (e) => errosq.push(e.message)); await pgq.route(/poki\.com/, (r) => r.abort());
+  await pgq.route("**/quadro", (r) => r.fulfill({ contentType: "text/html", body: '<body style="margin:0"><iframe sandbox="allow-scripts" src="/" style="border:0;width:836px;height:470px"></iframe>' }));
+  await pgq.goto("http://localhost:" + servidor.address().port + "/quadro"); await espera(2500); await pgq.mouse.click(400, 230); await espera(600);
+  const isolado = await pgq.frames()[1].evaluate(() => [Telas.atual, Jogo._estado.c ? Math.round(Jogo._estado.c.s) : -1]).catch((e) => [e.message]);
+  confere("dentro de um quadro isolado de outro site o jogo abre e a partida anda", isolado[0] === "jogo" && isolado[1] > 20 && !errosq.length, JSON.stringify(isolado) + " " + errosq.slice(0, 2).join("|"));
+  await cxq.close();
   // aba anônima (localStorage bloqueado): joga normal e avisa que não salva
   pg = await abrir({ viewport: { width: 1280, height: 720 } }, { init: 'Object.defineProperty(window, "localStorage", { get: function() { throw new Error("bloqueado"); } });' });
   await pg.mouse.click(640, 300); await espera(200);

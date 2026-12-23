@@ -79,6 +79,11 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - Tamanho: ideal até ~5 MB no 1º download e ~8 MB no total; poucos arquivos (o build junta tudo). Base: ~50 KB.
 - Para lançar: miniatura estática + animada (1080x1080, 4-6 s, 50 fps, .mp4, sem som, sem cursor).
 
+## Cuidados aprendidos no Zap Lane
+- Nunca ler pixels de imagem no jogo (`getImageData`, `toDataURL`): num quadro isolado de outro site o navegador proíbe e o jogo trava no
+  carregamento. O que precisar de cor sai pronto de `desenha.py` (`LATERAIS`). O teste "quadro isolado" vigia isso.
+- Música sintetizada: montar em partes (4 trechos levam ~4 s num processador comum; inteira levava ~9 s).
+
 ## Fazer uma versão nova
 1. Mexer; números só em `dados.js` (depois rodar o simulador). 2. Texto novo nos 15 idiomas (`npm run idiomas`). 3. `npm test`, `npm run construir`, a bateria
    de novo no `dist` (um aparelho por processo, em paralelo) e o zip: `cd dist && zip -r ../entregas/zap-lane-vN.zip .` (`index.html` na raiz do zip).
