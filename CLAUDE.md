@@ -24,7 +24,7 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
   até 1,6x mais rápido para quem passa 10 s sem perder nada, mais devagar logo depois de errar e perto dos 500. Medir com `ferramentas/sim/curva.js` (% do tempo com algo na
   mira: v3 13% já no começo, v4 só 4% até os 2 min, v5 4% -> 10% -> 14% -> 20%) e `ferramentas/sim/corridas.js` (novato: v3 73 s, v4 320 s, v5 ~180 s).
 - Menos poluição: no máximo 2 letreiros junto do carro, "+N" a cada 0,45 s, "COMBO" só em x4/x6/x8, faixa da onda só na 1ª vez da corrida. Não voltar a encher.
-- No máximo **5 s sem atirar**: depois o laser **estoura sozinho** e custa 40. É daí que vem o dilema.
+- No máximo **5 s sem atirar**: depois o laser **estoura sozinho** e custa 25. É daí que vem o dilema.
 - **500 pontos perdidos no total = fim** (por isso apertar sem parar não adianta: dura ~35 s no simulador).
 - No fim, pontos viram moedas (1 para 1): 12 carros (só visual, cada um com a cor do seu laser) e 5 poderes com 3 níveis (leva 2).
 - Decisões que tomei e o dono pode mudar: o estouro automático, trocar frente/trás durante a corrida, no PC o carro andar para a direita, o nome "Zap Lane",
