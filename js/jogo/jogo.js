@@ -25,7 +25,9 @@ const Jogo = (function() {
   function nova() {
     const d = Save.dados; Cena.limpar(); Cena.carro(d.carro);
     Object.assign(j, { parada: 0, lento: 0, fimT: 0, tickPts: 0, tickAc: 0, bateuRecorde: false, licao: d.aprendeu ? 0 : 1, licaoOk: 0, moedasPagas: 0, tique: 0, avisouLimite: false, avisouRegra: d.partidas > 2, dicaEt: false, ondas: {}, cruzes: 0 }); Som.ritmo(1);
-    j.c = Corrida.nova({ habilidades: habilidadesLevadas(), lugar: d.lugar, facil: d.partidas < 3, avisar: reagir });
+    // cada corrida já abre com ação: na 1ª vez é sempre perseguir o ladrão e emendar no turbo; depois sorteia, sem repetir a última
+    const ab = ["ladrao", "febre", "turbo"].filter(function(a) { return a !== j.abre; }); j.abre = d.aprendeu ? um(ab) : "ladrao";
+    j.c = Corrida.nova({ abertura: j.abre, habilidades: habilidadesLevadas(), lugar: d.lugar, facil: d.partidas < 3, avisar: reagir });
     Cena.placa(null); Placar.nova(j.c); Sons.zerarEscala();
   }
   function reviver() {

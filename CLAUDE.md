@@ -4,19 +4,23 @@ Dono brasileiro: responder em português, simples e direto. Objetivo: ter um jog
 depois Web Fit Test). Prazo que o dono deu: **30/12/2026** (em 23/12, com o jogo ainda por fazer, já não dá para completar o Web Fit
 até lá: ele sozinho leva ~7 dias, e a revisão final mais 1 a 2 semanas).
 
-**Estado (23/12/2026):** Zap Lane v3 pronta e testada (`entregas/zap-lane-v3.zip`): bifurcações em que o jogador escolhe para que lado virar, 6 eventos sorteados, bairro da neve e tela um pouco menos cheia (a v2 tinha trazido polícia, ET, febre, obras e apagão). Falta o dono jogar, aprovar e enviar ao Poki pelo computador.
+**Estado (24/12/2026):** Zap Lane v4 pronta e testada (`entregas/zap-lane-v4.zip`): bem mais fácil e já começa com ação (pedido do dono antes do PFT). Da v3: bifurcações em que o jogador escolhe para que lado virar, 6 eventos sorteados, bairro da neve e tela um pouco menos cheia (a v2 tinha trazido polícia, ET, febre, obras e apagão). Falta o dono enviar ao Poki pelo computador.
 
 ## O jogo (ideia do dono, 23/12)
 Rua infinita vista de cima, tudo em pixel art. O carro vai reto sozinho, em cima da linha do meio de uma rua de duas faixas. **Segurar** (espaço, dedo, mouse,
 botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jogador escolhe e troca na hora: setas ou o botão da esquerda).
 - Laser em parede = pontos enquanto acerta; em **cruzamento vazio** = 3x mais. Combo sobe 1 a cada 1,5 s limpo, até x8.
-- Laser em pessoa, árvore, objeto ou veículo (andando ou parado) = perde pontos (5 a 50 no nível 1, +20% por nível, até o triplo) e zera o combo.
+- Laser em pessoa, árvore, objeto ou veículo (andando ou parado) = perde pontos (5 a 30 no nível 1, +5% por nível; só depois de 200 s as perdas crescem com o tempo) e zera o combo.
 - (v2, pedido do dono: "mais difícil e legal") Cada bifurcação passada sobe 1 nível. Polícia emparelha e tapa um dos lasers: trocar frente/trás resolve. ET no meio do
   povo: acertar é bom. Combo x8 enche a FEBRE: 6 s em que tudo dá ponto. Ondas (sorteadas): rua livre, rush, multidão, obras (cavaletes em ritmo) e apagão (só faróis).
 - (v3, pedido do dono: "bem mais dinâmico com eventos aleatórios no meio do caminho", "em certos momentos escolher pra que direção virar", "um pouco menos
   poluído só um pouco") A cada ~17 s vem uma BIFURCAÇÃO: cruzamento grande com 2 cartões (em pé: esquerda/direita; deitado: em cima/embaixo). Cada lado leva a outro
-  bairro com um prêmio até a próxima: pontos x2, ouro, ETs, calma ou perdão (-80 perdidos, só se já perdeu 70). Sem escolher, segue reto. Eventos, um de cada vez:
+  bairro com um prêmio até a próxima: pontos x2, ouro, ETs, calma ou perdão (-150 perdidos, só se já perdeu 70; com 150 ou mais perdidos um dos lados é sempre ele, até o nível 9). Sem escolher, segue reto. Eventos, um de cada vez:
   ladrão (segurar o laser nele), patinhos (não atirar), disco voador, tempestade de raios, turbo (pontos x2) e caminhão de mudança (presente sim, caixa não).
+- (v4, pedido do dono: "deixar mais fácil porque tá muito difícil quase impossível", "já começar com uma ação") Velocidade final 215 em vez de 285, dificuldade
+  sobe 3x mais devagar, trechos limpos maiores, polícia só aos 50 s, multas menores e PERDÃO: soltou até 0,16 s depois de o laser encostar, não perde nada (ficar
+  apertando sem parar não ganha perdão). Abertura (`abrir` no motor): na 1ª vez o ladrão já está ao lado do carro e emenda no turbo; depois sorteia ladrão, febre ou
+  turbo, sem repetir. Nada tira ponto na abertura. Preços da loja subiram porque cada corrida rende umas 5x mais. Simulador: iniciante ~4 min (v3: ~1 min). NÃO voltar a dificultar o começo.
 - Menos poluição: no máximo 2 letreiros junto do carro, "+N" a cada 0,45 s, "COMBO" só em x4/x6/x8, faixa da onda só na 1ª vez da corrida. Não voltar a encher.
 - No máximo **5 s sem atirar**: depois o laser **estoura sozinho** e custa 40. É daí que vem o dilema.
 - **500 pontos perdidos no total = fim** (por isso apertar sem parar não adianta: dura ~35 s no simulador).
@@ -122,7 +126,7 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - Estimar a média pelos marcos playtime/<tempo>: área da curva de "ainda jogando" (bateu com os resultados reais).
 
 ## Pendências
-1. O dono decidiu em 23/12/2026 enviar a v3 ao Poki (ele envia, com o login dele).
+1. O dono quer mandar ao Player Fit Test: enviar a v4 (ele envia, com o login dele).
 2. Enviar ao Poki pelo computador e fazer o 1º PFT cedo, antes de polir mais. Olhar `playtime/*`, `milestone/tutorial-ok`, `por-um-triz`, `combo-max`, `bairro-*`, `virou`, `rota-*`, `evento-*`,
    `comprou-carro` e `comprou-habilidade`.
 3. Miniatura animada (1080x1080) só para o lançamento. A estática já existe (`entregas/capa-zap-lane.png`, feita por `ferramentas/arte/capa.py`): o Poki a EXIGE antes do 1º PFT.

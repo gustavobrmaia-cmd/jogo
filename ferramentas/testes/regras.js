@@ -65,5 +65,14 @@ D.EVENTOS.forEach((e) => { const c = comeca(e); confere("evento " + e + " começ
 // clicar sem parar ou segurar sempre não compensa
 const media = (f) => { let t = 0; for (let i = 0; i < 12; i++) { const c = Corrida.nova(); while (c.vivo && c.t < 200) Corrida.passo(c, DT, f(c)); t += c.t; } return t / 12; };
 const m1 = media((c) => Math.floor(c.t * 6) % 2 === 0), m2 = media(() => true), m3 = media(() => false);
-confere("spam (" + m1.toFixed(0) + " s), segurar sempre (" + m2.toFixed(0) + " s) e nunca atirar (" + m3.toFixed(0) + " s) perdem em menos de 1 minuto", m1 < 60 && m2 < 60 && m3 < 62);
+confere("spam (" + m1.toFixed(0) + " s), segurar sempre (" + m2.toFixed(0) + " s) e nunca atirar (" + m3.toFixed(0) + " s) perdem em menos de 2 minutos", m1 < 120 && m2 < 120 && m3 < 120);
+// mais fácil: quem está começando passa dos 3 minutos que o Poki pede, e a corrida ainda tem fim para quem joga bem
+{ const dura = (p, n) => { const l = []; for (let i = 0; i < n; i++) { const c = Corrida.nova({ abertura: ["ladrao", "febre", "turbo"][i % 3] }), q = Object.assign({}, p); while (c.vivo && c.t < 1000) Corrida.passo(c, DT, Corrida.piloto(c, q)); l.push(c.t); } return l.sort((a, b) => a - b)[n >> 1]; };
+  const a = dura({ atraso: 0.14, erro: 0.34, folga: 0.35, medo: 4.6, cego: 0.4, semTroca: true }, 9), b = dura({ atraso: 0.06, erro: 0.08, folga: 0.22, medo: 4.3, cego: 0.05 }, 3);
+  confere("iniciante dura mais de 3 min (" + a.toFixed(0) + " s) e quem joga bem não fica para sempre (" + b.toFixed(0) + " s)", a > 180 && b > a && b < 900, [a, b]); }
+// a partida abre com ação, sem nada que tire ponto nos primeiros segundos, mesmo segurando sem parar
+["ladrao", "febre", "turbo"].forEach((ab) => { for (let k = 0; k < 6; k++) { const ev = {}, c = Corrida.nova({ abertura: ab, avisar: (e) => { ev[e] = (ev[e] || 0) + 1; } }); while (c.t < 4.4) Corrida.passo(c, DT, true); if (k === 5) confere("abertura " + ab + ": ação na hora e nenhum ponto perdido segurando", c.perdidos === 0 && c.pontos > 150 && (ab === "ladrao" ? ev.pegou === 1 && ev.evento === 2 : ab === "febre" ? ev.febre >= 1 && ev.festa > 3 : ev.evento === 1), [c.perdidos, Math.round(c.pontos), ev]); else if (c.perdidos) confere("abertura " + ab + " sem perder", false, c.perdidos); } });
+// perdão: soltar logo depois de encostar não tira nada; segurar tira
+{ const c = rua(); por(c, "carro", 1, 160); let toque = 0; anda(c, 3, (c) => { if (c.pend.length && !toque) toque = c.t; return !toque || c.t < toque + 0.08; }); confere("encostou e soltou em " + 0.08 + " s: perdoado", toque > 0 && c.perdidos === 0 && c.nEv("perdoou") === 1, [toque, c.perdidos]); }
+{ let s = 0; for (let i = 0; i < 60; i++) { const c = Corrida.nova(); c.perdidos = 200; while (!c.fork && c.vivo && c.t < 60) { c.semTiro = 0; c.perdidos = 200; Corrida.passo(c, DT, false); } if (c.fork && c.fork.fork.op.some((o) => o.bonus === "cura")) s++; } confere("quem está quase perdendo sempre acha o perdão na bifurcação", s === 60, s); }
 console.log(falhas ? "\nFALHOU: " + falhas : "\nTUDO CERTO"); process.exit(falhas ? 1 : 0);

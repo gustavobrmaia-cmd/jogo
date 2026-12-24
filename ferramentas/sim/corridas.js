@@ -1,11 +1,12 @@
 "use strict";
 // SIMULADOR: node ferramentas/sim/corridas.js [partidas]  -> tempo, pontos e motivo das perdas para jogadores de vários níveis.
-// Serve para equilibrar (dados.js): quem nunca jogou deve durar ~1 min; quem joga médio, ~2 min; quem joga bem, 3 a 4 min; o craque, 6 min ou mais.
+// Serve para equilibrar (dados.js): quem nunca jogou deve durar uns 4 min (o Poki pede média acima de 3); médio, 5 a 7; quem joga bem, 7 a 12. Segurar sem parar ou ficar apertando: menos de 2.
 const Corrida = require("../../js/jogo/motor.js"), N = +(process.argv[2] || 60), DT = 1 / 60;
 const JOGADORES = [
   ["não solta o botão", () => true],
   ["aperta sem parar", (c) => Math.floor(c.t * 5) % 2 === 0],
   ["nunca atira", () => false],
+  ["iniciante", { atraso: 0.14, erro: 0.34, folga: 0.35, medo: 4.6, cego: 0.4, semTroca: true }],   // pessoa de verdade na 1ª vez: dedo atrasado, não repara em muita coisa, não sabe trocar frente/trás
   ["novato", { atraso: 0.14, erro: 0.2, folga: 0.3, medo: 4.3, cego: 0.3 }],
   ["médio", { atraso: 0.1, erro: 0.13, folga: 0.28, medo: 4.2, cego: 0.13 }],
   ["bom", { atraso: 0.06, erro: 0.08, folga: 0.22, medo: 4.3, cego: 0.05 }],
@@ -17,7 +18,7 @@ JOGADORES.forEach(function(j) {
   if (SO && j[0].indexOf(SO) < 0) return;
   const ts = [], ps = [], cb = []; let est = 0, tipos = {}, ac = 0, tr = 0, fb = 0, et = 0, nv = [];
   for (let n = 0; n < N; n++) {
-    const c = Corrida.nova({ avisar: function(e) { if (e === "estouro") est++; if (e === "triz") tr++; } }), p = typeof j[1] === "function" ? null : Object.assign({}, j[1]);
+    const c = Corrida.nova({ abertura: ["ladrao", "febre", "turbo"][n % 3], avisar: function(e) { if (e === "estouro") est++; if (e === "triz") tr++; } }), p = typeof j[1] === "function" ? null : Object.assign({}, j[1]);
     while (c.vivo && c.t < 1200) Corrida.passo(c, DT, p ? Corrida.piloto(c, p) : j[1](c));
     ts.push(c.t); ps.push(c.pontos); cb.push(c.maiorCombo); ac += c.acertos; fb += c.febres; et += c.ets; nv.push(c.nivel); for (const k in c.tipos) tipos[k] = (tipos[k] || 0) + c.tipos[k];
   }
