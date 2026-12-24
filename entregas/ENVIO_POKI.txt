@@ -1,12 +1,12 @@
 ZAP LANE - ENVIO AO POKI (copie e cole)
 
 ARQUIVOS
-  Jogo:  zap-lane-v4.zip      (envie o .zip inteiro, sem abrir)
+  Jogo:  zap-lane-v5.zip      (envie o .zip inteiro, sem abrir)
   Capa:  capa-zap-lane.png    (1080 x 1080)
 
 PASSO A PASSO (no computador, em https://app.poki.dev)
   1. Entre na sua conta e crie um jogo NOVO chamado Zap Lane (não use a página do Last Wall).
-  2. Aba Versions > "Upload New Version" > escolha zap-lane-v4.zip.
+  2. Aba Versions > "Upload New Version" > escolha zap-lane-v5.zip.
   3. Aba Thumbnails > arraste capa-zap-lane.png. Sem capa o Player Fit Test não abre.
   4. Aba Settings > cole o título, a descrição e as categorias abaixo.
   5. O Poki faz uma checagem de conteúdo antes de liberar os testes. Espere ela passar.

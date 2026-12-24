@@ -20,7 +20,7 @@ const Corrida = (function() {
 
   function nova(op) {
     op = op || {};
-    const c = { t: 0, s: 0, v: R.velMin, dif: 0, vivo: true, pontos: 0, perdidos: 0, combo: 1, comboT: 0, semTiro: 0, estouro: 0,
+    const c = { t: 0, td: 0, limpoDe: 0, s: 0, v: R.velMin, dif: 0, vivo: true, pontos: 0, perdidos: 0, combo: 1, comboT: 0, semTiro: 0, estouro: 0,
       atirando: false, raioT: 0, raioPts: 0, raioSujo: false, minimo: 0, lugar: op.lugar || "frente", bairro: 0, facil: !!op.facil,
       febre: 0, emFebre: 0, graca: 0, febres: 0, ets: 0, nivel: 1, proxPolicia: R.policiaDe,
       coisas: [], quadras: [], alvos: [], geradoAte: 0, nBloco: 0, proxTransito: 3,
@@ -36,7 +36,12 @@ const Corrida = (function() {
   function entre(c, a, b) { return a + (b - a) * c.sorte(); }
   function mistura(a, b, k) { return a + (b - a) * k; }
   function curva(t, tempo) { return 1 - Math.exp(-t / tempo); }
-  function velEm(t) { return mistura(R.velMin, R.velMax, curva(t, R.velTempo)) + Math.max(0, t - 150) * 0.24; }   // nunca para de acelerar
+  // a que velocidade o relógio da dificuldade anda agora: quem vai bem esquenta mais rápido, quem está quase perdendo ganha um respiro
+  function ritmo(c) {
+    const bom = mistura(R.ritmoErro, R.ritmoBom, Math.min(1, (c.t - c.limpoDe) / R.ritmoSubir)), k = Math.max(0, Math.min(1, (c.perdidos / R.limitePerdidos - 0.5) / 0.35));
+    return mistura(bom, R.ritmoFim, k) * (c.facil ? R.ritmoNovo : 1);
+  }
+  function velEm(t) { return mistura(R.velMin, R.velMax, curva(t, R.velTempo)) + Math.max(0, t - 150) * 0.2; }   // nunca para de acelerar
 
   // ---------- a rua que vem pela frente ----------
   function por(c, tipo, lado, s, extra) {
@@ -63,8 +68,8 @@ const Corrida = (function() {
   function gerarQuadra(c) {
     const s0 = c.geradoAte, bairro = c.bairroGer, B = D.BAIRROS[bairro], n = c.nBloco++, rota = c.rotaGer, ehFork = !c.fork && n >= 2 && s0 >= c.forkS;
     // dificuldade e velocidade previstas para quando o carro chegar lá
-    const tCh = c.t + Math.max(0, s0 - c.s) / c.v, dif = curva(c.facil ? tCh * 0.6 : tCh, R.difTempo), v = velEm(tCh);
-    const aperto = Math.max(0, Math.min(2.6, (tCh - R.apertoDe) / R.apertoTempo));   // depois de um tempo os trechos limpos encolhem: aí vem o dilema de verdade
+    const tCh = c.t + Math.max(0, s0 - c.s) / c.v, tD = c.td + (tCh - c.t) * ritmo(c), dif = curva(tD, R.difTempo), v = velEm(tD);
+    const aperto = Math.max(0, Math.min(3, (tD - R.apertoDe) / R.apertoTempo));   // depois de um tempo os trechos limpos encolhem: aí vem o dilema de verdade
     // ondas: de vez em quando uma quadra lotada ("rush") e, logo depois, uma quadra livre (hora de segurar e subir o combo)
     let onda = ehFork ? "" : sortearOnda(c, n);
     let comp = Math.round(entre(c, 300, 470) + (v - R.velMin) * 1.2), s = s0;
@@ -79,16 +84,16 @@ const Corrida = (function() {
       s = 300; por(c, "arvore", -1, s); por(c, "arvore", 1, s + 6); por(c, "pessoa", -1, s + 22); s += 120;
     }
     if (onda === "obras") {   // barreiras dos dois lados num ritmo certo: solta... segura... solta...
-      s += v * 0.7; const cheio = v * mistura(0.3, 0.42, dif), vazio = v * mistura(1, 0.7, dif);
+      s += v * 0.7; const cheio = v * mistura(0.32, 0.46, dif), vazio = v * mistura(0.85, 0.58, dif);
       while (s + cheio < fim - 30) { LADOS.forEach(function(l) { for (let x = s; x < s + cheio - 8; x += 27) por(c, x + 27 < s + cheio - 8 || c.sorte() < 0.6 ? "barreira" : "cone", l, x + 13); }); s += cheio + vazio; }
     } else if (onda !== "livre") {
-      const cheio = (onda === "rush" ? 1.7 : onda === "multidao" ? 1.35 : 1) * (ehFork ? 0.55 : rota === "calma" ? 0.5 : rota === "dobro" ? 1.15 : 0.85);   // antes de escolher o caminho a rua é mais tranquila
+      const cheio = (onda === "rush" ? 1.7 : onda === "multidao" ? 1.35 : 1) * (ehFork ? 0.55 : rota === "calma" ? 0.55 : rota === "dobro" ? 1.3 : 1);   // antes de escolher o caminho a rua é mais tranquila
       const pesos = onda === "multidao" ? { pessoa: 6, barraca: 1, cone: 1 } : B.coisas;
       while (s < (ehFork ? fim - v : fim)) {
-        s += v * mistura(1.75, 1, dif) * entre(c, 0.8, 1.3) / Math.sqrt(cheio) / (1 + aperto * 0.45);                  // trecho limpo
-        const g = v * mistura(0.34, 0.9, dif) * entre(c, 0.6, 1.4) * cheio * (1 + aperto * 0.9), e = Math.min(fim - 12, s + g);   // trecho com coisas
+        s += v * mistura(1.5, 0.64, dif) * entre(c, 0.8, 1.3) / Math.sqrt(cheio) / (1 + aperto * 0.45);                  // trecho limpo
+        const g = v * mistura(0.4, 1.15, dif) * entre(c, 0.6, 1.4) * cheio * (1 + aperto * 0.9), e = Math.min(fim - 12, s + g);   // trecho com coisas
         if (s >= fim - 20) break;
-        const dois = c.sorte() < mistura(0.25, 0.7, dif), lado = c.sorte() < 0.5 ? -1 : 1, folga = mistura(26, 12, dif);
+        const dois = c.sorte() < mistura(0.4, 0.82, dif), lado = c.sorte() < 0.5 ? -1 : 1, folga = mistura(26, 12, dif);
         grupo(c, lado, s, e, pesos, folga); if (dois) grupo(c, -lado, s, e, pesos, folga);
         s = e;
       }
@@ -102,7 +107,7 @@ const Corrida = (function() {
     if (n === 0) c.alvos.sort(function(a, b) { return a.s - b.s; });
     const cruz = { s0: s0, s1: fim, cruz: cruzTam, bairro: bairro, onda: onda, n: n, semente: Math.floor(c.sorte() * 1e6), aviso: false };
     if (n > 0 && onda !== "livre" && !ehFork) LADOS.forEach(function(l) {
-      if (c.sorte() < mistura(0.08, 0.38, dif)) por(c, "carroCruz", l, fim + R.cruz * (l < 0 ? 0.3 : 0.7), { espera: true });
+      if (c.sorte() < mistura(0.15, 0.5, dif)) por(c, "carroCruz", l, fim + R.cruz * (l < 0 ? 0.3 : 0.7), { espera: true });
     });
     c.quadras.push(cruz); c.geradoAte = fim + cruzTam;
     if (ehFork) {   // reto = outro bairro, sem prêmio; os dois lados = outros bairros, cada um com um prêmio
@@ -116,7 +121,7 @@ const Corrida = (function() {
   function embaralhar(c, l) { for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(c.sorte() * (i + 1)), x = l[i]; l[i] = l[k]; l[k] = x; } return l; }
   // ondas sorteadas: nunca duas seguidas nem a mesma de novo; depois do rush sempre vem uma quadra livre (hora de segurar e subir o combo)
   function sortearOnda(c, n) {
-    if (c.filaOnda.length) return c.filaOnda.shift(); if (n < 4) return "";
+    if (c.filaOnda.length) return c.filaOnda.shift(); if (n < 3) return "";
     if (++c.semOnda < 2 || c.sorte() < 0.35) return "";
     const l = ["rush", "obras", "multidao"].concat(n > 9 ? ["apagao"] : []).filter(function(o) { return o !== c.ultOnda; }), o = l[Math.floor(c.sorte() * l.length)];
     c.semOnda = 0; c.ultOnda = o; if (o === "rush") c.filaOnda.push("livre"); return o;
@@ -125,9 +130,9 @@ const Corrida = (function() {
 
   // trânsito que anda: na direita vai no mesmo sentido (mais devagar), na esquerda vem de frente; motos às vezes ultrapassam por trás
   function transito(c, dt) {
-    c.proxTransito -= dt; if (c.proxTransito > 0 || c.t < 14 || c.curva || c.turbo > 0 || (c.evento && c.evento.tipo === "patos")) return;
+    c.proxTransito -= dt; if (c.proxTransito > 0 || c.t < 11 || c.curva || c.turbo > 0 || (c.evento && c.evento.tipo === "patos")) return;
     const rush = quadraEm(c, c.s + 300).onda, q = rush === "rush" ? 0.55 : rush === "livre" ? 2.5 : 1;
-    c.proxTransito = mistura(6.5, 3, c.dif) * entre(c, 0.7, 1.35) * q;
+    c.proxTransito = mistura(5.6, 2.3, c.dif) * entre(c, 0.7, 1.35) * q;
     if (rush === "livre" || c.ativa.buzina) return;
     const lado = c.sorte() < 0.5 ? -1 : 1, x = c.sorte(); if (c.coisas.some(function(o) { return DONO[o.tipo] && !o.hit && o.lado === lado; })) return;
     let tipo = x < 0.62 ? "carroVai" : x < 0.9 ? "motoVai" : "onibus", v = lado > 0 ? c.v * entre(c, 0.45, 0.62) : -entre(c, 40, 70), s = c.s + VISTA - 60;
@@ -279,7 +284,7 @@ const Corrida = (function() {
     if (c.emFebre > 0) return; c.febre = Math.min(1, c.febre + n);
     if (c.febre >= 1) { c.febre = 0; c.emFebre = R.febreDura; c.febres++; c.combo = R.comboMax; c.comboT = R.comboMax * R.comboSeg; c.maiorCombo = R.comboMax; c.estouro = 0; c.avisar("febre", true); }
   }
-  function perder(c, n) { c.perdidos = Math.min(R.limitePerdidos, c.perdidos + n); }
+  function perder(c, n) { c.limpoDe = c.t; c.perdidos = Math.min(R.limitePerdidos, c.perdidos + n); }
   // quanto tempo falta para alguma coisa ainda inteira entrar na linha do laser (dos dois lados)
   function tempoAteCoisa(c, s, cego) {
     let m = 9;
@@ -294,7 +299,7 @@ const Corrida = (function() {
 
   function passo(c, dt, segurando) {
     if (!c.vivo) return;
-    c.t += dt; c.dif = curva(c.t, R.difTempo); c.v = Math.min(370, velEm(c.t));
+    c.t += dt; c.td += dt * ritmo(c); c.dif = curva(c.td, R.difTempo); c.v = Math.min(370, velEm(c.td));
     if (c.facil && c.t < 25) c.v *= mistura(0.86, 1, c.t / 25);
     if (c.graca > 0) c.graca -= dt;
     if (c.emFebre > 0) { c.semTiro = 0; c.emFebre -= dt; if (c.emFebre <= 0) { c.emFebre = 0; c.graca = R.febreGraca; c.combo = 4; c.comboT = 3 * R.comboSeg; c.avisar("febre", false); } }

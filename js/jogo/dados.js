@@ -11,25 +11,27 @@ const REGRAS = {
   estouroTempo: 1.1,          // quanto dura o estouro
   estouroPerde: 25,           // e quanto ele custa (além do que acertar)
   tiroMinimo: 0.22,           // um toque rápido ainda solta um raio deste tamanho (não dá para "piscar" o laser de graça)
-  perdao: 0.16,               // soltou o botão até este tempo (s) depois de o laser encostar em algo: perdoado (só se já vinha segurando; ficar apertando sem parar não ganha perdão)
+  perdao: 0.12,               // soltou o botão até este tempo (s) depois de o laser encostar em algo: perdoado (só se já vinha segurando; ficar apertando sem parar não ganha perdão)
   ptsParede: 10, ptsCruz: 30, // por segundo, por lado, vezes o combo
   comboSeg: 1.5, comboMax: 8, // a cada tantos segundos de laser limpo o combo sobe 1
   triz: 0.1, ptsTriz: 20, trizEspera: 4,   // soltou o botão com o obstáculo a menos de 0,1 s: "por um triz" (no máximo um a cada 4 s)
   ptsAlvo: 40,                // painel dourado na parede (vezes o combo)
   ptsEt: 45,                  // ET disfarçado no meio das pessoas (vezes o combo)
-  febreSeg: 7,                // segundos de laser limpo com o combo no máximo para encher a FEBRE
+  febreSeg: 8.5,               // segundos de laser limpo com o combo no máximo para encher a FEBRE
   febreEt: 0.08, febreAlvo: 0.05, febreDura: 6, febreGraca: 1.2,   // ET e painel ajudam a encher; na febre nada tira ponto e tudo que o laser acerta dá
   ptsFebre: 20,               // cada coisa acertada na febre (vezes o combo)
-  nivelPerda: 0.05, nivelPerdaMax: 10,    // a cada nível (= cada bifurcação passada) as perdas aumentam só 5%...
-  perdaDe: 200, perdaTempo: 60,           // ...e depois de 3 min e meio elas crescem com o tempo, para a corrida ter fim
-  policiaDe: 50, policiaCada: [36, 20],      // a polícia aparece a partir de 50 s; intervalo no começo e com a dificuldade no máximo
-  velMin: 124, velMax: 215, velTempo: 110,   // velocidade: começa em velMin e chega perto de velMax (curva suave)
-  difTempo: 130,              // o mesmo para a dificuldade (0 a 1)
-  apertoDe: 150, apertoTempo: 90,   // a partir de quando (s) os trechos limpos começam a encolher, e em quanto tempo
+  nivelPerda: 0.1, nivelPerdaMax: 10,     // a cada nível (= cada bifurcação passada) as perdas aumentam 10%...
+  perdaDe: 120, perdaTempo: 45,           // ...e depois de 2 min elas crescem com o tempo, para a corrida ter fim
+  policiaDe: 30, policiaCada: [30, 15],      // a polícia aparece a partir de 30 s; intervalo no começo e com a dificuldade no máximo
+  velMin: 126, velMax: 250, velTempo: 80,   // velocidade: começa em velMin e chega perto de velMax (curva suave)
+  difTempo: 44,              // o mesmo para a dificuldade (0 a 1)
+  apertoDe: 70, apertoTempo: 80,   // a partir de quando (s) os trechos limpos começam a encolher, e em quanto tempo
+  // RITMO: a dificuldade anda num relógio próprio (c.td) que se ajusta a quem joga: acelera quando a pessoa passa um tempo sem perder nada e freia quando está perto de perder
+  ritmoBom: 1.6, ritmoSubir: 10, ritmoErro: 0.75, ritmoFim: 0.45, ritmoNovo: 0.85,   // no máximo; segundos limpos para chegar nele; logo depois de errar; perto dos 500; nas 3 primeiras partidas
   // bifurcação: cruzamento grande em que dá para virar à esquerda ou à direita (sem escolher, segue reto). Cada lado tem um bairro e um prêmio
-  forkDe: 1900, forkSeg: 17, forkAviso: 3.4, cruzG: 172, curvaRaio: 58,   // onde vem a 1ª; segundos de uma até a outra; tempo para escolher; tamanho; raio da curva
-  rotaCura: 150, curaSempre: 150,          // prêmio "perdão": apaga 150 dos pontos perdidos; com 150 ou mais perdidos um dos lados é sempre ele (até o nível curaNivel)
-  curaNivel: 9,
+  forkDe: 1700, forkSeg: 17, forkAviso: 3.4, cruzG: 172, curvaRaio: 58,   // onde vem a 1ª; segundos de uma até a outra; tempo para escolher; tamanho; raio da curva
+  rotaCura: 120, curaSempre: 200,          // prêmio "perdão": apaga 120 dos pontos perdidos; com 200 ou mais perdidos um dos lados é sempre ele (até o nível curaNivel)
+  curaNivel: 6,
   // eventos sorteados no meio do caminho
   eventoDe: 9, eventoCada: [4.5, 2.5],         // o 1º a partir de 9 s; folga entre um e outro (começo, dificuldade máxima)
   abreFebre: 4.6,                          // a partida já abre com ação: ladrão + turbo (sempre na 1ª vez), febre com a rua lotada ou turbo
@@ -40,7 +42,7 @@ const REGRAS = {
 
 // o que existe na rua: [comprimento em s, largura em d, onde fica (d do meio), pontos que tira]
 const COISAS = {
-  pessoa:   { c: 12, l: 14, d: 75, perde: 25, gente: true },
+  pessoa:   { c: 12, l: 14, d: 75, perde: 30, gente: true },
   arvore:   { c: 22, l: 26, d: 75, perde: 15 },
   palmeira: { c: 17, l: 28, d: 75, perde: 15 },
   hidrante: { c: 11, l: 12, d: 71, perde: 10 },
@@ -56,7 +58,7 @@ const COISAS = {
   carroVai: { c: 42, l: 20, d: 29, perde: 20, auto: true, anda: true },
   motoVai:  { c: 23, l: 10, d: 31, perde: 20, auto: true, anda: true },
   onibus:   { c: 76, l: 22, d: 30, perde: 25, auto: true, anda: true },
-  policia:  { c: 44, l: 20, d: 29, perde: 30, auto: true, anda: true },    // cola do lado do carro e tapa o laser da frente ou o de trás
+  policia:  { c: 44, l: 20, d: 29, perde: 40, auto: true, anda: true },    // cola do lado do carro e tapa o laser da frente ou o de trás
   barreira: { c: 25, l: 10, d: 71, perde: 10 },                            // obras
   et:       { c: 17, l: 15, d: 75, perde: 0, bom: true },                  // este é para acertar!
   ladrao:   { c: 43, l: 20, d: 29, perde: 0, auto: true, anda: true, bom: true },   // evento: segurar o laser nele

@@ -1,6 +1,6 @@
 "use strict";
 // SIMULADOR: node ferramentas/sim/corridas.js [partidas]  -> tempo, pontos e motivo das perdas para jogadores de vários níveis.
-// Serve para equilibrar (dados.js): quem nunca jogou deve durar uns 4 min (o Poki pede média acima de 3); médio, 5 a 7; quem joga bem, 7 a 12. Segurar sem parar ou ficar apertando: menos de 2.
+// Serve para equilibrar (dados.js): quem nunca jogou deve durar uns 2 a 3 min; médio, 4 a 5; quem joga bem, 6 a 9. Segurar sem parar ou ficar apertando: menos de 1 (o dono achou a v3, com 73 s para o novato, quase impossível, e a v4, com 320 s, fácil demais).
 const Corrida = require("../../js/jogo/motor.js"), N = +(process.argv[2] || 60), DT = 1 / 60;
 const JOGADORES = [
   ["não solta o botão", () => true],
