@@ -128,7 +128,7 @@ botão A) solta **2 lasers**, um de cada janela, da **frente ou de trás** (o jo
 - Estimar a média pelos marcos playtime/<tempo>: área da curva de "ainda jogando" (bateu com os resultados reais).
 
 ## Pendências
-1. O dono quer mandar ao Player Fit Test: enviar a v5 (ele envia, com o login dele), depois de jogar e aprovar a dificuldade.
+1. O dono quer mandar ao Player Fit Test: enviar a v5 (ele envia, com o login dele). Ele jogou a v5 e aprovou a dificuldade ("Ficou no ponto"): não mexer no equilíbrio sem ele pedir ou sem dados do PFT.
 2. Enviar ao Poki pelo computador e fazer o 1º PFT cedo, antes de polir mais. Olhar `playtime/*`, `milestone/tutorial-ok`, `por-um-triz`, `combo-max`, `bairro-*`, `virou`, `rota-*`, `evento-*`,
    `comprou-carro` e `comprou-habilidade`.
 3. Miniatura animada (1080x1080) só para o lançamento. A estática já existe (`entregas/capa-zap-lane.png`, feita por `ferramentas/arte/capa.py`): o Poki a EXIGE antes do 1º PFT.
